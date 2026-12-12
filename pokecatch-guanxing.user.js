@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.0
+// @version      2.1
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测
@@ -45,7 +45,7 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.0';
+  var VERSION = '2.1';
   var SAVE_KEY = 'gachamon-save-v1';
   var SEEDNUM = [24348, 41597, 15337, 49222];
 
