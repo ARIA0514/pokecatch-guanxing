@@ -1,0 +1,1397 @@
+// ==UserScript==
+// @name         Poke'Catch 观星
+// @namespace    local.pokecatch.guanxing
+// @version      2.0
+// @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
+// @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
+// @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测
+// @match        https://pokecatch-online.app/*
+// @match        https://*.pokecatch-online.app/*
+// @match        https://pokecatch-online.pages.dev/*
+// @match        https://*.pokecatch-online.pages.dev/*
+// @match        https://pokecatch-online.netlify.app/*
+// @match        https://*.pokecatch-online.netlify.app/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  var ITEM_CN = {
+    'rare-candy': '神奇糖果', 'exp-candy-s': '经验糖果S', 'exp-candy-m': '经验糖果M',
+    'exp-candy-xl': '经验糖果XL', 'exp-candy-big': '经验糖果大',
+    'enigma-berry': '谜之果', 'starf-berry': '星桃果', 'lansat-berry': '兰萨果', 'nanab-berry': '蕉香果',
+    'bluk-berry': '墨莓果', 'pinap-berry': '凤梨果', 'cheri-berry': '樱子果',
+    'golden-razz-berry': '金色蔓莓果', 'electirizer': '电击增幅器', 'magmarizer': '熔岩增幅器',
+    'protector': '护具', 'dawn-stone': '觉醒之石', 'moon-stone': '月之石', 'ice-stone': '冰之石',
+    'razor-claw': '锋利之爪', 'reaper-cloth': '灵界之布', 'dragon-scale': '龙之鳞片',
+    'deep-sea-scale': '深海鳞片', 'deep-sea-tooth': '深海之牙', 'dubious-disc': '可疑光盘',
+    'metal-coat': '金属膜', 'kings-rock': '王者之证', 'up-grade': '升级数据',
+    'oval-stone': '浑圆之石', 'shiny-stone': '光之石', 'dusk-stone': '暗之石',
+    'sun-stone': '日之石', 'fire-stone': '火之石', 'water-stone': '水之石',
+    'thunder-stone': '雷之石', 'leaf-stone': '叶之石', 'link-cable': '连接线',
+    'prism-scale': '美丽鳞片', 'sachet': '香袋', 'whipped-dream': '泡沫奶油'
+  };
+  var FOSSIL_CN = {
+    140: '菊石兽', 142: '化石翼龙', 138: '菊石兽', 139: '多刺菊石兽',
+    345: '触手百合', 346: '摇篮百合', 347: '太古羽虫', 348: '太古盔甲',
+    408: '头盖龙', 409: '战槌龙', 410: '盾甲龙', 411: '护城龙',
+    564: '原盖海龟', 565: '肋骨海龟', 566: '始祖小鸟', 567: '始祖大鸟',
+    696: '宝宝暴龙', 697: '怪颚龙', 698: '冰雪龙', 699: '冰雪巨龙'
+  };
+
+  var GEODE_CN = ['普通晶洞', '少见晶洞', '稀有晶洞', '传说晶洞', '至高晶洞'];
+  var tabName = 'mega';
+  var slotIdx = 0;
+
+  var VERSION = '2.0';
+  var SAVE_KEY = 'gachamon-save-v1';
+  var SEEDNUM = [24348, 41597, 15337, 49222];
+
+  // ============ 数据 ============
+  // 无固定地点的石头：按图鉴遭遇点列出所有可刷地区
+  var DROP_ENCOUNTERS = {
+    houndoominite: [
+      { region: 'sinnoh', chapter: 52, label: '神奥·湿地徽章' }
+    ],
+    tyranitarite: [
+      { region: 'johto', chapter: 30, label: '城都·白银山' },
+      { region: 'unova', chapter: 83, label: '合众·15号道路' },
+      { region: 'kalos', chapter: 94, label: '卡洛斯·18号道路' }
+    ],
+    mawilite: [
+      { region: 'hoenn', chapter: 42, label: '丰缘·冠军之路' },
+      { region: 'hoenn', chapter: 32, label: '丰缘·石之洞窟' },
+      { region: 'hoenn', chapter: 41, label: '丰缘·觉醒祠堂' }
+    ]
+  };
+
+  var MEGA_KEYS = ['venusaurite', 'charizardite-x', 'charizardite-y', 'blastoisinite',
+    'beedrillite', 'pidgeotite', 'alakazite', 'slowbronite', 'gengarite', 'kangaskhanite',
+    'pinsirite', 'gyaradosite', 'aerodactylite', 'ampharosite', 'steelixite', 'scizorite',
+    'heracronite', 'houndoominite', 'tyranitarite', 'sceptilite', 'blazikenite', 'swampertite',
+    'gardevoirite', 'sablenite', 'mawilite', 'aggronite', 'medichamite', 'manectite',
+    'sharpedonite', 'cameruptite', 'altarianite', 'banettite', 'absolite', 'glalitite',
+    'salamencite', 'metagrossite', 'lopunnite', 'garchompite', 'lucarionite', 'abomasite',
+    'galladite', 'audinite'];
+
+  var DROPS = [
+    { gem: "venusaurite", fam: [1, 2, 3], rate: .01, at: ["kanto:Forêt de Jade"] },
+    { gem: ["charizardite-x", "charizardite-y"], tag: "charizardite", fam: [4, 5, 6], rate: .01, when: "night", at: ["kanto:Route 3", "kanto:Route 9"] },
+    { gem: "blastoisinite", fam: [7, 8, 9], rate: .01, when: "rain", at: ["kanto:Route 1", "kanto:Pont Pépite"] },
+    { gem: "beedrillite", fam: [13, 14, 15], rate: .01, when: "day", at: ["kanto:Forêt de Jade"] },
+    { gem: "pinsirite", fam: [127], rate: .03, when: "day", at: ["johto:Parc Naturel", "Parc Safari"] },
+    { gem: "scizorite", fam: [123, 212], rate: .03, when: "day", at: ["johto:Parc Naturel"] },
+    { gem: "heracronite", fam: [214], rate: .03, when: "day", at: ["johto:Route 33", "johto:Route 42"] },
+    { gem: "houndoominite", fam: [228, 229], rate: .015, when: "night" },
+    { gem: "tyranitarite", fam: [246, 247, 248], rate: .03 },
+    { gem: "sceptilite", fam: [252, 253, 254], rate: .01, at: ["hoenn:Route 101", "hoenn:Route 119"] },
+    { gem: "blazikenite", fam: [255, 256, 257], rate: .01, when: "night", at: ["hoenn:Routes 102-103"] },
+    { gem: "swampertite", fam: [258, 259, 260], rate: .01, when: "rain", at: ["hoenn:Route 104"] },
+    { gem: "mawilite", fam: [303], rate: .03 },
+    { gem: "aggronite", fam: [304, 305, 306], rate: .01, at: ["hoenn:Grotte Granite"] },
+    { gem: "lopunnite", fam: [427, 428], rate: .01, at: ["sinnoh:Square Paisible", "sinnoh:Pré de Floraville"] }
+  ];
+
+  var SPOTS = [
+    { gem: "gengarite", at: "kanto:Tour Pokémon", team: [94] },
+    { gem: "ampharosite", at: "johto:Phare d'Oliville", team: [181] },
+    { gem: "medichamite", at: "hoenn:Sommet du Mont Mémoria", when: "fog", team: [308] },
+    { gem: "cameruptite", at: "hoenn:Route 112", when: "sun", team: [323] },
+    { gem: "banettite", at: "hoenn:Sommet du Mont Mémoria", when: "night", team: [354] },
+    { gem: "galladite", at: "sinnoh:Route 209", team: [475, 282] }
+  ];
+
+  var BOSSES = [
+    { key: "slowbronite", reg: "kanto", chapter: "Badge Âme", at: ["Route 12-13"], when: "rain" },
+    { key: "gyaradosite", reg: "johto", chapter: "Lac Colère", at: ["Lac Colère"], when: "storm" },
+    { key: "absolite", reg: "hoenn", chapter: "Badge Plume", at: ["Route 120"], when: "storm" },
+    { key: "abomasite", reg: "sinnoh", chapter: "Badge Glaçon", at: ["Route 216", "Route 217"], when: "blizzard" },
+    { key: "pidgeotite", reg: "kanto", chapter: "Badge Roche", at: ["Route 1", "Route 2"], when: "gale" },
+    { key: "manectite", reg: "hoenn", chapter: "Badge Dynamo", at: ["Route 110"], when: "storm" },
+    { key: "altarianite", reg: "hoenn", chapter: "Mont Chimnée", at: ["Route 114"], when: "gale" },
+    { key: "glalitite", reg: "hoenn", chapter: "Mont Mémoria", at: ["Sommet du Mont Mémoria"], when: "snow" },
+    { key: "sharpedonite", reg: "hoenn", chapter: "Badge Esprit", at: ["Route 124"], when: "rain" },
+    { key: "lucarionite", reg: "kalos", chapter: "Badge Végétal", at: ["Tour Maîtrise"], shiny: true, gem: 1 }
+  ];
+
+  var SPECIALS = [
+    { key: 'aerodactylite', cond: '至尊晶洞 10%' },
+    { key: 'steelixite', cond: '至尊晶洞 10%' },
+    { key: 'sablenite', cond: '至尊晶洞 10%' },
+    { key: 'gardevoirite', cond: '沙奈朵 阶5 奖励' },
+    { key: 'salamencite', cond: '暴飞龙 阶5 奖励' },
+    { key: 'garchompite', cond: '烈咬陆鲨 阶5 奖励' },
+    { key: 'metagrossite', cond: '对战塔 165 层（异色 200）' },
+    { key: 'kangaskhanite', cond: '孵化袋兽' },
+    { key: 'audinite', cond: '育婴房放差不多娃娃，每孵 1 颗蛋 +1（上限 25）' },
+    { key: 'alakazite', cond: '赌场大奖' }
+  ];
+
+  var NAMES = {
+    venusaurite: "妙蛙花", "charizardite-x": "喷火龙X", "charizardite-y": "喷火龙Y",
+    blastoisinite: "水箭龟", beedrillite: "大针蜂", pinsirite: "凯罗斯",
+    scizorite: "巨钳螳螂", heracronite: "赫拉克罗斯", houndoominite: "黑鲁加",
+    tyranitarite: "班基拉斯", sceptilite: "蜥蜴王", blazikenite: "火焰鸡",
+    swampertite: "巨沼怪", mawilite: "大嘴娃", aggronite: "波士可多拉",
+    lopunnite: "长耳兔", gengarite: "耿鬼", ampharosite: "电龙",
+    medichamite: "恰雷姆", cameruptite: "喷火驼", banettite: "诅咒娃娃",
+    galladite: "艾路雷朵", slowbronite: "呆壳兽", gyaradosite: "暴鲤龙",
+    absolite: "阿勃梭鲁", abomasite: "暴雪王", pidgeotite: "大比鸟",
+    manectite: "雷电兽", altarianite: "七夕青鸟", glalitite: "冰鬼护",
+    sharpedonite: "巨牙鲨", lucarionite: "路卡利欧",
+    alakazite: "胡地", kangaskhanite: "袋兽", gardevoirite: "沙奈朵",
+    salamencite: "暴飞龙", garchompite: "烈咬陆鲨", metagrossite: "巨金怪",
+    audinite: "差不多娃娃", aerodactylite: "化石翼龙", steelixite: "大钢蛇",
+    sablenite: "勾魂眼"
+  };
+
+  var WEATHER_CN = { night: "夜晚", day: "白天", rain: "下雨", storm: "暴风雨", sun: "晴天", fog: "雾", snow: "雪", blizzard: "暴风雪", gale: "强风" };
+
+  var PLACE_CN = {
+    "Forêt de Jade": "常磐森林", "Route 1": "1号道路", "Route 2": "2号道路",
+    "Route 3": "3号道路", "Route 9": "9号道路", "Route 12-13": "12/13号道路",
+    "Pont Pépite": "金黄大桥", "Tour Pokémon": "宝可梦塔",
+    "Parc Naturel": "自然公园", "Parc Safari": "狩猎区", "Route 33": "33号道路",
+    "Route 42": "42号道路", "Lac Colère": "愤怒之湖", "Phare d'Oliville": "浅葱灯塔",
+    "Route 101": "101号道路", "Route 104": "104号道路", "Route 110": "110号道路",
+    "Route 112": "112号道路", "Route 114": "114号道路", "Route 119": "119号道路",
+    "Route 120": "120号道路", "Route 124": "124号道路", "Routes 102-103": "102/103号道路",
+    "Grotte Granite": "岩石洞窟", "Sommet du Mont Mémoria": "送神山顶",
+    "Square Paisible": "静谧广场", "Pré de Floraville": "花苑花田",
+    "Route 209": "209号道路", "Route 216": "216号道路", "Route 217": "217号道路",
+    "Tour Maîtrise": "精炼塔", "Parc Safari": "狩猎地带"
+  };
+
+  var POKE_CN = { 94: "耿鬼", 181: "电龙", 308: "恰雷姆", 323: "喷火驼", 354: "诅咒娃娃", 475: "艾路雷朵", 282: "沙奈朵" };
+
+  var REGION_CN = { kanto: '关都', johto: '城都', hoenn: '丰缘', sinnoh: '神奥', unova: '合众', kalos: '卡洛斯' };
+
+  var CH_PLACE = {
+    "kanto|Forêt de Jade": 0, "kanto|Route 3": 1, "kanto|Route 9": 3, "kanto|Route 1": 0,
+    "kanto|Pont Pépite": 1, "johto|Parc Naturel": 17, "johto|Route 33": 15, "johto|Route 42": 20,
+    "hoenn|Route 101": 31, "hoenn|Route 119": 37, "hoenn|Routes 102-103": 31, "hoenn|Route 104": 31,
+    "hoenn|Grotte Granite": 32, "sinnoh|Square Paisible": 50, "sinnoh|Pré de Floraville": 49,
+    "kanto|Tour Pokémon": 4, "johto|Phare d'Oliville": 19, "hoenn|Sommet du Mont Mémoria": 38,
+    "hoenn|Route 112": 34, "sinnoh|Route 209": 51
+  };
+  var CH_NAME = {
+    "kanto|Badge Âme": 4, "johto|Lac Colère": 20, "hoenn|Badge Plume": 37,
+    "sinnoh|Badge Glaçon": 55, "kanto|Badge Roche": 0, "hoenn|Badge Dynamo": 33,
+    "hoenn|Mont Chimnée": 35, "hoenn|Mont Mémoria": 38, "hoenn|Badge Esprit": 39,
+    "kalos|Badge Végétal": 89
+  };
+
+  // ============ 工具 ============
+  function u32(x) { return x >>> 0; }
+  function imul(a, b) { return (Math.imul(a, b) >>> 0); }
+  function hash(str) {
+    var qe = u32(1779033703 ^ ((SEEDNUM[0] << 16) | SEEDNUM[1]));
+    var fe = u32(3144134277 ^ ((SEEDNUM[2] << 16) | SEEDNUM[3]));
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      qe = imul(qe ^ c, 2654435761);
+      fe = imul(fe ^ c, 1597334677);
+    }
+    qe = imul(qe ^ (qe >>> 16), 2246822507) ^ imul(fe ^ (fe >>> 13), 3266489909);
+    fe = imul(fe ^ (fe >>> 16), 2246822507) ^ imul(qe ^ (qe >>> 13), 3266489909);
+    return (4294967296 * (2097151 & fe) + (qe >>> 0)) / 9007199254740992;
+  }
+
+  var SEED = null;
+  function roll(tag, counter, idx) { return hash(SEED + '|' + tag + '|' + counter + '|' + idx); }
+
+  // ===== Mega Boss 天气时段（与游戏 weather.chance 一致） =====
+  var SLOT_MS = 3600000;
+  var MEGA_EVENT = 0.075;
+
+  function wHash(str) {
+    var X = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      X = Math.imul(X ^ str.charCodeAt(i), 16777619);
+    }
+    X ^= X >>> 16; X = Math.imul(X, 2246822507);
+    X ^= X >>> 13; X = Math.imul(X, 3266489909);
+    X ^= X >>> 16;
+    return (X >>> 0) / 4294967296;
+  }
+
+  function megaOn(key, slot) {
+    var n = 0;
+    while (n < 16 && wHash('mraid:' + key + '|' + (slot - n)) < MEGA_EVENT) n++;
+    return n % 2 === 1;
+  }
+
+  function slotNow() { return Math.floor(Date.now() / SLOT_MS); }
+
+  function todayWindows(key) {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    var base = d.getTime();
+    var out = [];
+    var start = null;
+    for (var h = 0; h < 24; h++) {
+      var slot = Math.floor((base + h * SLOT_MS) / SLOT_MS);
+      var on = megaOn(key, slot);
+      if (on && start === null) start = h;
+      if (!on && start !== null) { out.push([start, h]); start = null; }
+    }
+    if (start !== null) out.push([start, 24]);
+    return out;
+  }
+
+  function fmtWin(ranges) {
+    return ranges.map(function (r) {
+      var a = (r[0] < 10 ? '0' : '') + r[0] + ':00';
+      var b = (r[1] < 10 ? '0' : '') + r[1] + ':00';
+      return a + '–' + b;
+    }).join('、');
+  }
+
+  // ===== 普通天气（野生掉落 / 定点仪式用） =====
+  var WX_PLACES = {"Lac Colère":{"ch":20,"name":"Lac Colère","bg":"lake","indoor":false,"forced":["storm"],"V":{"rain":3.0,"storm":1.0},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"Parc Safari":{"ch":4,"name":"Parc Safari","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":8.0,"storm":2.0}},"Route 1":{"ch":0,"name":"Route 1","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"Route 110":{"ch":33,"name":"Route 110","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":6.0,"sun":6.0,"storm":2.0}},"Route 114":{"ch":35,"name":"Route 114","bg":"mountain","indoor":false,"forced":null,"V":{"sun":1.0,"rain":2.0,"storm":0.5},"B":{"sun":3.0,"rain":5.0,"storm":1.5}},"Route 12-13":{"ch":4,"name":"Route 12-13","bg":"lake","indoor":false,"forced":null,"V":{"rain":3.0,"storm":1.0},"B":{"rain":8.0,"storm":2.0}},"Route 120":{"ch":37,"name":"Route 120","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"sun":1.0,"storm":0.5},"B":{"rain":15.0,"sun":5.0,"storm":4.5}},"Route 124":{"ch":39,"name":"Route 124","bg":"pier","indoor":false,"forced":null,"V":{"rain":3.0,"sun":1.0,"storm":1.0},"B":{"rain":6.0,"sun":5.0,"storm":1.5}},"Route 2":{"ch":0,"name":"Route 2","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"Route 216":{"ch":55,"name":"Route 216","bg":"mountain","indoor":false,"forced":null,"V":{"snow":8.0,"blizzard":1.0},"B":{"snow":16.0,"blizzard":17.0}},"Route 217":{"ch":55,"name":"Route 217","bg":"mountain","indoor":false,"forced":null,"V":{"blizzard":6.0,"snow":2.0},"B":{"snow":16.0,"blizzard":17.0}},"Sommet du Mont Mémoria":{"ch":38,"name":"Sommet du Mont Mémoria","bg":"mountain","indoor":false,"forced":null,"V":{"fog":3.0,"rain":1.0,"snow":1.0},"B":{"rain":8.0,"sun":5.0,"storm":2.0,"fog":3.0,"snow":1.0}},"Tour Maîtrise":{"ch":89,"name":"Tour Maîtrise","bg":"town","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0},"B":{"sun":7.0,"rain":4.0,"storm":1.0}},"hoenn:Grotte Granite":{"ch":32,"name":"Grotte Granite","bg":"cave","indoor":false,"forced":null,"V":null,"B":{"rain":5.0,"sun":3.0,"storm":1.5}},"hoenn:Route 101":{"ch":31,"name":"Route 101","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Route 104":{"ch":31,"name":"Route 104","bg":"beach","indoor":false,"forced":null,"V":{"sun":3.0,"rain":1.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Route 112":{"ch":34,"name":"Route 112","bg":"mountain","indoor":false,"forced":null,"V":{"sun":2.0,"rain":1.0,"storm":0.5},"B":{"rain":4.0,"sun":7.0,"storm":1.5,"ash":4.0}},"hoenn:Route 119":{"ch":37,"name":"Route 119","bg":"forest","indoor":false,"forced":null,"V":{"rain":4.0,"storm":1.5,"sun":0.5},"B":{"rain":15.0,"sun":5.0,"storm":4.5}},"hoenn:Routes 102-103":{"ch":31,"name":"Routes 102-103","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Sommet du Mont Mémoria":{"ch":38,"name":"Sommet du Mont Mémoria","bg":"mountain","indoor":false,"forced":null,"V":{"fog":3.0,"rain":1.0,"snow":1.0},"B":{"rain":8.0,"sun":5.0,"storm":2.0,"fog":3.0,"snow":1.0}},"johto:Parc Naturel":{"ch":17,"name":"Parc Naturel","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"johto:Phare d'Oliville":{"ch":19,"name":"Phare d'Oliville","bg":"town","indoor":true,"forced":null,"V":{"rain":2.0},"B":{"rain":2.0,"storm":0.5}},"johto:Route 33":{"ch":15,"name":"Route 33","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":4.0,"storm":1.0}},"johto:Route 42":{"ch":20,"name":"Route 42","bg":"mountain","indoor":false,"forced":["storm"],"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Forêt de Jade":{"ch":0,"name":"Forêt de Jade","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"kanto:Pont Pépite":{"ch":1,"name":"Pont Pépite","bg":"lake","indoor":false,"forced":null,"V":{"rain":3.0,"storm":1.0},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Route 1":{"ch":0,"name":"Route 1","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"kanto:Route 3":{"ch":1,"name":"Route 3","bg":"mountain","indoor":false,"forced":null,"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Route 9":{"ch":3,"name":"Route 9","bg":"mountain","indoor":false,"forced":null,"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":8.0,"snow":2.0,"storm":2.0}},"kanto:Tour Pokémon":{"ch":4,"name":"Tour Pokémon","bg":"cave","indoor":false,"forced":null,"V":null,"B":{"rain":8.0,"storm":2.0}},"sinnoh:Pré de Floraville":{"ch":49,"name":"Pré de Floraville","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0,"storm":0.5},"B":{"rain":16.0,"sun":4.75,"storm":5.0}},"sinnoh:Route 209":{"ch":51,"name":"Route 209","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0,"storm":0.5},"B":{"rain":10.0,"sun":2.0,"storm":1.0,"fog":1.0}},"sinnoh:Square Paisible":{"ch":50,"name":"Square Paisible","bg":"town","indoor":false,"forced":null,"V":{"rain":2.0,"sun":0.5},"B":{"rain":8.0,"sun":2.5,"snow":4.0,"storm":1.5}}};
+  var WX_TRANSLATE = {"rain":["snow"],"storm":["rain","snow"],"snow":["rain","blizzard"],"sun":[],"sand":[],"ash":[],"fog":[],"blizzard":["snow","rain"],"breeze":[],"gale":[]};
+  var WX_TYPES = {"rain":{"daylight":false},"storm":{"daylight":false},"sun":{"daylight":true},"sand":{"daylight":false},"snow":{"daylight":false},"ash":{"daylight":false},"fog":{"daylight":false},"blizzard":{"daylight":false},"breeze":{"daylight":false},"gale":{"daylight":false}};
+  var WX_CHANCE = 0.54;
+  var WX_WEATHER = { rain: 1, storm: 1, sun: 1, fog: 1, snow: 1, blizzard: 1, gale: 1, sand: 1, ash: 1, breeze: 1 };
+
+  function wxNightSlot(slot) {
+    var h = new Date(slot * SLOT_MS).getHours();
+    return h >= 20 || h < 8;
+  }
+
+  function wxPick(type, V, night) {
+    function ok(t) { return !!(V[t] && !(night && WX_TYPES[t] && WX_TYPES[t].daylight)); }
+    if (ok(type)) return type;
+    var tr = WX_TRANSLATE[type] || [];
+    for (var i = 0; i < tr.length; i++) if (ok(tr[i])) return tr[i];
+    return null;
+  }
+
+  function wxAt(key, slot) {
+    var p = WX_PLACES[key];
+    if (!p || !p.V || p.indoor) return null;
+    if (p.forced && p.forced.length) {
+      return p.forced[((slot % p.forced.length) + p.forced.length) % p.forced.length];
+    }
+    var z = 'ch' + p.ch;
+    var n = 0;
+    while (n < 64 && wHash(z + '|' + (slot - n)) < WX_CHANCE) n++;
+    if (n % 2 === 0) return null;
+    var night = wxNightSlot(slot);
+    var y = p.B || p.V;
+    var keys = Object.keys(y).filter(function (k) { return !(night && WX_TYPES[k] && WX_TYPES[k].daylight); });
+    if (!keys.length) return null;
+    var total = keys.reduce(function (a, k) { return a + y[k]; }, 0);
+    var r = wHash(slot + '|' + z) * total;
+    var pick = keys[0];
+    for (var i = 0; i < keys.length; i++) {
+      r -= y[keys[i]];
+      if (r <= 0) { pick = keys[i]; break; }
+    }
+    return wxPick(pick, p.V, night);
+  }
+
+  function wxWindows(key, target) {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    var base = d.getTime();
+    var out = [];
+    var start = null;
+    for (var h = 0; h < 24; h++) {
+      var slot = Math.floor((base + h * SLOT_MS) / SLOT_MS);
+      var on = wxAt(key, slot) === target;
+      if (on && start === null) start = h;
+      if (!on && start !== null) { out.push([start, h]); start = null; }
+    }
+    if (start !== null) out.push([start, 24]);
+    return out;
+  }
+
+  function sayLong(t) {
+    if (!statusEl) return;
+    statusEl.textContent = t;
+    clearTimeout(sayLong._t);
+    sayLong._t = setTimeout(function () {
+      if (statusEl.textContent === t) defaultStatus();
+    }, 15000);
+  }
+
+  function readSave() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function hasGem(kind, gem, save) {
+    var store = (save.mega || {})[kind] || {};
+    var v = store[gem];
+    return v ? (Number(v[0]) || 0) + (Number(v[1]) || 0) > 0 : false;
+  }
+  function ownBoth(gem, save) { return hasGem('g', gem, save) && hasGem('s', gem, save); }
+
+  function nextWild(e, save) {
+    var tag = e.tag || (Array.isArray(e.gem) ? e.gem[0] : e.gem);
+    var start = Number((((save.mega || {}).n || {})[tag]) || 0);
+    var list = [].concat(e.gem);
+    for (var c = start; c < start + 20000; c++) {
+      if (roll('gem:' + tag, c, 0) >= e.rate) continue;
+      var pool = list.filter(function (g) { return !ownBoth(g, save); });
+      if (!pool.length) return null;
+      var g = pool[Math.min(pool.length - 1, Math.floor(roll('gem:' + tag, c, 1) * pool.length))];
+      var shiny = hasGem('g', g, save) ? true : hasGem('s', g, save) ? false : roll('gem:' + tag, c, 2) < 0.1;
+      return { dist: c - start, gem: g, shiny: shiny };
+    }
+    return null;
+  }
+
+  function nextSpot(e, save) {
+    var start = Number((((save.mega || {}).q || {})[e.gem]) || 0);
+    for (var c = start; c < start + 20000; c++) {
+      if (roll('spot:' + e.gem, c, 0) >= 0.01) continue;
+      var shiny = hasGem('g', e.gem, save) ? true : hasGem('s', e.gem, save) ? false : roll('spot:' + e.gem, c, 1) < 0.1;
+      if (hasGem(shiny ? 's' : 'g', e.gem, save)) continue;
+      var qb = Number((((save.mega || {}).qb || {})[e.gem]) || 0);
+      var battles = Number((save.stats || {}).battles || 0);
+      return { dist: c - start, gem: e.gem, shiny: shiny, waitBattles: Math.max(0, qb + 15 - battles) };
+    }
+    return null;
+  }
+
+  function nextBoss(e, save) {
+    var start = Number((((save.mega || {}).r || {})[e.key]) || 0);
+    var rate = e.gem != null ? e.gem : .03;
+    for (var c = start; c < start + 20000; c++) {
+      var bs = !!e.shiny || roll('mraid:' + e.key, c, 0) < 0.1;
+      if (roll('mraid:' + e.key, c, 1) >= rate) continue;
+      if (hasGem(bs ? 's' : 'g', e.key, save)) continue;
+      return { dist: c - start, gem: e.key, shiny: bs };
+    }
+    return null;
+  }
+
+  var GEODE_KEYS = ['aerodactylite', 'steelixite', 'sablenite'];
+
+  function simulateGeodes(save, maxOpens) {
+    var opened = (((save.under || {}).opened) || [])[4] || 0;
+    var owned = {};
+    GEODE_KEYS.forEach(function (k) {
+      owned[k] = { g: hasGem('g', k, save), s: hasGem('s', k, save) };
+    });
+    var out = [];
+    for (var i = 0; i < maxOpens; i++) {
+      var k = opened + i;
+      if (roll('geode4', k, 20) >= 0.1) continue;
+      var pool = GEODE_KEYS.filter(function (x) { return !(owned[x].g && owned[x].s); });
+      if (!pool.length) break;
+      var pick = pool[Math.min(pool.length - 1, Math.floor(roll('geode4', k, 21) * pool.length))];
+      var shiny = owned[pick].g ? true : owned[pick].s ? false : roll('geode4', k, 22) < 0.1;
+      owned[pick][shiny ? 's' : 'g'] = true;
+      out.push({ key: pick, shiny: shiny, n: i + 1 });
+    }
+    return out;
+  }
+
+  function placeName(p) {
+    if (PLACE_CN[p]) return PLACE_CN[p];
+    var m = /^Route (.+)$/.exec(p);
+    if (m) return m[1] + "号道路";
+    return p;
+  }
+
+  function locFromAt(atArr) {
+    var first = null;
+    for (var i = 0; i < atArr.length; i++) {
+      var p = atArr[i];
+      var idx = p.indexOf(':');
+      var region = idx > 0 ? p.slice(0, idx) : null;
+      var place = idx > 0 ? p.slice(idx + 1) : p;
+      var chapter = region ? CH_PLACE[region + '|' + place] : undefined;
+      var o = { region: region, chapter: chapter != null ? chapter : null, place: place };
+      if (!first) first = o;
+      if (o.chapter != null) return o;
+    }
+    return first || { region: null, chapter: null, place: null };
+  }
+
+  // ============ 分组 ============
+  function buildGroups(save) {
+    var groups = [
+      { title: '超级 Boss', rows: [] },
+      { title: '野生掉落', rows: [] },
+      { title: '定点仪式', rows: [] },
+      { title: '特殊途径', rows: [] }
+    ];
+    var st = function (key) { return { g: hasGem('g', key, save), s: hasGem('s', key, save) }; };
+
+    BOSSES.forEach(function (e) {
+      var o = st(e.key);
+      var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') + e.at.map(placeName).join('、');
+      var ch = CH_NAME[e.reg + '|' + e.chapter];
+      groups[0].rows.push({
+        label: NAMES[e.key] || e.key, cond: cond,
+        owned: o, unit: '场', next: (o.g && o.s) ? null : nextBoss(e, save),
+        region: e.reg || null, chapter: ch != null ? ch : null,
+        bossKey: e.key, when: e.when
+      });
+    });
+
+    DROPS.forEach(function (e) {
+      var keys = [].concat(e.gem);
+      var o = {
+        g: keys.every(function (k) { return hasGem('g', k, save); }),
+        s: keys.every(function (k) { return hasGem('s', k, save); })
+      };
+      var loc = e.at ? locFromAt(e.at) : { region: null, chapter: null };
+      var alts = [];
+      var gkey = e.tag || keys[0];
+      if (!e.at) {
+        alts = (DROP_ENCOUNTERS[gkey] || []).slice();
+      } else {
+        var seenCh = {};
+        e.at.forEach(function (x) {
+          var l = locFromAt([x]);
+          var label = placeName(x.split(':').pop());
+          if (l.chapter != null) {
+            if (seenCh[l.chapter]) return;
+            seenCh[l.chapter] = 1;
+          }
+          var aRegion = l.region || (alts[0] && alts[0].region) || null;
+          var aChapter = l.chapter;
+          var aLabel = label;
+          if (aChapter == null && label === '狩猎地带') {
+            aRegion = 'hoenn';
+            aChapter = 38;
+            aLabel = '丰缘·狩猎地带';
+          }
+          alts.push({ region: aRegion, chapter: aChapter, label: aLabel, raw: x });
+        });
+      }
+      var isAny = !e.at && alts.length > 0;
+      var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') +
+        (isAny ? '任意地点，' + alts.map(function (a) { return a.label; }).join('、')
+               : (alts.length ? alts.map(function (a) { return a.label; }).join('、') : '任意地点'));
+      groups[1].rows.push({
+        key: gkey, anywhere: isAny,
+        label: keys.map(function (k) { return NAMES[k] || k; }).join('/'),
+        cond: cond, owned: o, unit: '场', when: e.when, alts: alts,
+        next: (o.g && o.s) ? null : nextWild(e, save),
+        region: loc.region, chapter: loc.chapter
+      });
+    });
+
+    SPOTS.forEach(function (e) {
+      var o = st(e.gem);
+      var loc = locFromAt([e.at]);
+      var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') +
+        placeName(e.at.split(':').pop()) +
+        '，带队 ' + e.team.map(function (id) { return POKE_CN[id] || id; }).join('/');
+      groups[2].rows.push({
+        label: NAMES[e.gem] || e.gem, cond: cond, owned: o, unit: '次',
+        next: (o.g && o.s) ? null : nextSpot(e, save),
+        region: loc.region, chapter: loc.chapter,
+        when: e.when, wxKey: e.at
+      });
+    });
+
+    var geoNext = {};
+    simulateGeodes(save, 5000).forEach(function (d) { if (!geoNext[d.key]) geoNext[d.key] = d; });
+
+    SPECIALS.forEach(function (e) {
+      var o = st(e.key);
+      var row = { label: NAMES[e.key] || e.key, cond: e.cond, owned: o, next: null, region: null, chapter: null };
+      if (e.key === 'audinite') {
+        var au = ((save.mega || {}).au) || [0, 0];
+        row.prog = { g: Number(au[0]) || 0, s: Number(au[1]) || 0, need: 25 };
+      }
+      if (GEODE_KEYS.indexOf(e.key) >= 0 && !(o.g && o.s)) {
+        var gd = geoNext[e.key];
+        if (gd) { row.next = { dist: gd.n - 1, shiny: gd.shiny }; row.unit = '个至尊晶洞'; }
+      }
+      groups[3].rows.push(row);
+    });
+
+    groups.forEach(function (g) {
+      g.rows.sort(function (a, b) {
+        var ao = a.owned.g && a.owned.s, bo = b.owned.g && b.owned.s;
+        if (ao !== bo) return ao ? 1 : -1;
+        if (a.next && b.next) return a.next.dist - b.next.dist;
+        if (a.next) return -1;
+        if (b.next) return 1;
+        return 0;
+      });
+    });
+    return groups;
+  }
+
+  function nowPhase() {
+    var h = new Date().getHours();
+    return (h >= 20 || h < 8) ? 'night' : (h >= 10 ? 'day' : 'morning');
+  }
+
+  function curWeather() {
+    try {
+      var el = document.querySelector('#screen-adventure.active [data-weather]');
+      return el && el.dataset ? (el.dataset.weather || null) : null;
+    } catch (e) { return null; }
+  }
+
+  function curChapter() {
+    try {
+      var s2 = readSave();
+      var adv = s2 && s2.adv;
+      if (!adv) return null;
+      var n = adv.nodes && adv.nodes[adv.node];
+      if (n && n.ch != null) return n.ch;
+      return adv.chapter != null ? adv.chapter : null;
+    } catch (e) { return null; }
+  }
+
+  function condMet(r) {
+    if (!r.when) return false;
+    if (r.when === 'night' || r.when === 'day') return nowPhase() === r.when;
+    return curWeather() === r.when;
+  }
+
+  var altChoice = {};
+  var ROW_ALTS = {};
+
+  function condHtmlFor(r, sel) {
+    if (!r.alts || !r.alts.length) return esc(r.cond);
+    if (r.alts.length === 1) return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + esc(r.alts[0].label);
+    var parts = r.alts.map(function (a, i) {
+      return i === sel ? '<span class="g-sel">' + esc(a.label) + '</span>' : esc(a.label);
+    });
+    return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + parts.join('、');
+  }
+
+  function statusOf(r) {
+    if (r.owned.g && r.owned.s) return { t: '已获得', cls: 'ok' };
+    var parts = [];
+    if (r.prog) {
+      parts.push(r.owned.g ? '已得普通' : ('普通 ' + r.prog.g + '/' + r.prog.need));
+      parts.push(r.owned.s ? '已得异色' : ('异色 ' + r.prog.s + '/' + r.prog.need));
+      return { t: parts.join(' · '), cls: 'part' };
+    }
+    if (r.owned.g) parts.push('已得普通');
+    if (r.owned.s) parts.push('已得异色');
+    if (r.next) {
+      var u = r.unit || '场';
+      var d = r.next.dist === 0 ? ('下一' + u) : ('差' + r.next.dist + u);
+      parts.push(d + '→' + (r.next.shiny ? '异色' : '普通'));
+    } else if (!parts.length) {
+      parts.push(r.cond);
+    } else {
+      parts.push('缺' + (r.owned.g ? '异色' : '普通'));
+    }
+    return { t: parts.join(' · '), cls: (r.owned.g || r.owned.s) ? 'part' : '' };
+  }
+
+  // ============ UI ============
+  var CSS = [
+    '#pclt-mg{position:fixed;z-index:2147483000;top:70px;left:352px;width:360px;',
+    'font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;',
+    'background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;',
+    'box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;max-height:80vh}',
+    '#pclt-mg .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(255,255,255,.06);cursor:move}',
+    '#pclt-mg .hd b{flex:1;font-size:12px;color:#9fd0ff}',
+    '#pclt-mg .hd button{all:unset;cursor:pointer;padding:0 4px;color:#9aa7b8}',
+    '#pclt-mg .bar{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}',
+    '#pclt-mg .bar .m-refresh{margin-left:auto;background:#b5761f;color:#fff}',
+    '#pclt-mg .bar button{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:11px}',
+    '#pclt-mg .bar .m-tab{background:#2a3242;color:#9fb2cf}',
+    '#pclt-mg .bar .m-tab.on{background:#2f6fe4;color:#fff}',
+    '#pclt-mg .ul-pick{padding:8px 10px;color:#93a2b8;font-size:11px;border-bottom:1px solid rgba(255,255,255,.06)}',
+    '#pclt-mg .ul-sel{font:11px system-ui;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:1px 4px}',
+    '#pclt-mg .ul-row{display:flex;justify-content:space-between;padding:4px 10px;font-size:11px;color:#93a2b8}',
+    '#pclt-mg .ul-row b{color:#ffd479;font-weight:600}',
+    '#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:11px}',
+    '#pclt-mg .sh-block{margin:6px 10px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid transparent}',
+    '#pclt-mg .sh-block.on{background:rgba(79,191,114,.18);border-left-color:#4fbf72}',
+    '#pclt-mg .sh-h{color:#9fb2cf;font-size:11px;margin-bottom:2px}',
+    '#pclt-mg .sh-big{padding:0;color:#ffd479;font-size:18px;font-weight:600}',
+    '#pclt-mg .muted{color:#7d8798;font-size:10px}',
+    '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}',
+    '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:18px;font-weight:600}',
+    '#pclt-mg .fos-shiny{color:#ffd479}',
+    '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:11px;line-height:1.7}',
+    '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:10px;line-height:1.6}',
+    '#pclt-mg .mg-list{overflow:auto;flex:1}',
+    '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:11px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}',
+    '#pclt-mg .mg-sec-r{display:flex;align-items:center;gap:6px}',
+    '#pclt-mg .mg-sec-h small{color:#7d8798}',
+    '#pclt-mg .mg-tog{all:unset;cursor:pointer;padding:0 4px;color:#9fb2cf;font-size:12px;line-height:1}',
+    '#pclt-mg .g-row{display:flex;gap:6px;align-items:baseline;padding:3px 10px;cursor:pointer;border-top:1px solid rgba(255,255,255,.03)}',
+    '#pclt-mg .g-row:hover{background:rgba(255,255,255,.05)}',
+    '#pclt-mg .g-row.flash{background:rgba(47,111,228,.25)}',
+    '#pclt-mg .g-row.owned{opacity:.6}',
+    '#pclt-mg .g-here{font-style:normal;font-size:10px;margin-right:2px}',
+    '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}',
+    '#pclt-mg .g-n.g-any{white-space:normal;overflow:visible;text-overflow:clip;flex:1;line-height:1.5}',
+    '#pclt-mg .g-left .g-n{flex:0 1 auto;max-width:60%;}',
+    '#pclt-mg .g-cond{color:#7d8798;font-size:10px;font-style:normal}',
+    '#pclt-mg .g-sel{color:#8fe0ab;font-style:normal}',
+    '#pclt-mg .g-loc{max-width:140px;font:10px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
+    '#pclt-mg .g-t{flex:0 0 auto;font-size:10px;color:#9fb2cf;white-space:nowrap}',
+    '#pclt-mg .g-t.ok{color:#8fe0ab}',
+    '#pclt-mg .g-t.part{color:#ffd479}',
+    '#pclt-mg .st{white-space:normal;line-height:1.5}',
+    '#pclt-mg .mg-foot{padding:5px 10px;color:#95a3ba;font-size:11px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px}',
+    '#pclt-mg .hdr-r{color:#7d8798;font-size:10px;white-space:nowrap;margin-right:2px}',
+    '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;background:#1c2130;color:#9fd0ff;',
+    '#pclt-mg-tab{width:24px;height:24px;padding:0;box-sizing:border-box}',
+    '#pclt-mg-tab img{width:24px;height:24px;display:block;margin:auto;pointer-events:none}',
+    'border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;cursor:pointer;',
+    'font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4);display:none}',
+    '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:calc(100vw - 16px);max-height:46vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
+  ].join('');
+
+  var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [false, false, false, false];
+
+  var CH_REGIONS = [
+    ['kanto', 0, 13], ['johto', 14, 30], ['hoenn', 31, 47],
+    ['sinnoh', 48, 65], ['unova', 66, 83], ['kalos', 84, 101]
+  ];
+
+  function chapterInfo(save) {
+    var ch = save && save.adv ? save.adv.chapter : null;
+    if (ch == null) return '';
+    var reg = '';
+    for (var i = 0; i < CH_REGIONS.length; i++) {
+      if (ch >= CH_REGIONS[i][1] && ch <= CH_REGIONS[i][2]) {
+        reg = REGION_CN[CH_REGIONS[i][0]] || CH_REGIONS[i][0];
+        break;
+      }
+    }
+    return '当前章节 ' + ch + (reg ? (' · ' + reg) : '');
+  }
+
+  function phaseText() {
+    var h = new Date().getHours();
+    return (h >= 8 && h < 20) ? '白天' : '夜晚';
+  }
+
+  function defaultStatus() {
+    if (!statusEl) return;
+    statusEl.textContent = '';
+  }
+
+  function say(t) {
+    if (!statusEl) return;
+    statusEl.textContent = t;
+    clearTimeout(say._t);
+    say._t = setTimeout(function () { if (statusEl.textContent === t) defaultStatus(); }, 4000);
+  }
+
+  function copyText(t) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return; }
+    } catch (e) { }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    } catch (e) { }
+  }
+
+  function activeScreenId() {
+    var el = document.querySelector('[id^="screen-"].active');
+    return el ? el.id : '';
+  }
+
+  function inRaidRun() {
+    try {
+      var s = readSave();
+      if (!s || !s.adv) return false;
+      var a = s.adv;
+      if (a.event || a.tower) return true;          // 活动 / 团战 / 糖果工厂 / 对战塔
+      var z = a.zone;
+      if (!z) return false;
+      if (+z.id === 493 || z.wb || z.mega) return true;  // 世界 Boss / 超级团战
+      return false;                                 // 其他传说区域允许跳转
+    } catch (e) { return false; }
+  }
+
+  function openMap(region, chapter) {
+    if (inRaidRun() || document.querySelector('#screen-raid.active')) {
+      return say('活动进行中，暂时无法跳转！', true);
+    }
+    var tries = 0;
+    var seq = [];
+    var step = function () {
+      tries++;
+      var mapEl = document.querySelector('#screen-map.active');
+      if (mapEl) {
+        if (chapter != null) {
+          var row = mapEl.querySelector('.mp-row[data-ch="' + chapter + '"]');
+          if (!row && region) {
+            var rg = mapEl.querySelector('.rg[data-rg="' + region + '"]');
+            if (rg && !rg.classList.contains('active')) rg.click();
+          }
+          if (row) {
+            if (!row.classList.contains('sel')) row.click();
+            return say('已打开地图 · ' + (REGION_CN[region] || region || '') + ' · 章节 ' + chapter);
+          }
+          if (tries < 4) return setTimeout(step, 250);
+          return say('地图已打开，但没找到章节 ' + chapter);
+        }
+        if (region) {
+          var rg2 = mapEl.querySelector('.rg[data-rg="' + region + '"]');
+          if (rg2 && !rg2.classList.contains('active')) rg2.click();
+        }
+        return say('已打开地图' + (region ? ' · ' + (REGION_CN[region] || region) : ''));
+      }
+
+      var cur = activeScreenId();
+      seq.push(cur);
+      var repeated = cur && seq.filter(function (x) { return x === cur; }).length >= 3;
+      var pingpong = seq.length >= 4 && seq[seq.length - 4] === cur;
+      if (tries > 6 || repeated || pingpong) {
+        return say('当前在活动/团战界面，先退出再点跳转', true);
+      }
+
+      if (document.querySelector('#screen-adventure.active')) {
+        var cb = document.querySelector('#chapter-btn');
+        if (cb) cb.click();
+      } else {
+        var advTab = document.querySelector('#tabs [data-screen="adventure"]');
+        if (advTab) advTab.click();
+      }
+      setTimeout(step, 250);
+    };
+    try { step(); } catch (e) { say('打开地图失败：' + e.message); }
+  }
+
+  function aggUnder(slot) {
+    var res = slot.res || {};
+    var out = { money: 0, shards: 0, items: {}, geodes: [0, 0, 0, 0, 0], fossils: [], floors: res.floors || 0 };
+    ((res.loot) || []).forEach(function (grp) {
+      (grp || []).forEach(function (it) {
+        if (!it) return;
+        if (it.k === 'money') out.money += it.n || 0;
+        else if (it.k === 'shards') out.shards += it.n || 0;
+        else if (it.k === 'item') out.items[it.id] = (out.items[it.id] || 0) + 1;
+        else if (it.k === 'geode') out.geodes[it.t] = (out.geodes[it.t] || 0) + 1;
+        else if (it.k === 'fossil') out.fossils.push({ id: it.id, reg: it.reg || 'kanto' });
+      });
+    });
+    return out;
+  }
+
+  var BAY_CN = ['第一队', '第二队', '第三队', '第四队'];
+
+  function renderUnder(save) {
+    var all = (save && save.under && save.under.slots) || [];
+    var cap = Math.max(1, ((save.under && save.under.bought) || 0) + 1);
+    all.forEach(function (sl) {
+      if (sl.bay != null) cap = Math.max(cap, sl.bay + 1);
+    });
+    var bays = [];
+    for (var i = 0; i < cap; i++) {
+      bays.push(all.filter(function (sl) { return sl.bay === i; })[0] || null);
+    }
+    if (slotIdx >= bays.length) slotIdx = 0;
+
+    var opts = bays.map(function (sl, i) {
+      return '<option value="' + i + '"' + (i === slotIdx ? ' selected' : '') + '>' + (BAY_CN[i] || ('位置 ' + (i + 1))) + '</option>';
+    }).join('');
+
+    var sl = bays[slotIdx];
+    var h = [];
+    h.push('<div class="ul-pick">查看：<select class="ul-sel">' + opts + '</select></div>');
+
+    if (!sl) {
+      h.push('<div class="ul-row"><span>状态</span><b>当前未派出</b></div>');
+      listEl.innerHTML = h.join('');
+      var selEl0 = listEl.querySelector('.ul-sel');
+      if (selEl0) selEl0.onchange = function () {
+        slotIdx = Number(selEl0.value) || 0;
+        render();
+      };
+      setFoot('当前未派出探险队');
+      return;
+    }
+
+    var a = aggUnder(sl);
+    var left = Math.max(0, (Number(sl.end) || 0) - Date.now());
+    var mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+    var timeTxt = left > 0 ? (mm + ' 分 ' + (ss < 10 ? '0' : '') + ss + ' 秒') : '已完成';
+    var items = Object.keys(a.items).map(function (id) {
+      return (ITEM_CN[id] || id) + ' ×' + a.items[id];
+    });
+    var geo = a.geodes.map(function (n, t) {
+      return n ? (GEODE_CN[t] || ('晶洞' + t)) + ' ×' + n : '';
+    }).filter(Boolean);
+
+    h.push('<div class="ul-row"><span>预计层数</span><b>' + a.floors + '</b></div>');
+    h.push('<div class="ul-row"><span>剩余时间</span><b>' + timeTxt + '</b></div>');
+    h.push('<div class="ul-row"><span>金币</span><b>' + Number(a.money).toLocaleString() + '</b></div>');
+    if (a.shards) h.push('<div class="ul-row"><span>碎片</span><b>' + a.shards + '</b></div>');
+
+    if (items.length) h.push('<div class="ul-sec">道具</div><div class="ul-items">' + items.join('、') + '</div>');
+    if (geo.length) h.push('<div class="ul-sec">晶洞</div><div class="ul-items">' + geo.join('、') + '</div>');
+    if (a.fossils.length) {
+      var baseN = Number(save.fossilN) || 0;
+      var fosHtml = a.fossils.map(function (f, i) {
+        var regObj = null;
+        for (var ri = 0; ri < W_REGIONS.length; ri++) {
+          if (W_REGIONS[ri].key === f.reg) { regObj = W_REGIONS[ri]; break; }
+        }
+        var rate = Math.min(1, (1 / 2048) * (regObj && wDexDone(save, regObj) ? 2 : 1));
+        var shiny = roll('fossil', baseN + i, 0) < rate;
+        var nm = FOSSIL_CN[f.id] || ('#' + f.id);
+        return shiny ? ('<b class="fos-shiny">' + nm + ' ★</b>') : nm;
+      }).join('、');
+      h.push('<div class="ul-sec">化石 <span class="muted">（异色按现在收取计算）</span></div><div class="ul-items">' + fosHtml + '</div>');
+    }
+
+    listEl.innerHTML = h.join('');
+    var selEl = listEl.querySelector('.ul-sel');
+    if (selEl) selEl.onchange = function () {
+      slotIdx = Number(selEl.value) || 0;
+      render();
+    };
+    setFoot('地下探险 · 数据来自已结算的探险结果');
+  }
+
+  function setFoot(left) {
+    footEl.textContent = left;
+  }
+
+  var W_REGIONS = [
+    { key: 'kanto', cn: '关都', ch: [0, 13], dex: [1, 151] },
+    { key: 'johto', cn: '城都', ch: [14, 30], dex: [152, 251] },
+    { key: 'hoenn', cn: '丰缘', ch: [31, 47], dex: [252, 386] },
+    { key: 'sinnoh', cn: '神奥', ch: [48, 65], dex: [387, 493] },
+    { key: 'unova', cn: '合众', ch: [66, 83], dex: [494, 649] },
+    { key: 'kalos', cn: '卡洛斯', ch: [84, 101], dex: [650, 721] }
+  ];
+
+  function wRegion(save) {
+    var ch = ((save || {}).adv || {}).chapter;
+    if (ch == null) return W_REGIONS[0];
+    for (var i = 0; i < W_REGIONS.length; i++) {
+      if (ch >= W_REGIONS[i].ch[0] && ch <= W_REGIONS[i].ch[1]) return W_REGIONS[i];
+    }
+    return W_REGIONS[0];
+  }
+
+  function wDexDone(save, reg) {
+    var dex = (save && save.dex) || {};
+    for (var id = reg.dex[0]; id <= reg.dex[1]; id++) {
+      if (!dex[id]) return false;
+    }
+    return true;
+  }
+
+  function wBuff(save) {
+    try {
+      var b = ((save || {}).buffs || {}).shiny;
+      if (!b || !b.until) return { on: false, left: 0 };
+      var left = Number(b.until) - Date.now();
+      return { on: left > 0, left: Math.max(0, left) };
+    } catch (e) { return { on: false, left: 0 }; }
+  }
+
+  function wScan(save, mode) {
+    var start = Number(save && save.wildN) || 0;
+    var reg = wRegion(save);
+    var rate = Math.min(1, (1 / 2048) * (wDexDone(save, reg) ? 2 : 1));
+    var sb = wBuff(save);
+    var useBuff = mode === 'on' ? true : (mode === 'off' ? false : sb.on);
+    if (useBuff) rate = Math.min(1, rate * 2);
+    var hits = [];
+    for (var k = start; k < start + 300000 && hits.length < 5; k++) {
+      if (roll('wild', k, 0) < rate) hits.push(k);
+    }
+    return { start: start, reg: reg, rate: rate, buff: sb.on ? 2 : 1, buffLeft: sb.left, hits: hits };
+  }
+
+  function renderShiny(save) {
+    SEED = save.trainer.since + ':' + save.trainer.id;
+    var sb = wBuff(save);
+    var rOff = wScan(save, 'off');
+    var rOn = wScan(save, 'on');
+    var active = sb.on;
+
+    var mins = Math.ceil(sb.left / 60000);
+    var leftTxt = mins >= 60 ? (Math.floor(mins / 60) + ' 小时 ' + (mins % 60) + ' 分') : (mins + ' 分钟');
+    var curRate = active ? rOn.rate : rOff.rate;
+
+    function block(r, title, sub, on, cls) {
+      var out = ['<div class="sh-block' + (on ? ' on' : '') + '">'];
+      out.push('<div class="sh-h">' + title + (sub ? ' <span class="muted">' + sub + '</span>' : '') + '</div>');
+      if (!r.hits.length) {
+        out.push('<div class="ul-items">30 万场内没有命中</div>');
+      } else {
+        var d = r.hits[0] - r.start;
+        out.push('<div class="' + (on ? cls : 'sh-dim') + '">' + (d === 0 ? '就是下一只！' : '再 ' + Number(d).toLocaleString() + ' 只') + '</div>');
+        if (r.hits.length > 1) {
+          var rest = r.hits.slice(1).map(function (k) { return '+' + Number(k - r.start).toLocaleString(); }).join('、');
+          out.push('<div class="ul-items">之后：' + rest + '</div>');
+        }
+      }
+      out.push('</div>');
+      return out.join('');
+    }
+
+    var h = [];
+    h.push('<div class="ul-row"><span>地区/概率</span><b>' + rOff.reg.cn + ' · 1/' + Math.round(1 / curRate) + '</b></div>');
+    h.push(block(rOff, '未使用星桃果', '', !active, 'sh-big'));
+    h.push(block(rOn, '已使用星桃果', '（' + (active ? '剩 ' + leftTxt : '未生效') + '）', active, 'sh-big'));
+    listEl.innerHTML = h.join('');
+    setFoot('野生闪光 · 只算普通野生遭遇');
+  }
+
+  // ===== 刺刺耳皮丘 =====
+  var SPIKY_PARENTS = [25, 26];
+  var SPIKY_EGG = 172;
+  var SPIKY_FORM = 17201;
+  var POKE_SMALL = { 25: '皮卡丘', 26: '雷丘', 132: '百变怪', 172: '皮丘', 17201: '刺刺耳皮丘' };
+
+  function pensionList(save) {
+    var pen = save.pension || {};
+    return (pen.mons || []).filter(function (x) { return x && x.mon && !x.mon.noEgg; });
+  }
+
+  function nextPichu(save, maxScan) {
+    var pen = save.pension || {};
+    var list = pensionList(save);
+    var start = Number(pen.laid) || 0;
+    var res = { laid: start, roster: list.map(function (x) { return x.mon.id; }), hit: null };
+    if (!list.length) return res;
+    var limit = start + (maxScan || 20000);
+    for (var k = start; k < limit; k++) {
+      var idx = Math.floor(roll('egg', k, 1) * list.length);
+      var parent = list[idx].mon.id;
+      if (SPIKY_PARENTS.indexOf(parent) < 0) continue;
+      if (roll('egg', k, 2) < 0.01) {
+        res.hit = { k: k, dist: k - start, parent: parent };
+        break;
+      }
+    }
+    return res;
+  }
+
+  function goodEggs(save, n) {
+    var pen = save.pension || {};
+    var start = Number(pen.laid) || 0;
+    var out = [];
+    for (var k = start; k < start + 20000 && out.length < n; k++) {
+      if (roll('egg', k, 2) < 0.01) out.push({ k: k, dist: k - start });
+    }
+    return out;
+  }
+
+  function renderSpiky(save) {
+    SEED = save.trainer.since + ':' + save.trainer.id;
+    var pen = save.pension || {};
+    var list = pensionList(save);
+    var r = nextPichu(save);
+    var owned = (save.mons || []).some(function (m) { return m.id === SPIKY_FORM; });
+    var spikyEggs = (pen.eggs || []).filter(function (e) { return e.id === SPIKY_FORM; });
+    var hasParent = r.roster.some(function (id) { return SPIKY_PARENTS.indexOf(id) >= 0; });
+    var h = [];
+
+    function nm(id) { return POKE_SMALL[id] || ('#' + id); }
+
+    if (owned) {
+      listEl.innerHTML = '<div class="ul-sec">状态</div>' +
+        '<div class="sh-big" style="color:#ffd479">你已拥有刺刺耳皮丘！</div>' +
+        '<div class="ul-items">该形态只能获得一只</div>';
+      setFoot('刺刺耳皮丘 · 已获得');
+      return;
+    }
+
+    if (!owned) {
+      var warn = null;
+      for (var wk = r.laid; wk < r.laid + 10; wk++) {
+        if (roll('egg', wk, 2) >= 0.01) continue;
+        var widx = list.length ? Math.floor(roll('egg', wk, 1) * list.length) : 0;
+        var wmon = list[widx] ? list[widx].mon.id : null;
+        if (wmon == null || SPIKY_PARENTS.indexOf(wmon) < 0) {
+          warn = { k: wk, idx: widx };
+          break;
+        }
+      }
+      if (warn && !spikyEggs.length) {
+        h.push('<div class="ul-warn">接下来 10 颗蛋内（第 ' + warn.k + ' 号）会出刺刺耳<br>' +
+          '请把寄养屋第 ' + (warn.idx + 1) + ' 只换成「皮卡丘」或「雷丘」</div>');
+      }
+    }
+
+    h.push('<div class="ul-row"><span>寄养屋亲代</span><b>' +
+      (r.roster.length ? r.roster.map(nm).join(' + ') : '空') + '</b></div>');
+    h.push('<div class="ul-row"><span>下一颗蛋编号</span><b>' + r.laid + '</b></div>');
+
+    if (spikyEggs.length) {
+      h.push('<div class="ul-sec">状态</div><div class="ul-items">寄养屋已有刺刺耳蛋：第 ' +
+        spikyEggs.map(function (e) { return e.k; }).join('、') + ' 号</div>');
+    } else if (!hasParent) {
+      h.push('<div class="ul-sec">状态</div><div class="ul-items">寄养屋需要皮卡丘或雷丘，才会出刺刺耳</div>');
+    }
+
+    if (r.hit && !owned && !spikyEggs.length) {
+      h.push('<div class="ul-sec">下一只刺刺耳</div>');
+      h.push('<div class="sh-big">再 ' + Number(r.hit.dist) + ' 颗蛋</div>');
+      h.push('<div class="ul-items">第 ' + r.hit.k + ' 号蛋 · 抽中亲代 ' + nm(r.hit.parent) + '</div>');
+    } else if (!owned && !spikyEggs.length && hasParent) {
+      h.push('<div class="ul-sec">下一只刺刺耳</div><div class="ul-items">2 万颗内没有命中（可按「刷新」再试）</div>');
+    }
+
+    var eggs = pen.eggs || [];
+    if (eggs.length) {
+      h.push('<div class="ul-sec">寄养屋现有的蛋</div>');
+      h.push('<div class="ul-items">' + eggs.map(function (e) {
+        return (e.id === SPIKY_FORM ? '<b class="fos-shiny">' + e.k + ' 号 刺刺耳 ★</b>' : (e.k + ' 号'));
+      }).join('、') + '</div>');
+    }
+
+    if (!owned) {
+      var goods = goodEggs(save, 5);
+      if (goods.length) {
+        h.push('<div class="ul-sec">后续会出刺刺耳的蛋号</div>');
+        h.push('<div class="ul-items">' + goods.map(function (x) {
+          return '+' + x.dist + '（' + x.k + '）';
+        }).join('、') + '</div>');
+      }
+    }
+
+    listEl.innerHTML = h.join('');
+    setFoot('刺刺耳皮丘 · 按寄养屋当前阵容推算');
+  }
+
+  function render() {
+    var save = readSave();
+    if (save && save.trainer && tabName === 'under') {
+      SEED = save.trainer.since + ':' + save.trainer.id;
+      return renderUnder(save);
+    }
+    if (save && save.trainer && tabName === 'shiny') {
+      return renderShiny(save);
+    }
+    if (save && save.trainer && tabName === 'spiky') {
+      return renderSpiky(save);
+    }
+    return renderMega();
+  }
+
+  function renderMega() {
+    var save = readSave();
+    if (!save || !save.trainer) { listEl.innerHTML = '<div style="padding:8px 10px;color:#8a94a6">还没读到存档</div>'; return; }
+    SEED = save.trainer.since + ':' + save.trainer.id;
+    var groups = buildGroups(save);
+    var mg = save.mega || {};
+    var mgG = mg.g || {}, mgS = mg.s || {};
+    var ownG = 0, ownS = 0;
+    MEGA_KEYS.forEach(function (k) {
+      var a = mgG[k], b = mgS[k];
+      if (a && (+a[0] || 0) + (+a[1] || 0) > 0) ownG++;
+      if (b && (+b[0] || 0) + (+b[1] || 0) > 0) ownS++;
+    });
+    var doneAll = ownG, totalAll = MEGA_KEYS.length;
+
+    var html = groups.map(function (g) {
+      var ci = groups.indexOf(g);
+      var done = 0;
+      g.rows.forEach(function (r) { if (r.owned.g && r.owned.s) done++; });
+      var collapsed = !!secCollapsed[ci];
+      var head = '<div class="mg-sec-h" data-sec="' + ci + '"><span>' + g.title + '</span>' +
+        '<span class="mg-sec-r"><small>' + done + '/' + g.rows.length + '</small>' +
+        '<button class="mg-tog" data-sec="' + ci + '">' + (collapsed ? '▸' : '▾') + '</button></span></div>';
+      var body = g.rows.map(function (r) {
+        var st = statusOf(r);
+        var owned = r.owned.g && r.owned.s;
+        var sel = (r.alts && r.alts.length) ? (altChoice[r.key] || 0) % r.alts.length : 0;
+        var alt = (r.alts && r.alts[sel]) ? r.alts[sel] : null;
+        var region = alt ? alt.region : r.region;
+        var chapter = alt ? alt.chapter : r.chapter;
+        var altBtn = '';
+        if (r.alts && r.alts.length > 1) {
+          if (!ROW_ALTS[r.key]) ROW_ALTS[r.key] = r.alts;
+          var opts = r.alts.map(function (a, i) {
+            return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(a.label) + '</option>';
+          }).join('');
+          altBtn = '<select class="g-loc" data-key="' + esc(r.key || '') + '">' + opts + '</select>';
+        }
+        var condHtml;
+        if (r.anywhere) {
+          var w0 = r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '';
+          if (altBtn) {
+            condHtml = '<em class="g-cond">（' + w0 + '任意地点）</em>';
+          } else {
+            var only = (r.alts && r.alts[0]) ? esc(r.alts[0].label) : '';
+            condHtml = '<em class="g-cond">（' + w0 + '任意地点' + (only ? '，' + only : '') + '）</em>';
+          }
+        } else if (r.alts && r.alts.length > 1) {
+          var cw = r.when ? esc(WEATHER_CN[r.when] || r.when) : '';
+          condHtml = cw ? '<em class="g-cond">（' + cw + '）</em>' : '';
+        } else {
+          condHtml = '<em class="g-cond">（' + condHtmlFor(r, sel) + '）</em>';
+        }
+        var effCh = (alt ? alt.chapter : r.chapter);
+        var here = (effCh != null && curChapter() === effCh);
+        var nameHtml = (here ? '<i class="g-here">📍</i>' : '') + esc(r.label) + condHtml;
+        if (r.anywhere && !altBtn) {
+          nameHtml = '<span class="g-n g-any">' + nameHtml + '</span>';
+        } else if (altBtn) {
+          nameHtml = '<span class="g-left"><span class="g-n">' + nameHtml + '</span>' + altBtn + '</span>';
+        } else {
+          nameHtml = '<span class="g-n">' + nameHtml + '</span>';
+        }
+        return '<div class="g-row' + (owned ? ' owned' : '') + '" title="' + esc(r.cond) + '"' +
+          ' data-label="' + esc(r.label) + '" data-cond="' + esc(r.cond) + '"' +
+          ' data-key="' + esc(r.key || '') + '" data-altn="' + (r.alts ? r.alts.length : 0) + '"' +
+          (r.bossKey ? ' data-boss="' + esc(r.bossKey) + '" data-when="' + esc(r.when || '') + '"' : '') +
+          (r.wxKey && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc(r.wxKey) + '" data-when="' + esc(r.when) + '"' : '') +
+          (r.when === 'day' || r.when === 'night' ? ' data-time="' + esc(r.when) + '"' : '') +
+          (r.alts && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc((r.alts[sel] || {}).raw || '') + '" data-wxalt="1" data-when="' + esc(r.when) + '"' : '') +
+          ' data-region="' + esc(region || '') + '" data-chapter="' + (chapter != null ? chapter : '') + '">' +
+          nameHtml +
+          '<span class="g-t ' + st.cls + '">' + esc(st.t) + '</span>' +
+          '</div>';
+      }).join('');
+      return head + '<div class="mg-sec-body" data-sec="' + ci + '"' + (collapsed ? ' style="display:none"' : '') + '>' + body + '</div>';
+    }).join('');
+
+    listEl.innerHTML = html;
+
+    listEl.querySelectorAll('.g-row').forEach(function (el) {
+      el.onclick = function (ev) {
+        if (ev && ev.target && ev.target.closest && ev.target.closest('.g-loc')) return;
+        var full = el.dataset.label + '（' + el.dataset.cond + '）';
+        copyText(full);
+        el.classList.add('flash');
+        setTimeout(function () { el.classList.remove('flash'); }, 700);
+        var ch = el.dataset.chapter === '' ? null : Number(el.dataset.chapter);
+        var tm = el.dataset.time;
+        if (tm) {
+          var isDay = (new Date().getHours() >= 8 && new Date().getHours() < 20);
+          if ((tm === 'day') !== isDay) {
+            return sayLong(tm === 'day' ? '现在是夜晚，需要白天' : '现在是白天，需要夜晚');
+          }
+        }
+        var wk = el.dataset.wx;
+        if (wk && el.dataset.when) {
+          var cur = wxAt(wk, slotNow());
+          if (cur !== el.dataset.when) {
+            var wsw = wxWindows(wk, el.dataset.when);
+            var msg = wsw.length ? ('今日可打：' + fmtWin(wsw)) : '今日该地点没有所需天气';
+            return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + msg);
+          }
+        }
+        var bk = el.dataset.boss;
+        if (bk && !megaOn(bk, slotNow())) {
+          var ws = todayWindows(bk);
+          var wtxt = ws.length ? ('今日可打：' + fmtWin(ws)) : '今日该地点没有所需天气';
+          return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + wtxt);
+        }
+        if (!(el.dataset.region || ch != null)) return say('已复制：' + full);
+        if (inRaidRun() || document.querySelector('#screen-raid.active')) {
+          return say('活动进行中，暂时无法跳转！');
+        }
+        openMap(el.dataset.region, ch);
+      };
+    });
+
+    listEl.querySelectorAll('.g-loc').forEach(function (selEl) {
+      selEl.onclick = function (ev) { ev.stopPropagation(); };
+      selEl.onchange = function () {
+        var key = selEl.dataset.key;
+        var i = Number(selEl.value) || 0;
+        altChoice[key] = i;
+        var row = selEl.closest('.g-row');
+        var alts = ROW_ALTS[key] || [];
+        var a = alts[i];
+        if (row && a) {
+          row.dataset.region = a.region || '';
+          row.dataset.chapter = (a.chapter != null ? a.chapter : '');
+        }
+      };
+    });
+
+    listEl.querySelectorAll('.mg-sec-h').forEach(function (h) {
+      h.onclick = function () {
+        var i = Number(h.dataset.sec);
+        var body = listEl.querySelector('.mg-sec-body[data-sec="' + i + '"]');
+        var btn = h.querySelector('.mg-tog');
+        if (!body) return;
+        var hide = body.style.display !== 'none';
+        body.style.display = hide ? 'none' : '';
+        secCollapsed[i] = hide;
+        if (btn) btn.textContent = hide ? '▸' : '▾';
+      };
+    });
+
+    var phaseCN = { night: '夜晚', day: '白天', morning: '早晨' };
+    var ph = phaseCN[nowPhase()] || '';
+    var wx = curWeather();
+    var wxCN = wx ? (' · ' + (WEATHER_CN[wx] || wx)) : '';
+    setFoot('进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
+    defaultStatus();
+  }
+
+  function mount() {
+    if (document.getElementById('pclt-mg')) return;
+    var style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
+
+    tabBtn = document.createElement('button');
+    tabBtn.id = 'pclt-mg-tab';
+    tabBtn.innerHTML = '<img alt="" src="data:image/png;base64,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">';
+    document.body.appendChild(tabBtn);
+    // 图标按钮：可拖动 + 位置记忆
+    try {
+      var savedPos = JSON.parse(localStorage.getItem('pclt-mg-tab-pos') || 'null');
+      if (savedPos && typeof savedPos.x === 'number') {
+        tabBtn.style.left = savedPos.x + 'px';
+        tabBtn.style.top = savedPos.y + 'px';
+        tabBtn.style.right = 'auto';
+      }
+    } catch (e) { }
+
+    var tabDrag = null, tabMoved = false;
+    tabBtn.addEventListener('pointerdown', function (e) {
+      var r = tabBtn.getBoundingClientRect();
+      tabDrag = { x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
+      tabMoved = false;
+      try { tabBtn.setPointerCapture(e.pointerId); } catch (err) { }
+      e.preventDefault();
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!tabDrag) return;
+      if (Math.abs(e.clientX - tabDrag.sx) > 3 || Math.abs(e.clientY - tabDrag.sy) > 3) tabMoved = true;
+      var nx = Math.max(0, Math.min(window.innerWidth - 28, e.clientX - tabDrag.x));
+      var ny = Math.max(0, Math.min(window.innerHeight - 28, e.clientY - tabDrag.y));
+      tabBtn.style.left = nx + 'px';
+      tabBtn.style.top = ny + 'px';
+      tabBtn.style.right = 'auto';
+    });
+    window.addEventListener('pointerup', function () {
+      if (!tabDrag) return;
+      if (tabMoved) {
+        try {
+          localStorage.setItem('pclt-mg-tab-pos', JSON.stringify({
+            x: parseInt(tabBtn.style.left, 10) || 0,
+            y: parseInt(tabBtn.style.top, 10) || 0
+          }));
+        } catch (e) { }
+      }
+      tabDrag = null;
+    });
+    tabBtn.addEventListener('click', function (e) {
+      if (tabMoved) { e.preventDefault(); e.stopPropagation(); tabMoved = false; }
+    }, true);
+
+    box = document.createElement('div');
+    box.id = 'pclt-mg';
+    box.innerHTML =
+      '<div class="hd"><b>Poke\'Catch 观星</b><span class="hdr-r">B站云潭影 v' + VERSION + '</span><button class="m-close">×</button></div>' +
+      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-refresh">刷新</button></div>' +
+      '<div class="mg-list"></div>' +
+      '<div class="mg-foot"></div>' +
+      '<div class="st" style="padding:0 10px 6px;color:#98a2b3;font-size:11px;min-height:14px"></div>';
+    document.body.appendChild(box);
+
+    listEl = box.querySelector('.mg-list');
+    footEl = box.querySelector('.mg-foot');
+    statusEl = box.querySelector('.st');
+
+    box.querySelectorAll('.m-tab').forEach(function (b) {
+      b.onclick = function () {
+        tabName = b.dataset.tab;
+        box.querySelectorAll('.m-tab').forEach(function (x) {
+          x.classList.toggle('on', x.dataset.tab === tabName);
+        });
+        render();
+      };
+    });
+    box.querySelector('.m-tab[data-tab="mega"]').classList.add('on');
+    box.querySelector('.m-refresh').onclick = render;
+    box.querySelector('.m-close').onclick = function () {
+      box.style.display = 'none';
+      tabBtn.style.display = 'block';
+    };
+    tabBtn.onclick = function () {
+      try {
+        var mobile = window.matchMedia && window.matchMedia('(max-width:900px),(pointer:coarse)').matches;
+        if (!mobile) {
+          var r = tabBtn.getBoundingClientRect();
+          var w = 360;
+          var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+          var top = Math.max(8, Math.min(window.innerHeight - 220, r.top));
+          box.style.left = left + 'px';
+          box.style.top = top + 'px';
+          box.style.right = 'auto';
+        }
+      } catch (e) { }
+      box.style.display = 'flex';
+      tabBtn.style.display = 'none';
+      render();
+    };
+
+    box.style.display = 'none';
+    tabBtn.style.display = 'block';
+
+
+    setInterval(function () {
+      if (!box || box.style.display === 'none') return;
+      if (tabName === 'mega') return;
+      var sc = listEl.scrollTop;
+      render();
+      listEl.scrollTop = sc;
+    }, 3000);
+
+    var drag = null;
+    var head = box.querySelector('.hd');
+    head.style.touchAction = 'none';
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target.tagName === 'BUTTON') return;
+      var r = box.getBoundingClientRect();
+      drag = { x: e.clientX - r.left, y: e.clientY - r.top };
+      e.preventDefault();
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      box.style.left = Math.max(0, e.clientX - drag.x) + 'px';
+      box.style.top = Math.max(0, e.clientY - drag.y) + 'px';
+    });
+    window.addEventListener('pointerup', function () { drag = null; });
+    head.addEventListener('touchstart', function (e) {
+      if (e.target.tagName === 'BUTTON') return;
+      var t = e.touches[0];
+      var r = box.getBoundingClientRect();
+      drag = { x: t.clientX - r.left, y: t.clientY - r.top };
+      e.preventDefault();
+    }, { passive: false });
+    head.addEventListener('touchmove', function (e) {
+      if (!drag) return;
+      var t = e.touches[0];
+      box.style.left = Math.max(0, t.clientX - drag.x) + 'px';
+      box.style.top = Math.max(0, t.clientY - drag.y) + 'px';
+      e.preventDefault();
+    }, { passive: false });
+    head.addEventListener('touchend', function () { drag = null; });
+
+    render();
+    try {
+      if (window.matchMedia && window.matchMedia('(max-width:900px),(pointer:coarse)').matches) {
+        box.style.display = 'none';
+        tabBtn.style.display = 'block';
+      }
+    } catch (e) { }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
