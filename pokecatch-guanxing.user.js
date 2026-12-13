@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.1
+// @version      2.2.1
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测
@@ -45,7 +45,18 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.1';
+  var VERSION = '2.2.1';
+  var CHANGELOG = [
+    '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
+    '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
+    '',
+    '【2.2.1 更新说明】',
+    '1. 野生闪光预测改为默认关闭，需要手动开启。',
+    '2. 超级 Boss 的「今日可打」只显示尚未结束的时段，已过去的不再列出。',
+    '3. 当前条件为特殊天气满足时，超级 Boss、野生掉落、定点仪式的对应条目会自动高亮。',
+    '4. 特殊途径的进化石补充了更详细的获取条件说明。',
+    '5. 已获得的进化石点击不再跳转，底部会提示已获得。'
+  ].join('\n');
   var SAVE_KEY = 'gachamon-save-v1';
   var SEEDNUM = [24348, 41597, 15337, 49222];
 
@@ -117,16 +128,16 @@
   ];
 
   var SPECIALS = [
-    { key: 'aerodactylite', cond: '至尊晶洞 10%' },
-    { key: 'steelixite', cond: '至尊晶洞 10%' },
-    { key: 'sablenite', cond: '至尊晶洞 10%' },
-    { key: 'gardevoirite', cond: '沙奈朵 阶5 奖励' },
-    { key: 'salamencite', cond: '暴飞龙 阶5 奖励' },
-    { key: 'garchompite', cond: '烈咬陆鲨 阶5 奖励' },
-    { key: 'metagrossite', cond: '对战塔 165 层（异色 200）' },
-    { key: 'kangaskhanite', cond: '孵化袋兽' },
-    { key: 'audinite', cond: '育婴房放差不多娃娃，每孵 1 颗蛋 +1（上限 25）' },
-    { key: 'alakazite', cond: '赌场大奖' }
+    { key: 'aerodactylite', short: '至高晶洞 10%', cond: '地下探险挖到「至高晶洞」时 10% 开出' },
+    { key: 'steelixite', short: '至高晶洞 10%', cond: '地下探险挖到「至高晶洞」时 10% 开出' },
+    { key: 'sablenite', short: '至高晶洞 10%', cond: '地下探险挖到「至高晶洞」时 10% 开出' },
+    { key: 'gardevoirite', short: '沙奈朵 阶5', cond: '沙奈朵 阶5（Rank 5）达标奖励' },
+    { key: 'salamencite', short: '暴飞龙 阶5', cond: '暴飞龙 阶5（Rank 5）达标奖励' },
+    { key: 'garchompite', short: '烈咬陆鲨 阶5', cond: '烈咬陆鲨 阶5（Rank 5）达标奖励' },
+    { key: 'metagrossite', short: '对战塔 165 层', cond: '对战塔 165 层（异色版 200 层）' },
+    { key: 'kangaskhanite', short: '孵化袋兽蛋', cond: '寄养屋孵出袋兽蛋：普通袋兽给普通石，异色袋兽给异色石' },
+    { key: 'audinite', short: '差不多娃娃寄养', cond: '寄养屋放「差不多娃娃」，每孵 1 颗蛋 +1（普通/异色分开计，各上限 25）' },
+    { key: 'alakazite', short: '推币机', cond: '推币机超级槽：约每 3300 次投放出现一枚；首枚 10% 直接出异色，已有普通版则下一枚必出异色' }
   ];
 
   var NAMES = {
@@ -239,6 +250,11 @@
     }
     if (start !== null) out.push([start, 24]);
     return out;
+  }
+
+  function aliveWin(ranges) {
+    var h = new Date().getHours();
+    return ranges.filter(function (r) { return r[1] > h; });
   }
 
   function fmtWin(ranges) {
@@ -507,10 +523,19 @@
 
     SPECIALS.forEach(function (e) {
       var o = st(e.key);
-      var row = { label: NAMES[e.key] || e.key, cond: e.cond, owned: o, next: null, region: null, chapter: null };
+      var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, owned: o, next: null, region: null, chapter: null };
       if (e.key === 'audinite') {
         var au = ((save.mega || {}).au) || [0, 0];
         row.prog = { g: Number(au[0]) || 0, s: Number(au[1]) || 0, need: 25 };
+      }
+      if (e.key === 'alakazite' && !(o.g && o.s)) {
+        var mc = Number(((save.casino || {}).push || {}).mc) || 0;
+        var remain = Math.max(0, 3300 - mc);
+        var target = o.g ? '必出异色' : (o.s ? '必出普通' : '进化石');
+        row.next = { dist: remain };
+        row.nextText = remain === 0
+          ? ('下一枚 → ' + target)
+          : ('差 ' + remain + ' 次投放 → ' + target);
       }
       if (GEODE_KEYS.indexOf(e.key) >= 0 && !(o.g && o.s)) {
         var gd = geoNext[e.key];
@@ -565,7 +590,7 @@
   var ROW_ALTS = {};
 
   function condHtmlFor(r, sel) {
-    if (!r.alts || !r.alts.length) return esc(r.cond);
+    if (!r.alts || !r.alts.length) return esc(r.short || r.cond);
     if (r.alts.length === 1) return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + esc(r.alts[0].label);
     var parts = r.alts.map(function (a, i) {
       return i === sel ? '<span class="g-sel">' + esc(a.label) + '</span>' : esc(a.label);
@@ -583,7 +608,9 @@
     }
     if (r.owned.g) parts.push('已得普通');
     if (r.owned.s) parts.push('已得异色');
-    if (r.next) {
+    if (r.next && r.nextText) {
+      parts.push(r.nextText);
+    } else if (r.next) {
       var u = r.unit || '场';
       var d = r.next.dist === 0 ? ('下一' + u) : ('差' + r.next.dist + u);
       parts.push(d + '→' + (r.next.shiny ? '异色' : '普通'));
@@ -604,7 +631,7 @@
     '#pclt-mg .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(255,255,255,.06);cursor:move}',
     '#pclt-mg .hd b{flex:1;font-size:12px;color:#9fd0ff}',
     '#pclt-mg .hd button{all:unset;cursor:pointer;padding:0 4px;color:#9aa7b8}',
-    '#pclt-mg .bar{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}',
+    '#pclt-mg .bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}',
     '#pclt-mg .bar .m-refresh{margin-left:auto;background:#b5761f;color:#fff}',
     '#pclt-mg .bar button{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:11px}',
     '#pclt-mg .bar .m-tab{background:#2a3242;color:#9fb2cf}',
@@ -622,6 +649,14 @@
     '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}',
     '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:18px;font-weight:600}',
     '#pclt-mg .fos-shiny{color:#ffd479}',
+    '#pclt-mg .sh-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:11px;color:#9aa4b2}',
+    '#pclt-mg .sh-bar .sh-btn{margin-left:auto;background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .sh-bar .sh-btn.on{background:#b5761f;color:#fff;border-color:#b5761f}',
+    '#pclt-mg .sh-off{padding:10px;color:#7d8798;font-size:11px}',
+    '#pclt-mg .sh-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:11px;color:#e9eef5}',
+    '#pclt-mg .sh-confirm span{flex:1}',
+    '#pclt-mg .sh-confirm button{background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .sh-confirm .sh-yes{background:#b5761f;color:#fff;border-color:#b5761f}',
     '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:11px;line-height:1.7}',
     '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:10px;line-height:1.6}',
     '#pclt-mg .mg-list{overflow:auto;flex:1}',
@@ -633,6 +668,7 @@
     '#pclt-mg .g-row:hover{background:rgba(255,255,255,.05)}',
     '#pclt-mg .g-row.flash{background:rgba(47,111,228,.25)}',
     '#pclt-mg .g-row.owned{opacity:.6}',
+    '#pclt-mg .g-row.hot{background:rgba(255,150,0,.38);box-shadow:inset 4px 0 0 #ff9d00;color:#ffe9c2;font-weight:600}',
     '#pclt-mg .g-here{font-style:normal;font-size:10px;margin-right:2px}',
     '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}',
@@ -647,6 +683,17 @@
     '#pclt-mg .st{white-space:normal;line-height:1.5}',
     '#pclt-mg .mg-foot{padding:5px 10px;color:#95a3ba;font-size:11px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px}',
     '#pclt-mg .hdr-r{color:#7d8798;font-size:10px;white-space:nowrap;margin-right:2px}',
+    '#pclt-mg .hd .m-refresh{margin-left:auto;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .hd .hdr-r{margin-left:6px}',
+    '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer}',
+    '#pclt-mg .hdr-r .chg-link:hover{text-decoration:underline}',
+    '#pclt-mg .chg{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(18,22,30,.98);z-index:5;display:flex;flex-direction:column}',
+    '#pclt-mg .chg-h{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.06);font-size:12px;color:#ffe08a}',
+    '#pclt-mg .chg-h .chg-x{background:none;border:0;color:#9aa4b2;font-size:15px;cursor:pointer;padding:0 2px}',
+    '#pclt-mg .chg-body{padding:10px;overflow:auto;white-space:pre-wrap;color:#c9d2df;font-size:11px;line-height:1.7}',
+    '#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:10px}',
+    '#pclt-mg .diag-link{color:#7d8798;text-decoration:none;cursor:pointer}',
+    '#pclt-mg .diag-link:hover{color:#9fd0ff}',
     '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;background:#1c2130;color:#9fd0ff;',
     '#pclt-mg-tab{width:24px;height:24px;padding:0;box-sizing:border-box}',
     '#pclt-mg-tab img{width:24px;height:24px;display:block;margin:auto;pointer-events:none}',
@@ -655,7 +702,7 @@
     '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:calc(100vw - 16px);max-height:46vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
   ].join('');
 
-  var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [false, false, false, false];
+  var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [true, true, true, true];
 
   var CH_REGIONS = [
     ['kanto', 0, 13], ['johto', 14, 30], ['hoenn', 31, 47],
@@ -790,6 +837,7 @@
   var BAY_CN = ['第一队', '第二队', '第三队', '第四队'];
 
   function renderUnder(save) {
+    setStatus('');
     var all = (save && save.under && save.under.slots) || [];
     var cap = Math.max(1, ((save.under && save.under.bought) || 0) + 1);
     all.forEach(function (sl) {
@@ -916,8 +964,49 @@
     return { start: start, reg: reg, rate: rate, buff: sb.on ? 2 : 1, buffLeft: sb.left, hits: hits };
   }
 
+  var shinyOn = false;
+  var shinyConfirm = false;
+
   function renderShiny(save) {
     SEED = save.trainer.since + ':' + save.trainer.id;
+    var bar = '<div class="sh-bar"><span>野生闪光预测</span><button class="sh-btn' +
+      (shinyOn ? ' on' : '') + '">' + (shinyOn ? '关闭' : '开启') + '</button></div>';
+    function bindToggle() {
+      var b = listEl.querySelector('.sh-btn');
+      if (b) b.onclick = function () {
+        if (shinyOn) {
+          shinyOn = false;
+          shinyConfirm = false;
+          render();
+          return;
+        }
+        shinyConfirm = true;
+        render();
+      };
+      var yes = listEl.querySelector('.sh-yes');
+      if (yes) yes.onclick = function () {
+        shinyOn = true;
+        shinyConfirm = false;
+        render();
+      };
+      var no = listEl.querySelector('.sh-no');
+      if (no) no.onclick = function () {
+        shinyConfirm = false;
+        render();
+      };
+    }
+    if (!shinyOn) {
+      listEl.innerHTML = bar +
+        (shinyConfirm
+          ? '<div class="sh-confirm"><span>是否开启野生闪光预测？</span>' +
+            '<button class="sh-yes">确定</button><button class="sh-no">取消</button></div>'
+          : '');
+      bindToggle();
+      setFoot('');
+      setStatus('已关闭');
+      return;
+    }
+    shinyConfirm = false;
     var sb = wBuff(save);
     var rOff = wScan(save, 'off');
     var rOn = wScan(save, 'on');
@@ -948,8 +1037,10 @@
     h.push('<div class="ul-row"><span>地区/概率</span><b>' + rOff.reg.cn + ' · 1/' + Math.round(1 / curRate) + '</b></div>');
     h.push(block(rOff, '未使用星桃果', '', !active, 'sh-big'));
     h.push(block(rOn, '已使用星桃果', '（' + (active ? '剩 ' + leftTxt : '未生效') + '）', active, 'sh-big'));
-    listEl.innerHTML = h.join('');
-    setFoot('野生闪光 · 只算普通野生遭遇');
+    listEl.innerHTML = bar + h.join('');
+    bindToggle();
+    setFoot('');
+    setStatus('只算普通野生遭遇');
   }
 
   // ===== 刺刺耳皮丘 =====
@@ -994,6 +1085,7 @@
 
   function renderSpiky(save) {
     SEED = save.trainer.since + ':' + save.trainer.id;
+    setStatus('');
     var pen = save.pension || {};
     var list = pensionList(save);
     var r = nextPichu(save);
@@ -1070,6 +1162,13 @@
     setFoot('刺刺耳皮丘 · 按寄养屋当前阵容推算');
   }
 
+  function setStatus(t) {
+    if (!statusEl) return;
+    clearTimeout(say._t);
+    clearTimeout(sayLong._t);
+    statusEl.textContent = t;
+  }
+
   function render() {
     var save = readSave();
     if (save && save.trainer && tabName === 'under') {
@@ -1083,6 +1182,19 @@
       return renderSpiky(save);
     }
     return renderMega();
+  }
+
+  function rowHot(r, sel) {
+    if (r.owned && r.owned.g && r.owned.s) return false;
+    if (r.bossKey) return megaOn(r.bossKey, slotNow());
+    var w = r.when;
+    if (!w) return false;
+    if (w === 'day' || w === 'night') {
+      var h = new Date().getHours();
+      return (w === 'day') === (h >= 8 && h < 20);
+    }
+    var key = r.wxKey || (r.alts && r.alts[sel] && r.alts[sel].raw) || '';
+    return !!key && wxAt(key, slotNow()) === w;
   }
 
   function renderMega() {
@@ -1148,7 +1260,8 @@
         } else {
           nameHtml = '<span class="g-n">' + nameHtml + '</span>';
         }
-        return '<div class="g-row' + (owned ? ' owned' : '') + '" title="' + esc(r.cond) + '"' +
+        return '<div class="g-row' + (owned ? ' owned' : '') +
+          (rowHot(r, sel) ? ' hot' : '') + '" title="' + esc(r.cond) + '"' +
           ' data-label="' + esc(r.label) + '" data-cond="' + esc(r.cond) + '"' +
           ' data-key="' + esc(r.key || '') + '" data-altn="' + (r.alts ? r.alts.length : 0) + '"' +
           (r.bossKey ? ' data-boss="' + esc(r.bossKey) + '" data-when="' + esc(r.when || '') + '"' : '') +
@@ -1173,6 +1286,9 @@
         el.classList.add('flash');
         setTimeout(function () { el.classList.remove('flash'); }, 700);
         var ch = el.dataset.chapter === '' ? null : Number(el.dataset.chapter);
+        if (el.classList.contains('owned')) {
+          return sayLong('该进化石已获得（普通 + 异色），无需再刷');
+        }
         var tm = el.dataset.time;
         if (tm) {
           var isDay = (new Date().getHours() >= 8 && new Date().getHours() < 20);
@@ -1184,18 +1300,18 @@
         if (wk && el.dataset.when) {
           var cur = wxAt(wk, slotNow());
           if (cur !== el.dataset.when) {
-            var wsw = wxWindows(wk, el.dataset.when);
+            var wsw = aliveWin(wxWindows(wk, el.dataset.when));
             var msg = wsw.length ? ('今日可打：' + fmtWin(wsw)) : '今日该地点没有所需天气';
             return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + msg);
           }
         }
         var bk = el.dataset.boss;
         if (bk && !megaOn(bk, slotNow())) {
-          var ws = todayWindows(bk);
+          var ws = aliveWin(todayWindows(bk));
           var wtxt = ws.length ? ('今日可打：' + fmtWin(ws)) : '今日该地点没有所需天气';
           return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + wtxt);
         }
-        if (!(el.dataset.region || ch != null)) return say('已复制：' + full);
+        if (!(el.dataset.region || ch != null)) return sayLong('获取条件：' + (el.dataset.cond || full));
         if (inRaidRun() || document.querySelector('#screen-raid.active')) {
           return say('活动进行中，暂时无法跳转！');
         }
@@ -1238,6 +1354,119 @@
     var wxCN = wx ? (' · ' + (WEATHER_CN[wx] || wx)) : '';
     setFoot('进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
     defaultStatus();
+  }
+
+  var gameHashTimer = null;
+
+  function checkGameHash() {
+    var urls = ['/boot.js', '/'];
+    function apply(html) {
+      var m = html.match(/app\.[0-9a-z]{6,}\.js/);
+      if (!m) return false;
+      var h = m[0];
+      var shortH = h.replace('app.', '').replace('.js', '');
+      var prev = null;
+      try { prev = localStorage.getItem('pclt-mg-gamehash'); } catch (e) { }
+      try { localStorage.setItem('pclt-mg-gamehash', h); } catch (e) { }
+      var meta = document.getElementById('pclt-mg-gh');
+      if (meta) meta.textContent = '游戏数据：' + h + (prev && prev !== h ? ' · 检测到更新' : ' · 已校验');
+      if (prev && prev !== h) {
+        setTimeout(function () { checkGameData(location.origin + '/' + h); }, 600);
+      }
+      return true;
+    }
+    function tryUrl(i) {
+      if (i >= urls.length) {
+        var meta = document.getElementById('pclt-mg-gh');
+        if (meta) meta.textContent = '游戏数据：读取失败（稍后自动重试）';
+        return;
+      }
+      try {
+        fetch(location.origin + urls[i], { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (t) { if (!apply(t || '')) tryUrl(i + 1); })
+          .catch(function () { tryUrl(i + 1); });
+      } catch (e) { tryUrl(i + 1); }
+    }
+    tryUrl(0);
+  }
+
+  var DATA_MARKERS = [
+    { name: '固定随机序列', list: ['24348,41597,15337,49222'] },
+    { name: '闪光率', list: ['SHINY_RATE:1/2048'] },
+    { name: 'Mega 掉落', list: ['GEM:.03', 'EVENT:.075'] },
+    { name: '天气抽取', list: ['CHANCE:.54'] },
+    { name: '刺刺耳', list: ['SPIKY_PICHU:{egg:172,form:17201,parents:[25,26],rate:.01}'] },
+    { name: '特殊途径', list: ['MEGA_STONES:{KEYS:["aerodactylite","steelixite","sablenite"],RATE:.1}', 'floor:165,shiny:200', 'Dl=3300'] },
+    { name: '昼夜时段', list: ['{key:"morning",from:8'] }
+  ];
+
+  var dataCheckBusy = false;
+  var DIFF_KEY = 'pclt-mg-datacheck';
+
+  function fmtCheckTime(ts) {
+    try {
+      var d = new Date(ts);
+      var hh = ('0' + d.getHours()).slice(-2);
+      var mm = ('0' + d.getMinutes()).slice(-2);
+      return hh + ':' + mm;
+    } catch (e) { return ''; }
+  }
+
+  function renderCheckResult(bad, at) {
+    var el = document.getElementById('pclt-mg-diff');
+    if (!el) return;
+    var t = fmtCheckTime(at);
+    if (!bad || !bad.length) {
+      el.textContent = '数据校验：全部匹配' + (t ? ' · ' + t : '');
+    } else {
+      el.textContent = '数据校验：' + bad.map(function (n) { return n + ' ❌'; }).join(' · ') + (t ? ' · ' + t : '');
+    }
+  }
+
+  function loadCheckResult() {
+    try {
+      var raw = localStorage.getItem(DIFF_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || !o.at) return;
+      renderCheckResult(o.bad || [], o.at);
+    } catch (e) { }
+  }
+
+
+
+  function checkGameData(url) {
+    if (dataCheckBusy) return;
+    dataCheckBusy = true;
+    var el = document.getElementById('pclt-mg-diff');
+    if (el) el.textContent = '数据校验：下载游戏包中…（约 4 MB，仅更新后一次）';
+    try {
+      fetch(url, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (txt) {
+          dataCheckBusy = false;
+          if (!txt) {
+            if (el) el.textContent = '数据校验：下载失败（稍后重试）';
+            return;
+          }
+          var bad = [];
+          DATA_MARKERS.forEach(function (m) {
+            var ok = m.list.every(function (s) { return txt.indexOf(s) >= 0; });
+            if (!ok) bad.push(m.name);
+          });
+          var now = Date.now();
+          try { localStorage.setItem(DIFF_KEY, JSON.stringify({ bad: bad, at: now })); } catch (e) { }
+          renderCheckResult(bad, now);
+
+        })
+        .catch(function () {
+          dataCheckBusy = false;
+          if (el) el.textContent = '数据校验：下载失败（稍后重试）';
+        });
+    } catch (e) {
+      dataCheckBusy = false;
+    }
   }
 
   function mount() {
@@ -1296,8 +1525,11 @@
     box = document.createElement('div');
     box.id = 'pclt-mg';
     box.innerHTML =
-      '<div class="hd"><b>Poke\'Catch 观星</b><span class="hdr-r">B站云潭影 v' + VERSION + '</span><button class="m-close">×</button></div>' +
-      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-refresh">刷新</button></div>' +
+      '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><a class="chg-link" href="javascript:void(0)">更新说明</a> v' + VERSION + '</span><button class="m-close">×</button></div>' +
+      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button></div>' +
+      '<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '') +
+        '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>' +
+        '</div></div>' +
       '<div class="mg-list"></div>' +
       '<div class="mg-foot"></div>' +
       '<div class="st" style="padding:0 10px 6px;color:#98a2b3;font-size:11px;min-height:14px"></div>';
@@ -1316,6 +1548,15 @@
         render();
       };
     });
+    box.querySelector('.chg-link').onclick = function (e) {
+      e.preventDefault();
+      var c = box.querySelector('.chg');
+      c.style.display = c.style.display === 'none' ? 'flex' : 'none';
+    };
+    box.querySelector('.chg-x').onclick = function () {
+      box.querySelector('.chg').style.display = 'none';
+    };
+
     box.querySelector('.m-tab[data-tab="mega"]').classList.add('on');
     box.querySelector('.m-refresh').onclick = render;
     box.querySelector('.m-close').onclick = function () {
@@ -1340,9 +1581,30 @@
       render();
     };
 
+    loadCheckResult();
     box.style.display = 'none';
     tabBtn.style.display = 'block';
 
+    checkGameHash();
+    if (!gameHashTimer) gameHashTimer = setInterval(checkGameHash, 30 * 60 * 1000);
+
+
+    setInterval(function () {
+      if (!box || box.style.display === 'none' || tabName !== 'mega') return;
+      var t = slotNow();
+      var h = new Date().getHours();
+      listEl.querySelectorAll('.g-row').forEach(function (el) {
+        var on = false;
+        if (el.classList.contains('owned')) on = false;
+        else if (el.dataset.boss) on = megaOn(el.dataset.boss, t);
+        else {
+          var w = el.dataset.when || el.dataset.time;
+          if (w === 'day' || w === 'night') on = (w === 'day') === (h >= 8 && h < 20);
+          else if (w && el.dataset.wx) on = wxAt(el.dataset.wx, t) === w;
+        }
+        el.classList.toggle('hot', on);
+      });
+    }, 10000);
 
     setInterval(function () {
       if (!box || box.style.display === 'none') return;
