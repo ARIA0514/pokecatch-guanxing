@@ -4,7 +4,7 @@ Poke'Catch 观星
 安装
 先安装浏览器扩展 Tampermonkey（篡改猴）
 
-复制下面链接到地址栏安装：
+点击下面链接安装：
 
 https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 
