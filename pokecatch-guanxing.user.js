@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.2.1
+// @version      2.2.2
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测
@@ -45,17 +45,18 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.2.1';
+  var VERSION = '2.2.2';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
     '',
-    '【2.2.1 更新说明】',
+    '【2.2.2 更新说明】',
     '1. 野生闪光预测改为默认关闭，需要手动开启。',
     '2. 超级 Boss 的「今日可打」只显示尚未结束的时段，已过去的不再列出。',
     '3. 当前条件为特殊天气满足时，超级 Boss、野生掉落、定点仪式的对应条目会自动高亮。',
     '4. 特殊途径的进化石补充了更详细的获取条件说明。',
-    '5. 已获得的进化石点击不再跳转，底部会提示已获得。'
+    '5. 已获得的进化石点击不再跳转，底部会提示已获得。',
+    '6. 修复手机端点击「更新说明」无反应的问题。'
   ].join('\n');
   var SAVE_KEY = 'gachamon-save-v1';
   var SEEDNUM = [24348, 41597, 15337, 49222];
@@ -685,7 +686,7 @@
     '#pclt-mg .hdr-r{color:#7d8798;font-size:10px;white-space:nowrap;margin-right:2px}',
     '#pclt-mg .hd .m-refresh{margin-left:auto;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}',
     '#pclt-mg .hd .hdr-r{margin-left:6px}',
-    '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer}',
+    '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer;touch-action:manipulation;padding:2px 4px}',
     '#pclt-mg .hdr-r .chg-link:hover{text-decoration:underline}',
     '#pclt-mg .chg{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(18,22,30,.98);z-index:5;display:flex;flex-direction:column}',
     '#pclt-mg .chg-h{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.06);font-size:12px;color:#ffe08a}',
@@ -1525,7 +1526,7 @@
     box = document.createElement('div');
     box.id = 'pclt-mg';
     box.innerHTML =
-      '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><a class="chg-link" href="javascript:void(0)">更新说明</a> v' + VERSION + '</span><button class="m-close">×</button></div>' +
+      '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><span class="chg-link" role="button">更新说明</span> v' + VERSION + '</span><button class="m-close">×</button></div>' +
       '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button></div>' +
       '<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '') +
         '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>' +
@@ -1619,6 +1620,7 @@
     head.style.touchAction = 'none';
     head.addEventListener('pointerdown', function (e) {
       if (e.target.tagName === 'BUTTON') return;
+      if (e.target.closest && e.target.closest('.chg-link')) return;
       var r = box.getBoundingClientRect();
       drag = { x: e.clientX - r.left, y: e.clientY - r.top };
       e.preventDefault();
@@ -1631,6 +1633,7 @@
     window.addEventListener('pointerup', function () { drag = null; });
     head.addEventListener('touchstart', function (e) {
       if (e.target.tagName === 'BUTTON') return;
+      if (e.target.closest && e.target.closest('.chg-link')) return;
       var t = e.touches[0];
       var r = box.getBoundingClientRect();
       drag = { x: t.clientX - r.left, y: t.clientY - r.top };
