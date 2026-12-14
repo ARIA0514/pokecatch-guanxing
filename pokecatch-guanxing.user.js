@@ -768,7 +768,7 @@
     '#pclt-mg-tab img{width:24px;height:24px;display:block;margin:auto;pointer-events:none}',
     'border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;cursor:pointer;',
     'font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4);display:none}',
-    '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:calc(100vw - 16px);max-height:46vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
+    '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(74vw,300px);max-height:52vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:11px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
   ].join('');
 
   var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [true, true, true, true];
