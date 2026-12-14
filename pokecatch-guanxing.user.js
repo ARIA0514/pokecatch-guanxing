@@ -572,7 +572,7 @@
 
     SPECIALS.forEach(function (e) {
       var o = st(e.key);
-      var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, owned: o, next: null, region: null, chapter: null };
+      var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, owned: o, next: null, region: null, chapter: null, noHot: true };
       if (e.key === 'audinite') {
         var au = ((save.mega || {}).au) || [0, 0];
         row.prog = { g: Number(au[0]) || 0, s: Number(au[1]) || 0, need: 25 };
@@ -1240,6 +1240,7 @@
   }
 
   function rowHot(r, sel) {
+    if (r.noHot) return false;
     if (r.owned && r.owned.g && r.owned.s) return false;
     if (r.bossKey) return megaOn(r.bossKey, slotNow());
     var w = r.when;
@@ -1324,6 +1325,7 @@
           (r.when === 'day' || r.when === 'night' ? ' data-time="' + esc(r.when) + '"' : '') +
           (r.alts && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc((r.alts[sel] || {}).raw || '') + '" data-wxalt="1" data-when="' + esc(r.when) + '"' : '') +
           ' data-team="' + esc((r.team || []).map(function (id) { return POKE_CN[id] || id; }).join('和')) + '"' +
+          (r.noHot ? ' data-nohot="1"' : '') +
           ' data-region="' + esc(region || '') + '" data-chapter="' + (chapter != null ? chapter : '') + '">' +
           nameHtml +
           '<span class="g-t ' + st.cls + '">' + esc(st.t) + '</span>' +
@@ -1653,6 +1655,7 @@
       listEl.querySelectorAll('.g-row').forEach(function (el) {
         var on = false;
         if (el.classList.contains('owned')) on = false;
+        else if (el.dataset.nohot) on = false;
         else if (el.dataset.boss) on = megaOn(el.dataset.boss, t);
         else {
           var w = el.dataset.when || el.dataset.time;
