@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.2.2
+// @version      2.2.3
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测
@@ -45,7 +45,7 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.2.2';
+  var VERSION = '2.2.3';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
@@ -326,13 +326,46 @@
     return out;
   }
 
+  var lastRowEl = null;
+
+  function clearWarn() {
+    if (!statusEl) return;
+    statusEl.classList.remove('warn');
+    clearTimeout(warnStatus._t);
+  }
+
+  function sayWarn(t) {
+    say(t);
+    warnStatus();
+  }
+
+  function sayLongWarn(t) {
+    sayLong(t);
+    warnStatus();
+  }
+
+  function warnStatus() {
+    if (!statusEl) return;
+    statusEl.classList.add('warn');
+    clearTimeout(warnStatus._t);
+    warnStatus._t = setTimeout(function () { statusEl.classList.remove('warn'); }, 3000);
+  }
+
+  function warnRow(el) {
+    if (!el) return;
+    el.classList.add('warn');
+    clearTimeout(el._warnT);
+    el._warnT = setTimeout(function () { el.classList.remove('warn'); }, 3000);
+  }
+
   function sayLong(t) {
     if (!statusEl) return;
+    clearWarn();
     statusEl.textContent = t;
     clearTimeout(sayLong._t);
     sayLong._t = setTimeout(function () {
       if (statusEl.textContent === t) defaultStatus();
-    }, 15000);
+    }, 10000);
   }
 
   function readSave() {
@@ -496,6 +529,21 @@
       var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') +
         (isAny ? '任意地点，' + alts.map(function (a) { return a.label; }).join('、')
                : (alts.length ? alts.map(function (a) { return a.label; }).join('、') : '任意地点'));
+      // 同一滴落来源有多种石头（如喷火龙 X/Y）：仍合并为一行，标注下一枚形态
+      var gemSuffix = '';
+      if (keys.length > 1) {
+        var nv = (o.g && o.s) ? null : nextWild(e, save);
+        gemSuffix = nv && nv.gem ? (/[-_]x$/i.test(nv.gem) ? 'X' : /[-_]y$/i.test(nv.gem) ? 'Y' : '') : '';
+        groups[1].rows.push({
+          key: gkey, anywhere: isAny,
+          label: keys.map(function (k) { return NAMES[k] || k; }).join('/'),
+          cond: cond, owned: o, unit: '场', when: e.when, alts: alts,
+          multiGem: true, gemSuffix: gemSuffix,
+          next: nv,
+          region: loc.region, chapter: loc.chapter
+        });
+        return;
+      }
       groups[1].rows.push({
         key: gkey, anywhere: isAny,
         label: keys.map(function (k) { return NAMES[k] || k; }).join('/'),
@@ -510,12 +558,12 @@
       var loc = locFromAt([e.at]);
       var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') +
         placeName(e.at.split(':').pop()) +
-        '，带队 ' + e.team.map(function (id) { return POKE_CN[id] || id; }).join('/');
+        '，带队 ' + e.team.map(function (id) { return POKE_CN[id] || id; }).join('和');
       groups[2].rows.push({
         label: NAMES[e.gem] || e.gem, cond: cond, owned: o, unit: '次',
         next: (o.g && o.s) ? null : nextSpot(e, save),
         region: loc.region, chapter: loc.chapter,
-        when: e.when, wxKey: e.at
+        when: e.when, wxKey: e.at, team: e.team
       });
     });
 
@@ -614,7 +662,7 @@
     } else if (r.next) {
       var u = r.unit || '场';
       var d = r.next.dist === 0 ? ('下一' + u) : ('差' + r.next.dist + u);
-      parts.push(d + '→' + (r.next.shiny ? '异色' : '普通'));
+      parts.push(d + '→' + (r.next.shiny ? '异色' : '普通') + (r.gemSuffix || ''));
     } else if (!parts.length) {
       parts.push(r.cond);
     } else {
@@ -669,7 +717,9 @@
     '#pclt-mg .g-row:hover{background:rgba(255,255,255,.05)}',
     '#pclt-mg .g-row.flash{background:rgba(47,111,228,.25)}',
     '#pclt-mg .g-row.owned{opacity:.6}',
-    '#pclt-mg .g-row.hot{background:rgba(255,150,0,.38);box-shadow:inset 4px 0 0 #ff9d00;color:#ffe9c2;font-weight:600}',
+    '#pclt-mg .g-row.hot{background:rgba(255,176,80,.16);box-shadow:inset 3px 0 0 #ffc46b;color:#ffe9c2;font-weight:600}',
+    '#pclt-mg .g-row.warn{background:rgba(255,72,72,.34);box-shadow:inset 4px 0 0 #ff5a5a;color:#ffe1e1;font-weight:600}',
+    '#pclt-mg .st.warn{background:rgba(255,72,72,.34);color:#ffe1e1;border-radius:4px;padding:1px 4px;font-weight:600}',
     '#pclt-mg .g-here{font-style:normal;font-size:10px;margin-right:2px}',
     '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}',
@@ -731,13 +781,15 @@
   function defaultStatus() {
     if (!statusEl) return;
     statusEl.textContent = '';
+    clearWarn();
   }
 
   function say(t) {
     if (!statusEl) return;
+    clearWarn();
     statusEl.textContent = t;
     clearTimeout(say._t);
-    say._t = setTimeout(function () { if (statusEl.textContent === t) defaultStatus(); }, 4000);
+    say._t = setTimeout(function () { if (statusEl.textContent === t) defaultStatus(); }, 10000);
   }
 
   function copyText(t) {
@@ -769,9 +821,9 @@
     } catch (e) { return false; }
   }
 
-  function openMap(region, chapter) {
+  function openMap(region, chapter, teamText) {
     if (inRaidRun() || document.querySelector('#screen-raid.active')) {
-      return say('活动进行中，暂时无法跳转！', true);
+      return sayWarn('活动进行中，暂时无法跳转！');
     }
     var tries = 0;
     var seq = [];
@@ -787,7 +839,9 @@
           }
           if (row) {
             if (!row.classList.contains('sel')) row.click();
-            return say('已打开地图 · ' + (REGION_CN[region] || region || '') + ' · 章节 ' + chapter);
+            var jmsg = '已打开地图 · ' + (REGION_CN[region] || region || '') + ' · 章节 ' + chapter +
+              (teamText ? ' · 队伍中请携带 ' + teamText + '！' : '');
+            return teamText ? sayWarn(jmsg) : say(jmsg);
           }
           if (tries < 4) return setTimeout(step, 250);
           return say('地图已打开，但没找到章节 ' + chapter);
@@ -1189,7 +1243,7 @@
     if (r.owned && r.owned.g && r.owned.s) return false;
     if (r.bossKey) return megaOn(r.bossKey, slotNow());
     var w = r.when;
-    if (!w) return false;
+    if (!w) return true;   // 无天气/昼夜限制 = 随时可刷
     if (w === 'day' || w === 'night') {
       var h = new Date().getHours();
       return (w === 'day') === (h >= 8 && h < 20);
@@ -1269,6 +1323,7 @@
           (r.wxKey && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc(r.wxKey) + '" data-when="' + esc(r.when) + '"' : '') +
           (r.when === 'day' || r.when === 'night' ? ' data-time="' + esc(r.when) + '"' : '') +
           (r.alts && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc((r.alts[sel] || {}).raw || '') + '" data-wxalt="1" data-when="' + esc(r.when) + '"' : '') +
+          ' data-team="' + esc((r.team || []).map(function (id) { return POKE_CN[id] || id; }).join('和')) + '"' +
           ' data-region="' + esc(region || '') + '" data-chapter="' + (chapter != null ? chapter : '') + '">' +
           nameHtml +
           '<span class="g-t ' + st.cls + '">' + esc(st.t) + '</span>' +
@@ -1282,6 +1337,7 @@
     listEl.querySelectorAll('.g-row').forEach(function (el) {
       el.onclick = function (ev) {
         if (ev && ev.target && ev.target.closest && ev.target.closest('.g-loc')) return;
+        lastRowEl = el;
         var full = el.dataset.label + '（' + el.dataset.cond + '）';
         copyText(full);
         el.classList.add('flash');
@@ -1294,7 +1350,7 @@
         if (tm) {
           var isDay = (new Date().getHours() >= 8 && new Date().getHours() < 20);
           if ((tm === 'day') !== isDay) {
-            return sayLong(tm === 'day' ? '现在是夜晚，需要白天' : '现在是白天，需要夜晚');
+            return sayLongWarn(tm === 'day' ? '现在是夜晚，需要白天' : '现在是白天，需要夜晚');
           }
         }
         var wk = el.dataset.wx;
@@ -1303,20 +1359,20 @@
           if (cur !== el.dataset.when) {
             var wsw = aliveWin(wxWindows(wk, el.dataset.when));
             var msg = wsw.length ? ('今日可打：' + fmtWin(wsw)) : '今日该地点没有所需天气';
-            return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + msg);
+            return sayLongWarn('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + msg);
           }
         }
         var bk = el.dataset.boss;
         if (bk && !megaOn(bk, slotNow())) {
           var ws = aliveWin(todayWindows(bk));
           var wtxt = ws.length ? ('今日可打：' + fmtWin(ws)) : '今日该地点没有所需天气';
-          return sayLong('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + wtxt);
+          return sayLongWarn('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + wtxt);
         }
         if (!(el.dataset.region || ch != null)) return sayLong('获取条件：' + (el.dataset.cond || full));
         if (inRaidRun() || document.querySelector('#screen-raid.active')) {
-          return say('活动进行中，暂时无法跳转！');
+          return sayWarn('活动进行中，暂时无法跳转！');
         }
-        openMap(el.dataset.region, ch);
+        openMap(el.dataset.region, ch, el.dataset.team || '');
       };
     });
 
@@ -1600,7 +1656,8 @@
         else if (el.dataset.boss) on = megaOn(el.dataset.boss, t);
         else {
           var w = el.dataset.when || el.dataset.time;
-          if (w === 'day' || w === 'night') on = (w === 'day') === (h >= 8 && h < 20);
+          if (!w && !el.dataset.wx) on = true;   // 无天气/昼夜限制
+          else if (w === 'day' || w === 'night') on = (w === 'day') === (h >= 8 && h < 20);
           else if (w && el.dataset.wx) on = wxAt(el.dataset.wx, t) === w;
         }
         el.classList.toggle('hot', on);
