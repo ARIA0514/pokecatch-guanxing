@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.3
+// @version      2.3.1
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测
@@ -45,13 +45,13 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.3';
+  var VERSION = '2.3.1';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
     '',
-    '【2.3 更新说明】',
-    '1. 添加预测彩虹方块糖果的功能，选择期望口味预测所需彩虹方块糖果数量。',
+    '【2.3.1 更新说明】',
+    '1. 添加预测彩虹方块糖果的功能，选择期望口味预测所需彩虹方块糖果数量。多丽米亚可直接选择形态预测所需数量。',
     '2. 优化 Mega 石部分宝可梦的提示。',
     '',
     '【2.2.2 更新说明】',
@@ -772,7 +772,7 @@
   ].join('');
 
   var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [true, true, true, true];
-  var tasteUid = '', tasteLike = '', tasteHate = '', tasteSig = '';
+  var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
 
   var CH_REGIONS = [
     ['kanto', 0, 13], ['johto', 14, 30], ['hoenn', 31, 47],
@@ -1041,6 +1041,18 @@
   var shinyOn = false;
   var shinyConfirm = false;
 
+  var FURFROU_TRIMS = {
+    spe: { atk: 67601, spd: 67601, def: 67604, spa: 67604 },
+    atk: { spe: 67608, spd: 67608, def: 67606, spa: 67606 },
+    spa: { spe: 67609, def: 67609, atk: 67603, spd: 67603 },
+    def: { spe: 67602, spa: 67602, atk: 67603, spd: 67603 },
+    spd: { spe: 67605, atk: 67605, def: 67607, spa: 67607 }
+  };
+  var TRIM_CN = {
+    67601: '心形', 67602: '星形', 67603: '菱形', 67604: '淑女', 67605: '贵妇',
+    67606: '绅士', 67607: '女王', 67608: '歌舞伎', 67609: '法老'
+  };
+
   var TASTE_FLAVORS = ['atk', 'def', 'spa', 'spd', 'spe'];
   var TASTE_CN = { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜' };
   var TASTE_STAT = { atk: '攻击', def: '防御', spa: '特攻', spd: '特防', spe: '速度' };
@@ -1071,6 +1083,24 @@
     return { dislike: dislike, like: like };
   }
 
+  function tasteFormOf(like, hate) {
+    return (FURFROU_TRIMS[like] || {})[hate] || 0;
+  }
+
+  function formNeeded(mon, target) {
+    var taste = mon.taste || {};
+    var td = Number(mon.td) || 0;
+    var h = taste.h || null;
+    for (var i = 0; i < 5000; i++) {
+      var d = tasteNext(mon.uid, td + i, h);
+      h = d.dislike;
+      if (tasteFormOf(d.like, d.dislike) === target) {
+        return { n: i + 1, hit: d };
+      }
+    }
+    return { n: -1, hit: null };
+  }
+
   function tasteNeeded(mon, likeT, hateT) {
     if (!likeT && !hateT) return { n: 0, hit: null };
     var taste = mon.taste || {};
@@ -1084,6 +1114,104 @@
       }
     }
     return { n: -1, hit: null };
+  }
+
+  // 从打开的宝可梦详情里识别当前显示的是哪一只
+  function detailCandidates(save) {
+    var modal = document.querySelector('.dexcard-modal');
+    if (!modal) return null;
+    var card = modal.querySelector('.mon-card') || modal;
+    var txt = card.textContent || '';
+    var lv = null, m = txt.match(/(?:Nv\.|Lv\.|等级)\s*(\d+)/);
+    if (m) lv = Number(m[1]);
+
+    // 主立绘：assets/pokemon/art/636.gif 或 assets/pokemon/shiny/636.png 等
+    var id = 0;
+    function pickId(root) {
+      var imgs = root.querySelectorAll('img[src*="pokemon"]');
+      for (var i = 0; i < imgs.length; i++) {
+        var src = imgs[i].getAttribute('src') || '';
+        var mm = src.match(/(\d+)\.(?:png|gif)(?:\?|$)/);
+        if (mm) return Number(mm[1]);
+      }
+      return 0;
+    }
+    var hero = card.querySelector('.dc-hero');
+    if (hero) id = pickId(hero);
+    if (!id) id = pickId(card);
+    if (!id) return null;
+
+    // 异色：h2 里的 .shiny-mk 或立绘路径带 /shiny/
+    var shiny = !!card.querySelector('.shiny-mk') ||
+      !!(hero && /\/shiny\//.test(hero.innerHTML || ''));
+
+    var all = (save.mons || []).filter(function (x) {
+      return Number(x.id) === id && (!!x.shiny) === shiny;
+    });
+    var list = lv == null ? all.slice() : all.filter(function (x) { return Number(x.level) === lv; });
+    if (!list.length) list = all.slice();
+    if (!list.length) return null;
+
+    // 用当前经验值区分（详情：经验值 3,162 / 29,041）
+    var xpm = txt.match(/经验值\s*([\d,]+)/);
+    if (xpm && list.length > 1) {
+      var xp = Number(xpm[1].replace(/,/g, ''));
+      var xf = list.filter(function (x) { return (Number(x.xp) || 0) === xp; });
+      if (xf.length) list = xf;
+    }
+
+    // 用当前 HP 区分（详情：HP 131/131）
+    var hpm = card.querySelector('.hp-now');
+    if (hpm && list.length > 1) {
+      var hm = (hpm.textContent || '').match(/(\d+)/);
+      if (hm) {
+        var hp = Number(hm[1]);
+        var hf = list.filter(function (x) { return Number(x.hp) === hp; });
+        if (hf.length) list = hf;
+      }
+    }
+
+    // 收藏状态
+    var favBtn = card.querySelector('.dc-fav');
+    if (favBtn && list.length > 1) {
+      var fav = favBtn.getAttribute('aria-pressed') === 'true';
+      var ff = list.filter(function (x) { return !!x.fav === fav; });
+      if (ff.length) list = ff;
+    }
+
+    // 用详情里「Goûts」格子显示的喜欢口味缩小范围
+    var tile = modal.querySelector('.gt-tile b');
+    var tileTxt = tile ? (tile.textContent || '').trim() : '';
+    if (tileTxt && tileTxt !== '???' && list.length > 1) {
+      var filtered = list.filter(function (x) {
+        var t = x.taste || {};
+        var keys = t.up ? Object.keys(t.up).filter(function (k) { return t.up[k] > 0; })
+          .sort(function (a, b) { return t.up[b] - t.up[a]; }) : [];
+        return keys.length && TASTE_CN[keys[0]] === tileTxt;
+      });
+      if (filtered.length) list = filtered;
+    }
+    return list;
+  }
+
+  function detectDetailMon(save) {
+    var list = detailCandidates(save);
+    if (!list || !list.length) return null;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].uid === tasteUid) return list[j];
+    }
+    return list[0];
+  }
+
+  function syncDetailMon(save) {
+    var m = detectDetailMon(save);
+    if (!m) return false;
+    if (m.uid !== tasteUid) {
+      tasteUid = m.uid; tasteSig = '';        // 保留已选口味，只重算
+      if (tabName === 'taste') render();
+      return true;
+    }
+    return false;
   }
 
   function renderTaste(save) {
@@ -1102,7 +1230,7 @@
 
     var taste = mon.taste || {};
     var td = Number(mon.td) || 0;
-    var sig = [tasteUid, td, taste.h || '', tasteLike, tasteHate].join('|');
+    var sig = [tasteUid, td, taste.h || '', tasteLike, tasteHate, tasteForm].join('|');
     tasteSig = sig;
 
     var opts = function (cur) {
@@ -1112,8 +1240,10 @@
       }).join('');
     };
 
+    var mid = Number(mon.id) || 0;
+    var isFurfrou = mid === 676 || (mid >= 67601 && mid <= 67609);
     var html = '<div class="ta-box">';
-    html += '<div class="ta-mon">' + esc(monName(Number(mon.id) || 0)) + (mon.shiny ? ' ✨' : '') +
+    html += '<div class="ta-mon">' + esc(monName(mid)) + (mon.shiny ? ' ✨' : '') +
       ' <small>Lv.' + (mon.level || '?') + '</small></div>';
     var upKeys = taste.up ? Object.keys(taste.up).filter(function (k) { return taste.up[k] > 0; })
       .sort(function (a, b) { return taste.up[b] - taste.up[a]; }) : [];
@@ -1122,13 +1252,21 @@
       var upTxt = upKeys.map(function (k) {
         return TASTE_STAT[k] + ' +' + tastePct(taste.up[k]) + '%';
       }).join('、');
+      var curTrim = tasteFormOf(curLikeTop, taste.h);
       html += '<div class="ta-cur">当前：讨厌 ' + TASTE_CN[taste.h] + '（' + TASTE_STAT[taste.h] + ' −20%）' +
-        (upTxt ? '，喜欢 ' + TASTE_CN[curLikeTop] + '（' + upTxt + '）' : '') + '</div>';
+        (upTxt ? '，喜欢 ' + TASTE_CN[curLikeTop] + '（' + upTxt + '）' : '') +
+        (isFurfrou ? '，形态 ' + (TRIM_CN[curTrim] || (curTrim ? 'No.' + curTrim : '原始')) : '') + '</div>';
     } else {
       html += '<div class="ta-cur">还没喂过彩虹方块，当前口味未知。</div>';
     }
     html += '<div class="ta-line">讨厌 <select class="ta-hate">' + opts(tasteHate) + '</select></div>';
     html += '<div class="ta-line">喜欢 <select class="ta-like">' + opts(tasteLike) + '</select></div>';
+    if (isFurfrou) {
+      var fopts = '<option value="">无</option>' + Object.keys(TRIM_CN).map(function (id) {
+        return '<option value="' + id + '"' + (String(tasteForm) === id ? ' selected' : '') + '>' + TRIM_CN[id] + '</option>';
+      }).join('');
+      html += '<div class="ta-line">目标形态 <select class="ta-form">' + fopts + '</select></div>';
+    }
 
     if (tasteLike || tasteHate) {
       var curLikes = curLikeTop ? [curLikeTop] : [];
@@ -1165,6 +1303,21 @@
     } else {
       html += '<div class="ta-res none">选择讨厌的口味、喜欢的口味，或只选一项（另一项选任意）。</div>';
     }
+    if (isFurfrou && tasteForm) {
+      var target = Number(tasteForm) || 0;
+      var curForm = taste.h ? tasteFormOf(curLikeTop, taste.h) : 0;
+      if (curForm === target) {
+        html += '<div class="ta-res">已经是目标形态：' + (TRIM_CN[target] || target) + '</div>';
+      } else {
+        var fr = formNeeded(mon, target);
+        if (fr.n < 0) {
+          html += '<div class="ta-res none">接下来 5000 颗内无法变成 ' + (TRIM_CN[target] || target) + '</div>';
+        } else {
+          html += '<div class="ta-res">再喂 <b>' + fr.n + '</b> 颗会出现目标形态：<b>' + (TRIM_CN[target] || target) + '</b><br>' +
+            '（讨厌 ' + TASTE_CN[fr.hit.dislike] + ' · 喜欢 ' + TASTE_CN[fr.hit.like] + '）</div>';
+        }
+      }
+    }
     html += '</div>';
 
     listEl.innerHTML = html;
@@ -1172,6 +1325,8 @@
     var hateEl = listEl.querySelector('.ta-hate');
     if (likeEl) likeEl.onchange = function (e) { tasteLike = e.target.value; tasteSig = ''; render(); };
     if (hateEl) hateEl.onchange = function (e) { tasteHate = e.target.value; tasteSig = ''; render(); };
+    var formEl = listEl.querySelector('.ta-form');
+    if (formEl) formEl.onchange = function (e) { tasteForm = e.target.value; tasteSig = ''; render(); };
     setStatus('');
   }
 
@@ -1868,13 +2023,50 @@
     }, { passive: false });
     head.addEventListener('touchend', function () { drag = null; });
 
+    setInterval(function () {
+      if (!box || box.style.display === 'none') return;
+      if (tabName !== 'taste') return;
+      var sv = readSave();
+      if (sv && sv.trainer) syncDetailMon(sv);
+    }, 700);
+
+    var lastModalOpen = !!document.querySelector('.dexcard-modal');
+    function onModalChange() {
+      var nowOpen = !!document.querySelector('.dexcard-modal');
+      if (nowOpen === lastModalOpen) return;
+      lastModalOpen = nowOpen;
+      if (nowOpen) {
+        if (tabName === 'taste') {
+          var sv = readSave();
+          if (sv) syncDetailMon(sv);
+          render();
+        }
+      } else {
+        clearTimeout(onModalChange._t);
+        onModalChange._t = setTimeout(function () {
+          if (document.querySelector('.dexcard-modal')) return;
+          tasteUid = ''; tasteLike = ''; tasteHate = ''; tasteForm = ''; tasteSig = '';
+          if (tabName === 'taste') render();
+        }, 150);
+      }
+    }
+    try {
+      new MutationObserver(onModalChange).observe(document.body, { childList: true, subtree: true });
+    } catch (err) { }
+
     document.addEventListener('click', function (e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-uid]') : null;
       if (!el) return;
       var uid = el.getAttribute('data-uid');
       if (!uid || uid === tasteUid) return;
-      tasteUid = uid; tasteLike = ''; tasteHate = ''; tasteSig = '';
-      if (tabName === 'taste') render();
+      tasteUid = uid; tasteSig = ''; tasteSelAt = Date.now();
+      if (tabName === 'taste') {
+        var tries = 0;
+        (function waitModal() {
+          if (document.querySelector('.dexcard-modal')) render();
+          else if (tries++ < 40) setTimeout(waitModal, 50);
+        })();
+      }
     }, true);
 
     render();
