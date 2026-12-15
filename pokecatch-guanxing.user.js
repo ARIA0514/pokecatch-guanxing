@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.3.2
+// @version      2.3.3
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测
@@ -45,15 +45,16 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.3.2';
+  var VERSION = '2.3.3';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
     '',
-    '【2.3.2 更新说明】',
+    '【2.3.3 更新说明】',
     '1. 添加预测彩虹方块糖果的功能，选择期望口味预测所需彩虹方块糖果数量。多丽米亚可直接选择形态预测所需数量。',
     '2. 优化 Mega 石部分宝可梦的提示。',
     '3. 已匹配更新后的超级 BOSS 和定点仪式 Mega 石的预测。',
+    '4. 修复传说超级团战（如原始盖欧卡）中点击进化石反复跳转的问题。',
     '',
     '【2.2.2 更新说明】',
     '1. 野生闪光预测改为默认关闭，需要手动开启。',
@@ -855,6 +856,8 @@
     return el ? el.id : '';
   }
 
+  var LEGEND_RAID_ZONES = [71501, 73801, 73821, 77191, 71502, 73841, 73811, 73831];
+
   function inRaidRun() {
     try {
       var s = readSave();
@@ -863,6 +866,8 @@
       if (a.event || a.tower) return true;          // 活动 / 团战 / 糖果工厂 / 对战塔
       var z = a.zone;
       if (!z) return false;
+      if (LEGEND_RAID_ZONES.indexOf(+z.id) >= 0) return true;   // 传说超级团战（原始盖欧卡等）
+      if (z.elite || z.mcap) return true;
       if (+z.id === 493 || z.wb || z.mega) return true;  // 世界 Boss / 超级团战
       return false;                                 // 其他传说区域允许跳转
     } catch (e) { return false; }
@@ -1769,27 +1774,54 @@
   }
 
   var latestVer = '';
-  function checkLatestVersion() {
+  var UPD_KEY = 'pclt-mg-upd-ver';
+
+  function showUpdateBadge(v) {
+    var el = document.getElementById('pclt-mg-upd');
+    if (!el) return;
+    if (v && verNewer(v, VERSION)) {
+      latestVer = v;
+      el.href = UPDATE_URL;
+      el.style.display = 'inline';
+      el.innerHTML = '发现新版 v' + esc(v);
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  function applyStoredUpdate() {
     try {
-      fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
-        .then(function (t) {
-          if (!t) return;
-          var m = t.match(/@version\s+([\d.]+)/);
-          if (!m) return;
-          latestVer = m[1];
-          var el = document.getElementById('pclt-mg-upd');
-          if (!el) return;
-          if (verNewer(latestVer, VERSION)) {
-            el.href = UPDATE_URL;
-            el.style.display = 'inline';
-            el.innerHTML = '发现新版 v' + esc(latestVer);
-          } else {
-            el.style.display = 'none';
-          }
-        })
-        .catch(function () { });
+      var v = localStorage.getItem(UPD_KEY) || '';
+      if (v && verNewer(v, VERSION)) showUpdateBadge(v);
     } catch (e) { }
+  }
+
+  function checkLatestVersion() {
+    var attempt = 0;
+    function go() {
+      attempt++;
+      try {
+        fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (t) {
+            if (!t) { if (attempt < 3) setTimeout(go, 8000); return; }
+            var m = t.match(/@version\s+([\d.]+)/);
+            if (!m) { if (attempt < 3) setTimeout(go, 8000); return; }
+            latestVer = m[1];
+            if (verNewer(latestVer, VERSION)) {
+              try { localStorage.setItem(UPD_KEY, latestVer); } catch (e) { }
+              showUpdateBadge(latestVer);
+            } else {
+              try { localStorage.removeItem(UPD_KEY); } catch (e) { }
+              showUpdateBadge('');
+            }
+          })
+          .catch(function () { if (attempt < 3) setTimeout(go, 8000); });
+      } catch (e) {
+        if (attempt < 3) setTimeout(go, 8000);
+      }
+    }
+    go();
   }
 
   function checkGameHash() {
@@ -2025,6 +2057,7 @@
     box.style.display = 'none';
     tabBtn.style.display = 'block';
 
+    applyStoredUpdate();
     checkGameHash();
     checkLatestVersion();
     if (!gameHashTimer) gameHashTimer = setInterval(checkGameHash, 30 * 60 * 1000);
