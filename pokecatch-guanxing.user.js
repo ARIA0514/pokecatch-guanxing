@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.5.1
+// @version      2.6.1
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
-// @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测、朋友狩猎预测、团战配队与战斗模拟
+// @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测、朋友狩猎预测、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
 // @match        https://pokecatch-online.app/*
 // @match        https://*.pokecatch-online.app/*
 // @match        https://pokecatch-online.pages.dev/*
@@ -14,10 +14,11 @@
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
-
 (function () {
   'use strict';
-
+  // 让同文件后段嵌入的糖果工厂脚本以标签页形式挂载，而不是再生成悬浮面板。
+  window.__pcltCandyEmbed = true;
+  window.__pcltBlocEmbed = true;
   var ITEM_CN = {
     'rare-candy': '神奇糖果', 'exp-candy-s': '经验糖果S', 'exp-candy-m': '经验糖果M',
     'exp-candy-xl': '经验糖果XL', 'exp-candy-big': '经验糖果大',
@@ -40,15 +41,24 @@
     564: '原盖海龟', 565: '肋骨海龟', 566: '始祖小鸟', 567: '始祖大鸟',
     696: '宝宝暴龙', 697: '怪颚龙', 698: '冰雪龙', 699: '冰雪巨龙'
   };
-
   var GEODE_CN = ['普通晶洞', '少见晶洞', '稀有晶洞', '传说晶洞', '至高晶洞'];
   var tabName = 'mega';
+  var groupName = 'predict';
+  var lastGroupTab = { predict: 'mega', team: 'raid' };
   var slotIdx = 0;
-
-  var VERSION = '2.5.1';
+  var VERSION = '2.6.1';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
+    '',
+    '【2.6.1 更新说明】',
+    '1. 调整优化了UI。',
+    '',
+    '【2.6 更新说明】',
+    '1. 新增「糖果工厂」标签页：读取当天实际敌人，提供快速模拟与深入模拟，推荐最高层数队伍。',
+    '2. 支持在糖果工厂队伍编辑界面一键上阵；未进入该界面时会提示。',
+    '3. 显示快速/深入模拟的预计耗时；模拟结果仅供参考。',
+    '4. 新增「宝可方块首领」标签页：精确模拟当前队伍、游戏内一键优化与搜索推荐，并支持一键上阵。',
     '',
     '【2.5.1 更新说明】',
     '1. 同步游戏 Mega Boss 普通保底步长：0.01 → 0.005，并更新数据校验。',
@@ -72,7 +82,6 @@
   var SAVE_KEY = 'gachamon-save-v1';
   var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
   var SEEDNUM = [24348, 41597, 15337, 49222];
-
   // ============ 数据 ============
   // 无固定地点的石头：按图鉴遭遇点列出所有可刷地区
   var DROP_ENCOUNTERS = {
@@ -90,7 +99,6 @@
       { region: 'hoenn', chapter: 41, label: '丰缘·觉醒祠堂' }
     ]
   };
-
   var MEGA_KEYS = ['venusaurite', 'charizardite-x', 'charizardite-y', 'blastoisinite',
     'beedrillite', 'pidgeotite', 'alakazite', 'slowbronite', 'gengarite', 'kangaskhanite',
     'pinsirite', 'gyaradosite', 'aerodactylite', 'ampharosite', 'steelixite', 'scizorite',
@@ -99,7 +107,6 @@
     'sharpedonite', 'cameruptite', 'altarianite', 'banettite', 'absolite', 'glalitite',
     'salamencite', 'metagrossite', 'lopunnite', 'garchompite', 'lucarionite', 'abomasite',
     'galladite', 'audinite'];
-
   var DROPS = [
     { gem: "venusaurite", fam: [1, 2, 3], rate: .01, at: ["kanto:Forêt de Jade"] },
     { gem: ["charizardite-x", "charizardite-y"], tag: "charizardite", fam: [4, 5, 6], rate: .01, when: "night", at: ["kanto:Route 3", "kanto:Route 9"] },
@@ -117,7 +124,6 @@
     { gem: "aggronite", fam: [304, 305, 306], rate: .01, at: ["hoenn:Grotte Granite"] },
     { gem: "lopunnite", fam: [427, 428], rate: .01, at: ["sinnoh:Square Paisible", "sinnoh:Pré de Floraville"] }
   ];
-
   var SPOTS = [
     { gem: "gengarite", at: "kanto:Tour Pokémon", team: [94] },
     { gem: "ampharosite", at: "johto:Phare d'Oliville", team: [181] },
@@ -126,7 +132,6 @@
     { gem: "banettite", at: "hoenn:Sommet du Mont Mémoria", when: "night", team: [354] },
     { gem: "galladite", at: "sinnoh:Route 209", team: [475, 282] }
   ];
-
   var BOSSES = [
     { key: "slowbronite", reg: "kanto", chapter: "Badge Âme", at: ["Route 12-13"], when: "rain" },
     { key: "gyaradosite", reg: "johto", chapter: "Lac Colère", at: ["Lac Colère"], when: "storm" },
@@ -139,7 +144,6 @@
     { key: "sharpedonite", reg: "hoenn", chapter: "Badge Esprit", at: ["Route 124"], when: "rain" },
     { key: "lucarionite", reg: "kalos", chapter: "Badge Végétal", at: ["Tour Maîtrise"], shiny: true, gem: 1 }
   ];
-
   var SPECIALS = [
     { key: 'aerodactylite', short: '至高晶洞 10%', cond: '地下探险挖到「至高晶洞」时 10% 开出' },
     { key: 'steelixite', short: '至高晶洞 10%', cond: '地下探险挖到「至高晶洞」时 10% 开出' },
@@ -152,7 +156,6 @@
     { key: 'audinite', short: '差不多娃娃寄养', cond: '寄养屋放「差不多娃娃」，每孵 1 颗蛋 +1（普通/异色分开计，各上限 25）' },
     { key: 'alakazite', short: '推币机', cond: '推币机超级槽：约每 3300 次投放出现一枚；首枚 10% 直接出异色，已有普通版则下一枚必出异色' }
   ];
-
   var NAMES = {
     venusaurite: "妙蛙花", "charizardite-x": "喷火龙X", "charizardite-y": "喷火龙Y",
     blastoisinite: "水箭龟", beedrillite: "大针蜂", pinsirite: "凯罗斯",
@@ -170,9 +173,7 @@
     audinite: "差不多娃娃", aerodactylite: "化石翼龙", steelixite: "大钢蛇",
     sablenite: "勾魂眼"
   };
-
   var WEATHER_CN = { night: "夜晚", day: "白天", rain: "下雨", storm: "暴风雨", sun: "晴天", fog: "雾", snow: "雪", blizzard: "暴风雪", gale: "强风" };
-
   var PLACE_CN = {
     "Forêt de Jade": "常磐森林", "Route 1": "1号道路", "Route 2": "2号道路",
     "Route 3": "3号道路", "Route 9": "9号道路", "Route 12-13": "12/13号道路",
@@ -187,15 +188,14 @@
     "Route 209": "209号道路", "Route 216": "216号道路", "Route 217": "217号道路",
     "Tour Maîtrise": "精炼塔", "Parc Safari": "狩猎地带"
   };
-
   var POKE_CN = { 94: "耿鬼", 181: "电龙", 308: "恰雷姆", 323: "喷火驼", 354: "诅咒娃娃", 475: "艾路雷朵", 282: "沙奈朵" };
-
   var MEGA_ID = {70031:'venusaurite',70061:'charizardite-x',70062:'charizardite-y',70091:'blastoisinite',70151:'beedrillite',70181:'pidgeotite',70651:'alakazite',70801:'slowbronite',70941:'gengarite',71151:'kangaskhanite',71271:'pinsirite',71301:'gyaradosite',71421:'aerodactylite',71811:'ampharosite',72081:'steelixite',72121:'scizorite',72141:'heracronite',72291:'houndoominite',72481:'tyranitarite',72541:'sceptilite',72571:'blazikenite',72601:'swampertite',72821:'gardevoirite',73021:'sablenite',73031:'mawilite',73061:'aggronite',73081:'medichamite',73101:'manectite',73191:'sharpedonite',73231:'cameruptite',73341:'altarianite',73541:'banettite',73591:'absolite',73621:'glalitite',73731:'salamencite',73761:'metagrossite',74281:'lopunnite',74451:'garchompite',74481:'lucarionite',74601:'abomasite',74751:'galladite',75311:'audinite'};
-
+  var BOSS_CN = {
+    71501: '超级超梦X', 71502: '超级超梦Y', 73801: '超级拉帝亚斯', 73811: '超级拉帝欧斯',
+    73821: '原始盖欧卡', 73831: '原始固拉多', 73841: '超级烈空坐', 77191: '超级蒂安希'
+  };
   var MON_CN = ["妙蛙种子","妙蛙草","妙蛙花","小火龙","火恐龙","喷火龙","杰尼龟","卡咪龟","水箭龟","绿毛虫","铁甲蛹","巴大蝶","独角虫","铁壳蛹","大针蜂","波波","比比鸟","大比鸟","小拉达","拉达","烈雀","大嘴雀","阿柏蛇","阿柏怪","皮卡丘","雷丘","穿山鼠","穿山王","尼多兰","尼多娜","尼多后","尼多朗","尼多力诺","尼多王","皮皮","皮可西","六尾","九尾","胖丁","胖可丁","超音蝠","大嘴蝠","走路草","臭臭花","霸王花","派拉斯","派拉斯特","毛球","摩鲁蛾","地鼠","三地鼠","喵喵","猫老大","可达鸭","哥达鸭","猴怪","火爆猴","卡蒂狗","风速狗","蚊香蝌蚪","蚊香君","蚊香泳士","凯西","勇基拉","胡地","腕力","豪力","怪力","喇叭芽","口呆花","大食花","玛瑙水母","毒刺水母","小拳石","隆隆石","隆隆岩","小火马","烈焰马","呆呆兽","呆壳兽","小磁怪","三合一磁怪","大葱鸭","嘟嘟","嘟嘟利","小海狮","白海狮","臭泥","臭臭泥","大舌贝","刺甲贝","鬼斯","鬼斯通","耿鬼","大岩蛇","催眠貘","引梦貘人","大钳蟹","巨钳蟹","霹雳电球","顽皮雷弹","蛋蛋","椰蛋树","卡拉卡拉","嘎啦嘎啦","飞腿郎","快拳郎","大舌头","瓦斯弹","双弹瓦斯","独角犀牛","钻角犀兽","吉利蛋","蔓藤怪","袋兽","墨海马","海刺龙","角金鱼","金鱼王","海星星","宝石海星","魔墙人偶","飞天螳螂","迷唇姐","电击兽","鸭嘴火兽","凯罗斯","肯泰罗","鲤鱼王","暴鲤龙","拉普拉斯","百变怪","伊布","水伊布","雷伊布","火伊布","多边兽","菊石兽","多刺菊石兽","化石盔","镰刀盔","化石翼龙","卡比兽","急冻鸟","闪电鸟","火焰鸟","迷你龙","哈克龙","快龙","超梦","梦幻","菊草叶","月桂叶","大菊花","火球鼠","火岩鼠","火暴兽","小锯鳄","蓝鳄","大力鳄","尾立","大尾立","咕咕","猫头夜鹰","芭瓢虫","安瓢虫","线球","阿利多斯","叉字蝠","灯笼鱼","电灯怪","皮丘","皮宝宝","宝宝丁","波克比","波克基古","天然雀","天然鸟","咩利羊","绵绵","电龙","美丽花","玛力露","玛力露丽","树才怪","蚊香蛙皇","毽子草","毽子花","毽子绵","长尾怪手","向日种子","向日花怪","阳阳玛","乌波","沼王","太阳精灵","月精灵","黑暗鸦","河马王","梦妖","未知图腾","果然翁","麒麟奇","榛果球","佛烈托斯","土龙弟弟","天蝎","大钢蛇","布卢","布卢皇","千针鱼","巨钳螳螂","壶壶","赫拉克罗斯","狃拉","熊宝宝","圈圈熊","熔岩虫","熔岩蜗牛","小山猪","长毛猪","太阳珊瑚","铁炮鱼","章鱼桶","信使鸟","巨翅飞鱼","盔甲鸟","戴鲁比","黑鲁加","刺龙王","小小象","顿甲","3D龙II","惊角鹿","图图犬","巴尔郎","柯波朗","迷唇娃","电击怪","小鸭嘴龙","大奶罐","幸福蛋","雷公","炎帝","水君","由基拉","沙基拉","班吉拉","洛奇亚","凤王","雪拉比","木守宫","森林蜥蜴","蜥蜴王","火稚鸡","力壮鸡","火焰鸡","水跃鱼","沼跃鱼","巨沼怪","土狼犬","大狼犬","蛇纹熊","直冲熊","刺尾虫","甲壳蛹","狩猎凤蝶","盾甲茧","毒粉蝶","莲叶童子","莲帽小童","乐天河童","橡实果","长鼻叶","狡猾天狗","傲骨燕","大王燕","长翅鸥","大嘴鸥","拉鲁拉丝","奇鲁莉安","沙奈朵","溜溜糖球","雨翅蛾","蘑蘑菇","斗笠菇","懒人翁","过动猿","请假王","土居忍士","铁面忍者","脱壳忍者","咕妞妞","吼爆弹","爆音怪","幕下力士","铁掌力士","露力丽","朝北鼻","向尾喵","优雅猫","勾魂眼","大嘴娃","可可多拉","可多拉","波士可多拉","玛沙那","恰雷姆","落雷兽","雷电兽","正电拍拍","负电拍拍","电萤虫","甜甜萤","毒蔷薇","溶食兽","吞食兽","利牙鱼","巨牙鲨","吼吼鲸","吼鲸王","呆火驼","喷火驼","煤炭龟","跳跳猪","噗噗猪","晃晃斑","大颚蚁","超音波幼虫","沙漠蜻蜓","沙漠奈亚","梦歌奈亚","青绵鸟","七夕青鸟","猫鼬斩","饭匙蛇","月石","太阳岩","泥泥鳅","鲶鱼王","龙虾小兵","铁螯龙虾","天秤偶","念力土偶","触手百合","摇篮百合","太古羽虫","太古盔甲","笨笨鱼","美纳斯","漂浮泡泡","变隐龙","怨影娃娃","诅咒娃娃","夜骷颅","夜巨人","热带龙","风铃铃","阿勃梭鲁","小果然","雪童子","冰鬼护","海豹球","海魔狮","帝牙海狮","珍珠贝","猎斑鱼","樱花鱼","古空棘鱼","爱心鱼","宝贝龙","甲壳龙","暴飞龙","铁哑铃","金属怪","巨金怪","雷吉洛克","雷吉艾斯","雷吉斯奇鲁","拉帝亚斯","拉帝欧斯","盖欧卡","固拉多","烈空坐","基拉祈","代欧奇希斯","草苗龟","树林龟","土台龟","小火焰猴","猛火猴","烈焰猴","波加曼","波皇子","帝王拿波","姆克儿","姆克鸟","姆克鹰","大牙狸","大尾狸","圆法师","音箱蟀","小猫怪","勒克猫","伦琴猫","含羞苞","罗丝雷朵","头盖龙","战槌龙","盾甲龙","护城龙","结草儿","结草贵妇","绅士蛾","三蜜蜂","蜂后","帕奇利兹","泳气鼬","浮潜鼬","樱花宝","樱花儿","无壳海牛","海牛兽","双尾怪手","飘飘球","附和气球","卷卷耳","长耳兔","梦妖魔","乌鸦头头","魅力喵","东施喵","铃铛响","臭鼬噗","坦克臭鼬","铜镜怪","青铜钟","爱哭树","魔尼尼","好运蛋","聒噪鸟","花岩怪","圆陆鲨","尖牙陆鲨","烈咬陆鲨","小卡比兽","利欧路","路卡利欧","怪河马","河马兽","紫天蝎","龙王蝎","不良蛙","毒骷蛙","尖牙笼","萤光鱼","霓虹鱼","小球飞鱼","雪笠怪","暴雪王","玛狃拉","自爆磁怪","大舌舔","超铁暴龙","巨蔓藤","电击魔兽","鸭嘴焰龙","波克基斯","梅卡阳玛","叶精灵","冰精灵","天蝎王","象牙猪","3D龙Z","艾路雷朵","大朝北鼻","夜黑魔人","雪妖女","洛托姆","由克希","艾姆利多","亚克诺姆","帝牙卢卡","帕路奇犽","席多蓝恩","雷吉奇卡斯","骑拉帝纳","克雷色利亚","霏欧纳","玛纳霏","达克莱伊","谢米","阿尔宙斯","比克提尼","藤藤蛇","青藤蛇","君主蛇","暖暖猪","炒炒猪","炎武王","水水獭","双刃丸","大剑鬼","探探鼠","步哨鼠","小约克","哈约克","长毛狗","扒手猫","酷豹","花椰猴","花椰猿","爆香猴","爆香猿","冷水猴","冷水猿","食梦梦","梦梦蚀","豆豆鸽","波波鸽","轰隆雉鸡","斑斑马","雷电斑马","石丸子","地幔岩","庞岩怪","滚滚蝙蝠","心蝙蝠","螺钉地鼠","龙头地鼠","差不多娃娃","搬运小匠","铁骨土人","修缮老头","圆蝌蚪","蓝蟾蜍","蟾蜍王","投射鬼","打击鬼","虫宝包","宝包茧","保母虫","百足蜈蚣","车轮球","蜈蚣王","木棉球","风妖精","百合根娃娃","裙儿小姐","勇士鲈鱼","黑眼鳄","混混鳄","流氓鳄","火红不倒翁","达摩狒狒","街头沙铃","石居蟹","岩殿居蟹","滑头小子","头巾混混","象征鸟","哭哭面具","死神棺","原盖海龟","肋骨海龟","始祖小鸟","始祖大鸟","破破袋","灰尘山","索罗亚","索罗亚克","泡沫栗鼠","奇诺栗鼠","哥德宝宝","哥德小童","哥德小姐","单卵细胞球","双卵细胞球","人造细胞卵","鸭宝宝","首席天鹅","迷你冰","多多冰","双倍多多冰","四季鹿","芽吹鹿","电飞鼠","盖盖虫","骑士蜗牛","宝贝球菇","暴露菇","轻飘飘","胖嘟嘟","保母曼波","电电虫","电蜘蛛","种子铁球","坚果哑铃","齿轮儿","齿轮组","齿轮怪","麻麻小鱼","麻麻鳗","麻麻鳗鱼王","小灰怪","大宇怪","烛光灵","灯火幽灵","水晶灯火灵","牙牙","斧牙龙","双斧战龙","喷嚏熊","冻原熊","几何雪花","小嘴蜗","敏捷虫","泥巴鱼","功夫鼬","师父鼬","赤面龙","泥偶小人","泥偶巨人","驹刀小兵","劈斩司令","爆爆头水牛","毛头小鹰","勇士鹰","秃鹰小子","秃鹰娜","食蚁炉","铁蚁","单首龙","双头龙","三头龙","燃烧虫","火神虫","勾帕路翁","代拉基翁","毕力吉翁","龙卷云","雷电云","雷希拉姆","捷克罗姆","土地云","酋雷姆","凯路迪欧","美洛耶塔","盖诺赛克特","哈力栗","胖胖哈力","布里卡隆","火狐狸","长尾火狐","妖火红狐","呱呱泡蛙","呱头蛙","甲贺忍蛙","掘掘兔","攉土兔","小箭雀","火箭雀","烈箭鹟","粉蛹","粉蝶蛹","碧粉蝶","小狮狮","火炎狮","花蓓蓓","花叶蒂","花洁夫人","咩咩羊","坐骑山羊","顽皮熊猫","流氓熊猫","多丽米亚","妙喵","超能妙喵","独剑鞘","双剑鞘","坚盾剑怪","粉香香","芳香精","绵绵泡芙","胖甜妮","好啦鱿","乌贼王","龟脚脚","龟足巨铠","垃垃藻","毒拉蜜妮","铁臂枪虾","钢炮臂虾","伞电蜥","电伞查特","宝宝暴龙","怪颚龙","冰雪龙","冰雪巨龙","仙子精灵","摔角鹰人","咚咚鼠","小碎钻","黏黏宝","黏美伊儿","黏美龙","钥圈兒","小木灵","朽木妖","南瓜精","南瓜怪人","冰宝","冰岩怪","嗡蝠","音波龙","哲尔尼亚斯","伊裴尔塔尔","基格尔德","蒂安希","胡帕","波尔凯尼恩","木木枭","投羽枭","狙射树枭","火斑喵","炎热喵","炽焰咆哮虎","球球海獅","花漾海狮","西狮海壬","小笃儿","喇叭啄鸟","铳嘴大鸟","猫鼬少","猫鼬探长","强颚鸡母虫","虫电宝","锹农炮虫","好胜蟹","好胜毛蟹","花舞鸟","萌虻","蝶结萌虻","岩狗狗","鬃岩狼人","弱丁鱼","好坏星","超坏星","泥驴仔","重泥挽马","滴蛛","滴蛛霸","伪螳草","兰螳花","睡睡菇","灯罩夜菇","夜盗火蜥","焰后蜥","童偶熊","穿着熊","甜竹竹","甜舞妮","甜冷美后","花疗环环","智挥猩","投掷猴","胆小虫","具甲武者","沙丘娃","噬沙堡爷","拳海参","属性：空","银伴战兽","小陨星","树枕尾熊","爆焰龟兽","托戈德玛尔","谜拟Ｑ","磨牙彩皮鱼","老翁龙","破破舵轮","心鳞宝","鳞甲龙","杖尾鳞甲龙","卡璞・鸣鸣","卡璞・蝶蝶","卡璞・哞哞","卡璞・鳍鳍","科斯莫古","科斯莫姆","索尔迦雷欧","露奈雅拉","虚吾伊德","爆肌蚊","费洛美螂","电束木","铁火辉夜","纸御剑","恶食大王","奈克洛兹玛","瑪機雅娜","玛夏多","毒贝比","四颚针龙","垒磊石","砰头小丑","捷拉奥拉","美录坦","美录梅塔","敲音猴","啪咚猴","轰擂金刚猩","炎兔儿","腾蹴小将","闪焰王牌","泪眼蜥","变涩蜥","千面避役","贪心栗鼠","藏饱栗鼠","稚山雀","蓝鸦","钢铠鸦","索侦虫","天罩虫","以欧路普","狡小狐","猾大狐","幼棉棉","白蓬蓬","毛辫羊","毛毛角羊","咬咬龟","暴噬龟","来电汪","逐电犬","小炭仔","大炭车","巨炭山","啃果虫","苹裹龙","丰蜜龙","沙包蛇","沙螺蟒","古月鸟","刺梭鱼","戽斗尖梭","电音婴","颤弦蝾螈","烧火蚣","焚焰蚣","拳拳蛸","八爪武师","来悲茶","怖思壶","迷布莉姆","提布莉姆","布莉姆温","捣蛋小妖","诈唬魔","长毛巨魔","堵拦熊","喵头目","魔灵珊瑚","葱游兵","踏冰人偶","迭失板","小仙奶","霜奶仙","列阵兵","啪嚓海胆","雪吞虫","雪绒蛾","巨石丁","冰砌鹅","爱管侍","莫鲁贝可","铜象","大王铜象","雷鸟龙","雷鸟海兽","鳃鱼龙","鳃鱼海兽","铝钢龙","多龙梅西亚","多龙奇","多龙巴鲁托","苍响","藏玛然特","无极汰那","熊徒弟","武道熊师","萨戮德","雷吉艾勒奇","雷吉铎拉戈","雪暴马","灵幽马","蕾冠王","诡角鹿","劈斧螳螂","月月熊","幽尾玄鱼","大狃拉","万针鱼","眷恋云","新叶喵","蒂蕾喵","魔幻假面喵","呆火鳄","炙烫鳄","骨纹巨声鳄","润水鸭","涌跃鸭","狂欢浪舞鸭","爱吃豚","飘香豚","团珠蛛","操陷蛛","豆蟋蟀","烈腿蝗","布拨","布土拨","巴布土拨","一对鼠","一家鼠","狗仔包","麻花犬","迷你芙","奥利纽","奥利瓦","怒鹦哥","盐石宝","盐石垒","盐石巨灵","炭小侍","红莲铠骑","苍炎刃鬼","光蚪仔","电肚蛙","电海燕","大电海燕","偶叫獒","獒教父","滋汁鼹","涂标客","纳噬草","怖纳噬草","原野水母","陆地水母","毛崖蟹","热辣娃","狠辣椒","虫滚泥","虫甲圣","飘飘雏","超能艳鸵","小锻匠","巧锻匠","巨锻匠","海地鼠","三海地鼠","下石鸟","波普海豚","海豚侠","噗隆隆","普隆隆姆","摩托蜥","拖拖蚓","晶光芽","晶光花","墓仔狗","墓扬犬","缠红鹤","走鲸","浩大鲸","轻身鳕","吃吼霸","米立龙","弃世猴","土王","奇麒麟","土龙节节","仆刀将军","雄伟牙","吼叫尾","猛恶菇","振翼发","爬地翅","沙铁皮","铁辙迹","铁包袱","铁臂膀","铁脖颈","铁毒蛾","铁荆棘","凉脊龙","冻脊龙","戟脊龙","索财灵","赛富豪","古简蜗","古剑豹","古鼎鹿","古玉鱼","轰鸣月","铁武者","故勒顿","密勒顿","波荡水","铁斑叶","裹蜜虫","斯魔茶","来悲粗茶","够赞狗","愿增猿","吉雉鸡","厄诡椪","铝钢桥龙","蜜集大蛇","破空焰","猛雷鼓","铁磐岩","铁头壳","太乐巴戈斯","桃歹郎"];
-
   var REGION_CN = { kanto: '关都', johto: '城都', hoenn: '丰缘', sinnoh: '神奥', unova: '合众', kalos: '卡洛斯' };
-
   var CH_PLACE = {
     "kanto|Forêt de Jade": 0, "kanto|Route 3": 1, "kanto|Route 9": 3, "kanto|Route 1": 0,
     "kanto|Pont Pépite": 1, "johto|Parc Naturel": 17, "johto|Route 33": 15, "johto|Route 42": 20,
@@ -210,7 +210,6 @@
     "hoenn|Mont Chimnée": 35, "hoenn|Mont Mémoria": 38, "hoenn|Badge Esprit": 39,
     "kalos|Badge Végétal": 89
   };
-
   // ============ 工具 ============
   function u32(x) { return x >>> 0; }
   function imul(a, b) { return (Math.imul(a, b) >>> 0); }
@@ -226,14 +225,11 @@
     fe = imul(fe ^ (fe >>> 16), 2246822507) ^ imul(qe ^ (qe >>> 13), 3266489909);
     return (4294967296 * (2097151 & fe) + (qe >>> 0)) / 9007199254740992;
   }
-
   var SEED = null;
   function roll(tag, counter, idx) { return hash(SEED + '|' + tag + '|' + counter + '|' + idx); }
-
   // ===== Mega Boss 天气时段（与游戏 weather.chance 一致） =====
   var SLOT_MS = 3600000;
   var MEGA_EVENT = 0.075;
-
   function wHash(str) {
     var X = 2166136261;
     for (var i = 0; i < str.length; i++) {
@@ -244,15 +240,12 @@
     X ^= X >>> 16;
     return (X >>> 0) / 4294967296;
   }
-
   function megaOn(key, slot) {
     var n = 0;
     while (n < 16 && wHash('mraid:' + key + '|' + (slot - n)) < MEGA_EVENT) n++;
     return n % 2 === 1;
   }
-
   function slotNow() { return Math.floor(Date.now() / SLOT_MS); }
-
   function todayWindows(key) {
     var d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -268,12 +261,10 @@
     if (start !== null) out.push([start, 24]);
     return out;
   }
-
   function aliveWin(ranges) {
     var h = new Date().getHours();
     return ranges.filter(function (r) { return r[1] > h; });
   }
-
   function fmtWin(ranges) {
     return ranges.map(function (r) {
       var a = (r[0] < 10 ? '0' : '') + r[0] + ':00';
@@ -281,19 +272,16 @@
       return a + '–' + b;
     }).join('、');
   }
-
   // ===== 普通天气（野生掉落 / 定点仪式用） =====
   var WX_PLACES = {"Lac Colère":{"ch":20,"name":"Lac Colère","bg":"lake","indoor":false,"forced":["storm"],"V":{"rain":3.0,"storm":1.0},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"Parc Safari":{"ch":4,"name":"Parc Safari","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":8.0,"storm":2.0}},"Route 1":{"ch":0,"name":"Route 1","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"Route 110":{"ch":33,"name":"Route 110","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":6.0,"sun":6.0,"storm":2.0}},"Route 114":{"ch":35,"name":"Route 114","bg":"mountain","indoor":false,"forced":null,"V":{"sun":1.0,"rain":2.0,"storm":0.5},"B":{"sun":3.0,"rain":5.0,"storm":1.5}},"Route 12-13":{"ch":4,"name":"Route 12-13","bg":"lake","indoor":false,"forced":null,"V":{"rain":3.0,"storm":1.0},"B":{"rain":8.0,"storm":2.0}},"Route 120":{"ch":37,"name":"Route 120","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"sun":1.0,"storm":0.5},"B":{"rain":15.0,"sun":5.0,"storm":4.5}},"Route 124":{"ch":39,"name":"Route 124","bg":"pier","indoor":false,"forced":null,"V":{"rain":3.0,"sun":1.0,"storm":1.0},"B":{"rain":6.0,"sun":5.0,"storm":1.5}},"Route 2":{"ch":0,"name":"Route 2","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"Route 216":{"ch":55,"name":"Route 216","bg":"mountain","indoor":false,"forced":null,"V":{"snow":8.0,"blizzard":1.0},"B":{"snow":16.0,"blizzard":17.0}},"Route 217":{"ch":55,"name":"Route 217","bg":"mountain","indoor":false,"forced":null,"V":{"blizzard":6.0,"snow":2.0},"B":{"snow":16.0,"blizzard":17.0}},"Sommet du Mont Mémoria":{"ch":38,"name":"Sommet du Mont Mémoria","bg":"mountain","indoor":false,"forced":null,"V":{"fog":3.0,"rain":1.0,"snow":1.0},"B":{"rain":8.0,"sun":5.0,"storm":2.0,"fog":3.0,"snow":1.0}},"Tour Maîtrise":{"ch":89,"name":"Tour Maîtrise","bg":"town","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0},"B":{"sun":7.0,"rain":4.0,"storm":1.0}},"hoenn:Grotte Granite":{"ch":32,"name":"Grotte Granite","bg":"cave","indoor":false,"forced":null,"V":null,"B":{"rain":5.0,"sun":3.0,"storm":1.5}},"hoenn:Route 101":{"ch":31,"name":"Route 101","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Route 104":{"ch":31,"name":"Route 104","bg":"beach","indoor":false,"forced":null,"V":{"sun":3.0,"rain":1.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Route 112":{"ch":34,"name":"Route 112","bg":"mountain","indoor":false,"forced":null,"V":{"sun":2.0,"rain":1.0,"storm":0.5},"B":{"rain":4.0,"sun":7.0,"storm":1.5,"ash":4.0}},"hoenn:Route 119":{"ch":37,"name":"Route 119","bg":"forest","indoor":false,"forced":null,"V":{"rain":4.0,"storm":1.5,"sun":0.5},"B":{"rain":15.0,"sun":5.0,"storm":4.5}},"hoenn:Routes 102-103":{"ch":31,"name":"Routes 102-103","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":2.0,"storm":0.5},"B":{"rain":8.0,"sun":8.0,"storm":2.0}},"hoenn:Sommet du Mont Mémoria":{"ch":38,"name":"Sommet du Mont Mémoria","bg":"mountain","indoor":false,"forced":null,"V":{"fog":3.0,"rain":1.0,"snow":1.0},"B":{"rain":8.0,"sun":5.0,"storm":2.0,"fog":3.0,"snow":1.0}},"johto:Parc Naturel":{"ch":17,"name":"Parc Naturel","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"johto:Phare d'Oliville":{"ch":19,"name":"Phare d'Oliville","bg":"town","indoor":true,"forced":null,"V":{"rain":2.0},"B":{"rain":2.0,"storm":0.5}},"johto:Route 33":{"ch":15,"name":"Route 33","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":4.0,"storm":1.0}},"johto:Route 42":{"ch":20,"name":"Route 42","bg":"mountain","indoor":false,"forced":["storm"],"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Forêt de Jade":{"ch":0,"name":"Forêt de Jade","bg":"forest","indoor":false,"forced":null,"V":{"rain":3.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"kanto:Pont Pépite":{"ch":1,"name":"Pont Pépite","bg":"lake","indoor":false,"forced":null,"V":{"rain":3.0,"storm":1.0},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Route 1":{"ch":0,"name":"Route 1","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"storm":0.5},"B":{"rain":7.0,"storm":1.5}},"kanto:Route 3":{"ch":1,"name":"Route 3","bg":"mountain","indoor":false,"forced":null,"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":7.0,"snow":1.0,"storm":2.0}},"kanto:Route 9":{"ch":3,"name":"Route 9","bg":"mountain","indoor":false,"forced":null,"V":{"rain":2.0,"snow":1.0,"storm":0.5},"B":{"rain":8.0,"snow":2.0,"storm":2.0}},"kanto:Tour Pokémon":{"ch":4,"name":"Tour Pokémon","bg":"cave","indoor":false,"forced":null,"V":null,"B":{"rain":8.0,"storm":2.0}},"sinnoh:Pré de Floraville":{"ch":49,"name":"Pré de Floraville","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0,"storm":0.5},"B":{"rain":16.0,"sun":4.75,"storm":5.0}},"sinnoh:Route 209":{"ch":51,"name":"Route 209","bg":"prairie","indoor":false,"forced":null,"V":{"rain":2.0,"sun":1.0,"storm":0.5},"B":{"rain":10.0,"sun":2.0,"storm":1.0,"fog":1.0}},"sinnoh:Square Paisible":{"ch":50,"name":"Square Paisible","bg":"town","indoor":false,"forced":null,"V":{"rain":2.0,"sun":0.5},"B":{"rain":8.0,"sun":2.5,"snow":4.0,"storm":1.5}}};
   var WX_TRANSLATE = {"rain":["snow"],"storm":["rain","snow"],"snow":["rain","blizzard"],"sun":[],"sand":[],"ash":[],"fog":[],"blizzard":["snow","rain"],"breeze":[],"gale":[]};
   var WX_TYPES = {"rain":{"daylight":false},"storm":{"daylight":false},"sun":{"daylight":true},"sand":{"daylight":false},"snow":{"daylight":false},"ash":{"daylight":false},"fog":{"daylight":false},"blizzard":{"daylight":false},"breeze":{"daylight":false},"gale":{"daylight":false}};
   var WX_CHANCE = 0.54;
   var WX_WEATHER = { rain: 1, storm: 1, sun: 1, fog: 1, snow: 1, blizzard: 1, gale: 1, sand: 1, ash: 1, breeze: 1 };
-
   function wxNightSlot(slot) {
     var h = new Date(slot * SLOT_MS).getHours();
     return h >= 20 || h < 8;
   }
-
   function wxPick(type, V, night) {
     function ok(t) { return !!(V[t] && !(night && WX_TYPES[t] && WX_TYPES[t].daylight)); }
     if (ok(type)) return type;
@@ -301,7 +289,6 @@
     for (var i = 0; i < tr.length; i++) if (ok(tr[i])) return tr[i];
     return null;
   }
-
   function wxAt(key, slot) {
     var p = WX_PLACES[key];
     if (!p || !p.V || p.indoor) return null;
@@ -325,7 +312,6 @@
     }
     return wxPick(pick, p.V, night);
   }
-
   function wxWindows(key, target) {
     var d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -341,39 +327,32 @@
     if (start !== null) out.push([start, 24]);
     return out;
   }
-
   var lastRowEl = null;
-
   function clearWarn() {
     if (!statusEl) return;
     statusEl.classList.remove('warn');
     clearTimeout(warnStatus._t);
   }
-
   function sayWarn(t) {
     say(t);
     warnStatus();
   }
-
   function sayLongWarn(t) {
     sayLong(t);
     warnStatus();
   }
-
   function warnStatus() {
     if (!statusEl) return;
     statusEl.classList.add('warn');
     clearTimeout(warnStatus._t);
     warnStatus._t = setTimeout(function () { statusEl.classList.remove('warn'); }, 3000);
   }
-
   function warnRow(el) {
     if (!el) return;
     el.classList.add('warn');
     clearTimeout(el._warnT);
     el._warnT = setTimeout(function () { el.classList.remove('warn'); }, 3000);
   }
-
   function sayLong(t) {
     if (!statusEl) return;
     clearWarn();
@@ -383,27 +362,23 @@
       if (statusEl.textContent === t) defaultStatus();
     }, 10000);
   }
-
   function readSave() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
-
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-
   function hasGem(kind, gem, save) {
     var store = (save.mega || {})[kind] || {};
     var v = store[gem];
     return v ? (Number(v[0]) || 0) + (Number(v[1]) || 0) > 0 : false;
   }
   function ownBoth(gem, save) { return hasGem('g', gem, save) && hasGem('s', gem, save); }
-
   function nextWild(e, save) {
     var tag = e.tag || (Array.isArray(e.gem) ? e.gem[0] : e.gem);
     var start = Number((((save.mega || {}).n || {})[tag]) || 0);
@@ -418,7 +393,6 @@
     }
     return null;
   }
-
   function nextSpot(e, save) {
     var gem = e.gem;
     var start = Number((((save.mega || {}).q || {})[gem]) || 0);
@@ -437,7 +411,6 @@
     }
     return null;
   }
-
   function nextBoss(e, save) {
     var key = e.key;
     var start = Number((((save.mega || {}).r || {})[key]) || 0);
@@ -467,9 +440,7 @@
     }
     return null;
   }
-
   var GEODE_KEYS = ['aerodactylite', 'steelixite', 'sablenite'];
-
   function simulateGeodes(save, maxOpens) {
     var opened = (((save.under || {}).opened) || [])[4] || 0;
     var owned = {};
@@ -489,14 +460,12 @@
     }
     return out;
   }
-
   function placeName(p) {
     if (PLACE_CN[p]) return PLACE_CN[p];
     var m = /^Route (.+)$/.exec(p);
     if (m) return m[1] + "号道路";
     return p;
   }
-
   function locFromAt(atArr) {
     var first = null;
     for (var i = 0; i < atArr.length; i++) {
@@ -511,7 +480,6 @@
     }
     return first || { region: null, chapter: null, place: null };
   }
-
   // ============ 分组 ============
   function buildGroups(save) {
     var groups = [
@@ -521,7 +489,6 @@
       { title: '特殊途径', rows: [] }
     ];
     var st = function (key) { return { g: hasGem('g', key, save), s: hasGem('s', key, save) }; };
-
     BOSSES.forEach(function (e) {
       var o = st(e.key);
       var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') + e.at.map(placeName).join('、');
@@ -533,7 +500,6 @@
         bossKey: e.key, when: e.when
       });
     });
-
     DROPS.forEach(function (e) {
       var keys = [].concat(e.gem);
       var o = {
@@ -592,7 +558,6 @@
         region: loc.region, chapter: loc.chapter
       });
     });
-
     SPOTS.forEach(function (e) {
       var o = st(e.gem);
       var loc = locFromAt([e.at]);
@@ -606,10 +571,8 @@
         when: e.when, wxKey: e.at, team: e.team
       });
     });
-
     var geoNext = {};
     simulateGeodes(save, 5000).forEach(function (d) { if (!geoNext[d.key]) geoNext[d.key] = d; });
-
     SPECIALS.forEach(function (e) {
       var o = st(e.key);
       var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, owned: o, next: null, region: null, chapter: null, noHot: true };
@@ -632,7 +595,6 @@
       }
       groups[3].rows.push(row);
     });
-
     groups.forEach(function (g) {
       g.rows.sort(function (a, b) {
         var ao = a.owned.g && a.owned.s, bo = b.owned.g && b.owned.s;
@@ -645,19 +607,16 @@
     });
     return groups;
   }
-
   function nowPhase() {
     var h = new Date().getHours();
     return (h >= 20 || h < 8) ? 'night' : (h >= 10 ? 'day' : 'morning');
   }
-
   function curWeather() {
     try {
       var el = document.querySelector('#screen-adventure.active [data-weather]');
       return el && el.dataset ? (el.dataset.weather || null) : null;
     } catch (e) { return null; }
   }
-
   function curChapter() {
     try {
       var s2 = readSave();
@@ -668,16 +627,13 @@
       return adv.chapter != null ? adv.chapter : null;
     } catch (e) { return null; }
   }
-
   function condMet(r) {
     if (!r.when) return false;
     if (r.when === 'night' || r.when === 'day') return nowPhase() === r.when;
     return curWeather() === r.when;
   }
-
   var altChoice = {};
   var ROW_ALTS = {};
-
   function condHtmlFor(r, sel) {
     if (!r.alts || !r.alts.length) return esc(r.short || r.cond);
     if (r.alts.length === 1) return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + esc(r.alts[0].label);
@@ -686,7 +642,6 @@
     });
     return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + parts.join('、');
   }
-
   function statusOf(r) {
     if (r.owned.g && r.owned.s) return { t: '已获得', cls: 'ok' };
     var parts = [];
@@ -710,10 +665,9 @@
     }
     return { t: parts.join(' · '), cls: (r.owned.g || r.owned.s) ? 'part' : '' };
   }
-
   // ============ UI ============
   var CSS = [
-    '#pclt-mg{position:fixed;z-index:2147483000;top:70px;left:352px;width:360px;',
+    '#pclt-mg{position:fixed;z-index:2147483647;top:70px;left:352px;width:360px;',
     'font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;',
     'background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;',
     'box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;max-height:80vh}',
@@ -722,34 +676,37 @@
     '#pclt-mg .hd button{all:unset;cursor:pointer;padding:0 4px;color:#9aa7b8}',
     '#pclt-mg .bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}',
     '#pclt-mg .bar .m-refresh{margin-left:auto;background:#b5761f;color:#fff}',
-    '#pclt-mg .bar button{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:11px}',
+    '#pclt-mg .bar button{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:12px}',
     '#pclt-mg .bar .m-tab{background:#2a3242;color:#9fb2cf}',
     '#pclt-mg .bar .m-tab.on{background:#2f6fe4;color:#fff}',
-    '#pclt-mg .ul-pick{padding:8px 10px;color:#93a2b8;font-size:11px;border-bottom:1px solid rgba(255,255,255,.06)}',
-    '#pclt-mg .ul-sel{font:11px system-ui;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:1px 4px}',
-    '#pclt-mg .ul-row{display:flex;justify-content:space-between;padding:4px 10px;font-size:11px;color:#93a2b8}',
+    '#pclt-mg .gbar{display:flex;gap:6px;padding:6px 10px 0}',
+    '#pclt-mg .gbar .m-group{padding:2px 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.04);color:#9fb2cf;cursor:pointer;font:inherit;font-size:12px}',
+    '#pclt-mg .gbar .m-group.on{background:#2f6fe4;border-color:#2f6fe4;color:#fff;font-weight:600}',
+    '#pclt-mg .ul-pick{padding:8px 10px;color:#93a2b8;font-size:12px;border-bottom:1px solid rgba(255,255,255,.06)}',
+    '#pclt-mg .ul-sel{font:12px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:1px 4px}',
+    '#pclt-mg .ul-row{display:flex;justify-content:space-between;padding:4px 10px;font-size:12px;color:#93a2b8}',
     '#pclt-mg .ul-row b{color:#ffd479;font-weight:600}',
-    '#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:11px}',
+    '#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:12px}',
     '#pclt-mg .sh-block{margin:6px 10px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid transparent}',
     '#pclt-mg .sh-block.on{background:rgba(79,191,114,.18);border-left-color:#4fbf72}',
-    '#pclt-mg .sh-h{color:#9fb2cf;font-size:11px;margin-bottom:2px}',
+    '#pclt-mg .sh-h{color:#9fb2cf;font-size:12px;margin-bottom:2px}',
     '#pclt-mg .sh-big{padding:0;color:#ffd479;font-size:18px;font-weight:600}',
-    '#pclt-mg .muted{color:#7d8798;font-size:10px}',
+    '#pclt-mg .muted{color:#7d8798;font-size:12px}',
     '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}',
     '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:18px;font-weight:600}',
     '#pclt-mg .fos-shiny{color:#ffd479}',
-    '#pclt-mg .sh-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:11px;color:#9aa4b2}',
-    '#pclt-mg .sh-bar .sh-btn{margin-left:auto;background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .sh-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;color:#9aa4b2}',
+    '#pclt-mg .sh-bar .sh-btn{margin-left:auto;background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer}',
     '#pclt-mg .sh-bar .sh-btn.on{background:#b5761f;color:#fff;border-color:#b5761f}',
-    '#pclt-mg .sh-off{padding:10px;color:#7d8798;font-size:11px}',
-    '#pclt-mg .sh-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:11px;color:#e9eef5}',
+    '#pclt-mg .sh-off{padding:10px;color:#7d8798;font-size:12px}',
+    '#pclt-mg .sh-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:#e9eef5}',
     '#pclt-mg .sh-confirm span{flex:1}',
-    '#pclt-mg .sh-confirm button{background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .sh-confirm button{background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}',
     '#pclt-mg .sh-confirm .sh-yes{background:#b5761f;color:#fff;border-color:#b5761f}',
-    '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:11px;line-height:1.7}',
-    '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:10px;line-height:1.6}',
+    '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:12px;line-height:1.7}',
+    '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:12px;line-height:1.6}',
     '#pclt-mg .mg-list{overflow:auto;flex:1}',
-    '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:11px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}',
+    '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:12px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}',
     '#pclt-mg .mg-sec-r{display:flex;align-items:center;gap:6px}',
     '#pclt-mg .mg-sec-h small{color:#7d8798}',
     '#pclt-mg .mg-tog{all:unset;cursor:pointer;padding:0 4px;color:#9fb2cf;font-size:12px;line-height:1}',
@@ -760,31 +717,31 @@
     '#pclt-mg .g-row.hot{background:rgba(255,176,80,.16);box-shadow:inset 3px 0 0 #ffc46b;color:#ffe9c2;font-weight:600}',
     '#pclt-mg .g-row.warn{background:rgba(255,72,72,.34);box-shadow:inset 4px 0 0 #ff5a5a;color:#ffe1e1;font-weight:600}',
     '#pclt-mg .st.warn{background:rgba(255,72,72,.34);color:#ffe1e1;border-radius:4px;padding:1px 4px;font-weight:600}',
-    '#pclt-mg .ta-box{padding:8px 10px;font-size:11px}',
+    '#pclt-mg .ta-box{padding:8px 10px;font-size:12px}',
     '#pclt-mg .ta-mon{font-size:12px;color:#ffe9c2;margin-bottom:5px}',
-    '#pclt-mg .ta-mon small{color:#7d8798;margin-left:6px;font-size:10px}',
-    '#pclt-mg .ta-cur{color:#7d8798;font-size:11px;margin-bottom:5px}',
+    '#pclt-mg .ta-mon small{color:#7d8798;margin-left:6px;font-size:12px}',
+    '#pclt-mg .ta-cur{color:#7d8798;font-size:12px;margin-bottom:5px}',
     '#pclt-mg .ta-line{display:flex;align-items:center;gap:6px;margin:5px 0;color:#9aa4b2}',
-    '#pclt-mg .ta-line select{flex:1;background:#20263a;color:#e9eef5;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 4px;font-size:11px}',
+    '#pclt-mg .ta-line select{flex:1;background:#20263a;color:#e9eef5;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 4px;font-size:12px}',
     '#pclt-mg .ta-res{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(255,150,0,.18);color:#ffd479;line-height:1.6}',
     '#pclt-mg .ta-res.none{background:rgba(255,255,255,.06);color:#9aa4b2}',
     '#pclt-mg .ta-res b{color:#fff3d6}',
-    '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:11px;line-height:1.6}',
+    '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:12px;line-height:1.6}',
     '#pclt-mg .fs-day{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.12)}',
     '#pclt-mg .fs-h{font-size:12px;color:#ffd479;margin-bottom:4px}',
     '#pclt-mg .fs-grp{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:baseline}',
-    '#pclt-mg .fs-grp b{color:#9aa4b2;font-weight:600;min-width:42px;font-size:11px}',
-    '#pclt-mg .fs-mon{color:#e9eef5;font-size:11px;margin-right:4px}',
-    '#pclt-mg .fs-note{margin-top:4px;color:#7d8798;font-size:10px}',
-    '#pclt-mg .g-here{font-style:normal;font-size:10px;margin-right:2px}',
+    '#pclt-mg .fs-grp b{color:#9aa4b2;font-weight:600;min-width:42px;font-size:12px}',
+    '#pclt-mg .fs-mon{color:#e9eef5;font-size:12px;margin-right:4px}',
+    '#pclt-mg .fs-note{margin-top:4px;color:#7d8798;font-size:12px}',
+    '#pclt-mg .g-here{font-style:normal;font-size:12px;margin-right:2px}',
     '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}',
     '#pclt-mg .g-n.g-any{white-space:normal;overflow:visible;text-overflow:clip;flex:1;line-height:1.5}',
     '#pclt-mg .g-left .g-n{flex:0 1 auto;max-width:60%;}',
-    '#pclt-mg .g-cond{color:#7d8798;font-size:10px;font-style:normal}',
+    '#pclt-mg .g-cond{color:#7d8798;font-size:12px;font-style:normal}',
     '#pclt-mg .g-sel{color:#8fe0ab;font-style:normal}',
-    '#pclt-mg .g-loc{max-width:140px;font:10px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
-    '#pclt-mg .g-t{flex:0 0 auto;font-size:10px;color:#9fb2cf;white-space:nowrap}',
+    '#pclt-mg .g-loc{max-width:140px;font:12px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
+    '#pclt-mg .g-t{flex:0 0 auto;font-size:12px;color:#9fb2cf;white-space:nowrap}',
     '#pclt-mg .g-t.ok{color:#8fe0ab}',
     '#pclt-mg .g-t.part{color:#ffd479}',
     '#pclt-mg .st{white-space:normal;line-height:1.5}',
@@ -793,10 +750,20 @@
     '#pclt-mg .raid-host #pcra .hd{display:none}',
     '#pclt-mg .raid-host #pcra .body{max-height:none;overflow:visible}',
     '#pclt-mg .raid-host #pcra .simout{max-height:none;overflow:visible}',
-    '#pclt-mg .raid-warn{display:none;padding:6px 10px;color:#ffd479;background:rgba(181,118,31,.22);border-top:1px solid rgba(255,196,90,.45);font-size:11px;font-weight:700;text-align:center;line-height:1.45}',
-    '#pclt-mg .mg-foot{padding:5px 10px;color:#95a3ba;font-size:11px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px}',
-    '#pclt-mg .hdr-r{color:#7d8798;font-size:10px;white-space:nowrap;margin-right:2px}',
-    '#pclt-mg .hd .m-refresh{margin-left:auto;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}',
+    '#pclt-mg .candy-host{display:none;min-height:0;overflow:auto;flex:1}',
+    '#pclt-mg .candy-host #pccandy{position:static;width:auto;max-width:none;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}',
+    '#pclt-mg .candy-host #pccandy .hd{display:none}',
+    '#pclt-mg .candy-host #pccandy .bd{max-height:none;overflow:visible;padding:0}',
+    '#pclt-mg .candy-host #pccandy .ft{position:sticky;bottom:0;background:rgba(18,22,30,.98);z-index:2}',
+    '#pclt-mg .bloc-host{display:none;min-height:0;overflow:auto;flex:1}',
+    '#pclt-mg .bloc-host #pcbloc{position:static;width:auto;max-width:none;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}',
+    '#pclt-mg .bloc-host #pcbloc .hd{display:none}',
+    '#pclt-mg .bloc-host #pcbloc .bd{max-height:none;overflow:visible;padding:0}',
+    '#pclt-mg .bloc-host #pcbloc .ft{position:sticky;bottom:0;background:rgba(18,22,30,.98);z-index:2}',
+    '#pclt-mg .raid-warn{display:none;padding:6px 10px;color:#ffd479;background:rgba(181,118,31,.22);border-top:1px solid rgba(255,196,90,.45);font-size:12px;font-weight:700;text-align:center;line-height:1.45}',
+    '#pclt-mg .mg-foot{padding:5px 10px;color:#95a3ba;font-size:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px}',
+    '#pclt-mg .hdr-r{color:#7d8798;font-size:12px;white-space:nowrap;margin-right:2px}',
+    '#pclt-mg .hd .m-refresh{margin-left:auto;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer}',
     '#pclt-mg .hd .hdr-r{margin-left:6px}',
     '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer;touch-action:manipulation;padding:2px 4px}',
     '#pclt-mg .hdr-r .upd-link{color:#8ff0a8;text-decoration:none;font-weight:600;margin-right:4px;padding:2px 4px;border:1px solid rgba(143,240,168,.5);border-radius:4px}',
@@ -805,26 +772,21 @@
     '#pclt-mg .chg{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(18,22,30,.98);z-index:5;display:flex;flex-direction:column}',
     '#pclt-mg .chg-h{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.06);font-size:12px;color:#ffe08a}',
     '#pclt-mg .chg-h .chg-x{background:none;border:0;color:#9aa4b2;font-size:15px;cursor:pointer;padding:0 2px}',
-    '#pclt-mg .chg-body{padding:10px;overflow:auto;white-space:pre-wrap;color:#c9d2df;font-size:11px;line-height:1.7}',
-    '#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:10px}',
+    '#pclt-mg .chg-body{padding:10px;overflow:auto;white-space:pre-wrap;color:#c9d2df;font-size:12px;line-height:1.7}',
+    '#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:12px}',
     '#pclt-mg .diag-link{color:#7d8798;text-decoration:none;cursor:pointer}',
     '#pclt-mg .diag-link:hover{color:#9fd0ff}',
-    '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;background:#1c2130;color:#9fd0ff;',
-    '#pclt-mg-tab{width:24px;height:24px;padding:0;box-sizing:border-box}',
-    '#pclt-mg-tab img{width:24px;height:24px;display:block;margin:auto;pointer-events:none}',
-    'border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;cursor:pointer;',
-    'font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.4);display:none}',
-    '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(74vw,300px);max-height:52vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:11px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
+    '#pclt-mg,#pclt-mg *{font-family:system-ui,"Microsoft YaHei",sans-serif}',
+    '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;width:40px;height:40px;padding:0;box-sizing:border-box;background:#fff;color:#1c2130;border:2px solid #fff;border-radius:8px;cursor:pointer;font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.45);display:none}',
+    '#pclt-mg-tab img{width:32px;height:32px;display:block;margin:auto;pointer-events:none}',
+    '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(74vw,300px);max-height:52vh}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:12px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}}'
   ].join('');
-
   var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [true, true, true, true];
   var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
-
   var CH_REGIONS = [
     ['kanto', 0, 13], ['johto', 14, 30], ['hoenn', 31, 47],
     ['sinnoh', 48, 65], ['unova', 66, 83], ['kalos', 84, 101]
   ];
-
   function chapterInfo(save) {
     var ch = save && save.adv ? save.adv.chapter : null;
     if (ch == null) return '';
@@ -837,18 +799,15 @@
     }
     return '当前章节 ' + ch + (reg ? (' · ' + reg) : '');
   }
-
   function phaseText() {
     var h = new Date().getHours();
     return (h >= 8 && h < 20) ? '白天' : '夜晚';
   }
-
   function defaultStatus() {
     if (!statusEl) return;
     statusEl.textContent = '';
     clearWarn();
   }
-
   function say(t) {
     if (!statusEl) return;
     clearWarn();
@@ -856,7 +815,6 @@
     clearTimeout(say._t);
     say._t = setTimeout(function () { if (statusEl.textContent === t) defaultStatus(); }, 10000);
   }
-
   function copyText(t) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return; }
@@ -867,14 +825,11 @@
       document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     } catch (e) { }
   }
-
   function activeScreenId() {
     var el = document.querySelector('[id^="screen-"].active');
     return el ? el.id : '';
   }
-
   var LEGEND_RAID_ZONES = [71501, 73801, 73821, 77191, 71502, 73841, 73811, 73831];
-
   function inRaidRun() {
     try {
       var s = readSave();
@@ -889,7 +844,6 @@
       return false;                                 // 其他传说区域允许跳转
     } catch (e) { return false; }
   }
-
   function openMap(region, chapter, teamText) {
     if (inRaidRun() || document.querySelector('#screen-raid.active')) {
       return sayWarn('活动进行中，暂时无法跳转！');
@@ -921,7 +875,6 @@
         }
         return say('已打开地图' + (region ? ' · ' + (REGION_CN[region] || region) : ''));
       }
-
       var cur = activeScreenId();
       seq.push(cur);
       var repeated = cur && seq.filter(function (x) { return x === cur; }).length >= 3;
@@ -929,7 +882,6 @@
       if (tries > 6 || repeated || pingpong) {
         return say('当前在活动/团战界面，先退出再点跳转', true);
       }
-
       if (document.querySelector('#screen-adventure.active')) {
         var cb = document.querySelector('#chapter-btn');
         if (cb) cb.click();
@@ -941,7 +893,6 @@
     };
     try { step(); } catch (e) { say('打开地图失败：' + e.message); }
   }
-
   function aggUnder(slot) {
     var res = slot.res || {};
     var out = { money: 0, shards: 0, items: {}, geodes: [0, 0, 0, 0, 0], fossils: [], floors: res.floors || 0 };
@@ -957,9 +908,7 @@
     });
     return out;
   }
-
   var BAY_CN = ['第一队', '第二队', '第三队', '第四队'];
-
   function renderUnder(save) {
     setStatus('');
     var all = (save && save.under && save.under.slots) || [];
@@ -972,15 +921,12 @@
       bays.push(all.filter(function (sl) { return sl.bay === i; })[0] || null);
     }
     if (slotIdx >= bays.length) slotIdx = 0;
-
     var opts = bays.map(function (sl, i) {
       return '<option value="' + i + '"' + (i === slotIdx ? ' selected' : '') + '>' + (BAY_CN[i] || ('位置 ' + (i + 1))) + '</option>';
     }).join('');
-
     var sl = bays[slotIdx];
     var h = [];
     h.push('<div class="ul-pick">查看：<select class="ul-sel">' + opts + '</select></div>');
-
     if (!sl) {
       h.push('<div class="ul-row"><span>状态</span><b>当前未派出</b></div>');
       listEl.innerHTML = h.join('');
@@ -992,7 +938,6 @@
       setFoot('地下探险 · 当前未派出探险队');
       return;
     }
-
     var a = aggUnder(sl);
     var left = Math.max(0, (Number(sl.end) || 0) - Date.now());
     var mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
@@ -1003,12 +948,10 @@
     var geo = a.geodes.map(function (n, t) {
       return n ? (GEODE_CN[t] || ('晶洞' + t)) + ' ×' + n : '';
     }).filter(Boolean);
-
     h.push('<div class="ul-row"><span>预计层数</span><b>' + a.floors + '</b></div>');
     h.push('<div class="ul-row"><span>剩余时间</span><b>' + timeTxt + '</b></div>');
     h.push('<div class="ul-row"><span>金币</span><b>' + Number(a.money).toLocaleString() + '</b></div>');
     if (a.shards) h.push('<div class="ul-row"><span>碎片</span><b>' + a.shards + '</b></div>');
-
     if (items.length) h.push('<div class="ul-sec">道具</div><div class="ul-items">' + items.join('、') + '</div>');
     if (geo.length) h.push('<div class="ul-sec">晶洞</div><div class="ul-items">' + geo.join('、') + '</div>');
     if (a.fossils.length) {
@@ -1025,7 +968,6 @@
       }).join('、');
       h.push('<div class="ul-sec">化石 <span class="muted">（异色按现在收取计算）</span></div><div class="ul-items">' + fosHtml + '</div>');
     }
-
     listEl.innerHTML = h.join('');
     var selEl = listEl.querySelector('.ul-sel');
     if (selEl) selEl.onchange = function () {
@@ -1034,11 +976,9 @@
     };
     setFoot('地下探险 · 数据来自已结算的探险结果');
   }
-
   function setFoot(left) {
     footEl.textContent = left;
   }
-
   var W_REGIONS = [
     { key: 'kanto', cn: '关都', ch: [0, 13], dex: [1, 151] },
     { key: 'johto', cn: '城都', ch: [14, 30], dex: [152, 251] },
@@ -1047,7 +987,6 @@
     { key: 'unova', cn: '合众', ch: [66, 83], dex: [494, 649] },
     { key: 'kalos', cn: '卡洛斯', ch: [84, 101], dex: [650, 721] }
   ];
-
   function wRegion(save) {
     var ch = ((save || {}).adv || {}).chapter;
     if (ch == null) return W_REGIONS[0];
@@ -1056,7 +995,6 @@
     }
     return W_REGIONS[0];
   }
-
   function wDexDone(save, reg) {
     var dex = (save && save.dex) || {};
     for (var id = reg.dex[0]; id <= reg.dex[1]; id++) {
@@ -1064,7 +1002,6 @@
     }
     return true;
   }
-
   function wBuff(save) {
     try {
       var b = ((save || {}).buffs || {}).shiny;
@@ -1073,7 +1010,6 @@
       return { on: left > 0, left: Math.max(0, left) };
     } catch (e) { return { on: false, left: 0 }; }
   }
-
   function wScan(save, mode) {
     var start = Number(save && save.wildN) || 0;
     var reg = wRegion(save);
@@ -1087,10 +1023,8 @@
     }
     return { start: start, reg: reg, rate: rate, buff: sb.on ? 2 : 1, buffLeft: sb.left, hits: hits };
   }
-
   var shinyOn = false;
   var shinyConfirm = false;
-
   var FURFROU_TRIMS = {
     spe: { atk: 67601, spd: 67601, def: 67604, spa: 67604 },
     atk: { spe: 67608, spd: 67608, def: 67606, spa: 67606 },
@@ -1102,18 +1036,16 @@
     67601: '心形', 67602: '星形', 67603: '菱形', 67604: '淑女', 67605: '贵妇',
     67606: '绅士', 67607: '女王', 67608: '歌舞伎', 67609: '法老'
   };
-
   var TASTE_FLAVORS = ['atk', 'def', 'spa', 'spd', 'spe'];
   var TASTE_CN = { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜' };
   var TASTE_STAT = { atk: '攻击', def: '防御', spa: '特攻', spd: '特防', spe: '速度' };
-
   function tastePct(v) {
     var o = Math.min(Math.max(Number(v) || 0, 0), 25) / 25;
     var e = 0.2 * (0.6 * (1 - Math.pow(1 - o, 2)) + 0.4 * o);
     return (e * 100).toFixed(1);
   }
-
   function monName(id) {
+    if (BOSS_CN[id]) return BOSS_CN[id];
     if (MEGA_ID[id]) return '超级' + (NAMES[MEGA_ID[id]] || MEGA_ID[id]);
     if (id > 1000) {
       var b = Math.floor(id / 100), f = id % 100;
@@ -1123,7 +1055,6 @@
     }
     return MON_CN[id - 1] || ('No.' + id);
   }
-
   function tasteNext(uid, td, curHate) {
     var key = uid + ':' + td;
     var pool1 = TASTE_FLAVORS.filter(function (f) { return f !== curHate; });
@@ -1132,11 +1063,9 @@
     var like = pool2[Math.min(pool2.length - 1, Math.floor(roll('taste', key, 1) * pool2.length))];
     return { dislike: dislike, like: like };
   }
-
   function tasteFormOf(like, hate) {
     return (FURFROU_TRIMS[like] || {})[hate] || 0;
   }
-
   function formNeeded(mon, target) {
     var taste = mon.taste || {};
     var td = Number(mon.td) || 0;
@@ -1150,7 +1079,6 @@
     }
     return { n: -1, hit: null };
   }
-
   function tasteNeeded(mon, likeT, hateT) {
     if (!likeT && !hateT) return { n: 0, hit: null };
     var taste = mon.taste || {};
@@ -1165,7 +1093,6 @@
     }
     return { n: -1, hit: null };
   }
-
   // 从打开的宝可梦详情里识别当前显示的是哪一只
   function detailCandidates(save) {
     var modal = document.querySelector('.dexcard-modal');
@@ -1174,7 +1101,6 @@
     var txt = card.textContent || '';
     var lv = null, m = txt.match(/(?:Nv\.|Lv\.|等级)\s*(\d+)/);
     if (m) lv = Number(m[1]);
-
     // 主立绘：assets/pokemon/art/636.gif 或 assets/pokemon/shiny/636.png 等
     var id = 0;
     function pickId(root) {
@@ -1190,18 +1116,15 @@
     if (hero) id = pickId(hero);
     if (!id) id = pickId(card);
     if (!id) return null;
-
     // 异色：h2 里的 .shiny-mk 或立绘路径带 /shiny/
     var shiny = !!card.querySelector('.shiny-mk') ||
       !!(hero && /\/shiny\//.test(hero.innerHTML || ''));
-
     var all = (save.mons || []).filter(function (x) {
       return Number(x.id) === id && (!!x.shiny) === shiny;
     });
     var list = lv == null ? all.slice() : all.filter(function (x) { return Number(x.level) === lv; });
     if (!list.length) list = all.slice();
     if (!list.length) return null;
-
     // 用当前经验值区分（详情：经验值 3,162 / 29,041）
     var xpm = txt.match(/经验值\s*([\d,]+)/);
     if (xpm && list.length > 1) {
@@ -1209,7 +1132,6 @@
       var xf = list.filter(function (x) { return (Number(x.xp) || 0) === xp; });
       if (xf.length) list = xf;
     }
-
     // 用当前 HP 区分（详情：HP 131/131）
     var hpm = card.querySelector('.hp-now');
     if (hpm && list.length > 1) {
@@ -1220,7 +1142,6 @@
         if (hf.length) list = hf;
       }
     }
-
     // 收藏状态
     var favBtn = card.querySelector('.dc-fav');
     if (favBtn && list.length > 1) {
@@ -1228,7 +1149,6 @@
       var ff = list.filter(function (x) { return !!x.fav === fav; });
       if (ff.length) list = ff;
     }
-
     // 用详情里「Goûts」格子显示的喜欢口味缩小范围
     var tile = modal.querySelector('.gt-tile b');
     var tileTxt = tile ? (tile.textContent || '').trim() : '';
@@ -1243,7 +1163,6 @@
     }
     return list;
   }
-
   function detectDetailMon(save) {
     var list = detailCandidates(save);
     if (!list || !list.length) return null;
@@ -1252,7 +1171,6 @@
     }
     return list[0];
   }
-
   function syncDetailMon(save) {
     var m = detectDetailMon(save);
     if (!m) return false;
@@ -1263,7 +1181,6 @@
     }
     return false;
   }
-
   // ===== 朋友狩猎 =====
   var FS_OFFLINE = {"grass":{"base":[44,274,286,673],"day":[46,47,114,273,331,332,465,556],"night":[191,285,357,459,460,585,586],"rain":[1,2,3,511,650,651,652,708],"sun":[43,540,541,710],"storm":[548,597,598,672]},"fire":{"base":[5,6,38,58,668],"day":[37,126,228,229,636,637],"night":[4,77,78,218,219,653,654,655],"rain":[662,663],"sun":[513,667],"storm":[322,323,607,608]},"water":{"base":[87,91,131,656,689],"day":[7,8,9,60,61,98,99,363,364,418,419,657,658],"night":[129,130,183,184,194,195],"rain":[223,224,283,284,400,422,423,515,580,581],"sun":[535,536,537,688],"storm":[86,90,222,341,342]},"bug":{"base":[49,127,205,213],"day":[12,46,47,48,415,416,636,637,666],"night":[13,14,15,204,214,451,452],"rain":[10,11,165,166,167,168,265,266,268,269,283,284,313,543,544,545,557,558,595,596],"sun":[267,314,540,541],"storm":[290,291,664,665]},"electric":{"base":[25,82,101,694],"day":[81,125,522,523],"night":[100],"rain":[403,404,405,587,595,596],"sun":[417,702],"storm":[309,310,618]},"rock":{"base":[95,112,213,689],"day":[111,524,525],"night":[246,247,248],"rain":[219,557,558],"sun":[299,688],"storm":[222]},"fairy":{"base":[35,39,209,210],"day":[682,684],"night":[183,184,303],"sun":[702],"storm":[280,281,282,669,670]},"ground":{"base":[27,28,95,112,444,445,553],"day":[105,111,220,221,328,329,473,622,623],"night":[50,51,194,195,246,247,248,423],"rain":[443,529,530],"sun":[104,231,232,536,537,551,552],"storm":[290,291,322,323,618,660]},"ghost":{"base":[356,426,442],"day":[355,622,623],"night":[302,353,354],"rain":[708],"sun":[710],"storm":[425,607,608]},"flying":{"base":[83,178,227,426,661,662,663],"day":[12,16,17,21,22,415,416,561,666],"night":[84,85,163,164,177,357,519,520,521],"rain":[165,166,225,580,581,587],"sun":[130,267,701],"storm":[284,425,527,627,628,629,630,714,715]},"ice":{"base":[87,91,131],"day":[220,221,363,364,473],"night":[215,459,460],"rain":[225],"sun":[361,362,712,713],"storm":[613,614]},"fighting":{"base":[56,57,67,286],"day":[66,453,454,539],"night":[214,538],"rain":[619,620,674,675],"sun":[307,308,701],"storm":[296,297]},"psychic":{"base":[63,64,96,97,178],"day":[202,325,326,437,561],"night":[177,203,574,575,576],"rain":[374,375,376,517,577,578,579],"sun":[307,308,436],"storm":[280,281,282,527,677,678,686,687]},"poison":{"base":[44,49,89],"day":[48,317,452,453,454],"night":[13,14,15,451],"rain":[1,2,3,88,167,168,543,544,545],"sun":[43,568,569],"storm":[316,336]},"dragon":{"base":[148,149,372,373,444,445],"day":[147,621],"night":[371,704,705,706],"rain":[443,610,611,612],"storm":[714,715]},"normal":{"base":[39,83,508,661,662,668,694],"day":[16,17,21,22,128,133,216,217,352],"night":[84,85,163,164,203,399,400,519,520,521,585,586],"rain":[113,190,235,293,294,295,424,506,507],"sun":[132,206,531,667],"storm":[572,627,628,659,660]},"steel":{"base":[82,205,227,600,601],"day":[81,437],"night":[303,624,625],"rain":[374,375,376,530],"sun":[436,599],"storm":[597,598]},"dark":{"base":[262,274,442,553],"day":[228,229,261,452],"night":[215,302,624,625],"rain":[332,342,509,510],"sun":[359,551,552],"storm":[629,630,686,687]}};
   var FS_TYPES = ['grass','fire','water','bug','electric','rock','fairy','ground','ghost','flying','ice','fighting','psychic','poison','dragon','normal','steel','dark'];
@@ -1271,7 +1188,6 @@
   var FS_COND = { base:'无要求', day:'白天', night:'夜晚', storm:'雷暴', sun:'大晴天', rain:'下雨' };
   var FS_ORDER = ['base','day','night','storm','sun','rain'];
   var FS_CACHE_KEY = 'pclt-fsafari-cache';
-
   function fsDayIndex() {
     try {
       var fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -1290,7 +1206,6 @@
   }
   function fsReadCache() { try { return JSON.parse(localStorage.getItem(FS_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function fsSaveCache(c) { try { localStorage.setItem(FS_CACHE_KEY, JSON.stringify(c)); } catch (e) { } }
-
   function fsReadZone() {
     var boxes = [].slice.call(document.querySelectorAll('.zone-box'));
     var box = null;
@@ -1340,7 +1255,6 @@
     }
     return { type: type, groups: groups };
   }
-
   function fsOfflineGroups(t) {
     var o = FS_OFFLINE[t];
     if (!o) return [];
@@ -1353,7 +1267,6 @@
     });
     return out;
   }
-
   function renderFriendSafari() {
     var cache = fsReadCache();
     var zone = fsReadZone();
@@ -1392,7 +1305,6 @@
     setFoot('朋友狩猎 · 明日数据为推算得出，仅供参考');
     setStatus('');
   }
-
   function renderTaste(save) {
     setFoot('方块糖果 · 根据你所选择的期望口味，预测所需彩虹方块的数量');
     var mon = null;
@@ -1406,19 +1318,16 @@
       setStatus('');
       return;
     }
-
     var taste = mon.taste || {};
     var td = Number(mon.td) || 0;
     var sig = [tasteUid, td, taste.h || '', tasteLike, tasteHate, tasteForm].join('|');
     tasteSig = sig;
-
     var opts = function (cur) {
       return '<option value="">任意</option>' + TASTE_FLAVORS.map(function (f) {
         return '<option value="' + f + '"' + (cur === f ? ' selected' : '') + '>' +
           TASTE_CN[f] + '（' + TASTE_STAT[f] + '）</option>';
       }).join('');
     };
-
     var mid = Number(mon.id) || 0;
     var isFurfrou = mid === 676 || (mid >= 67601 && mid <= 67609);
     var html = '<div class="ta-box">';
@@ -1446,7 +1355,6 @@
       }).join('');
       html += '<div class="ta-line">目标形态 <select class="ta-form">' + fopts + '</select></div>';
     }
-
     if (tasteLike || tasteHate) {
       var curLikes = curLikeTop ? [curLikeTop] : [];
       var curHate = taste.h || '';
@@ -1498,7 +1406,6 @@
       }
     }
     html += '</div>';
-
     listEl.innerHTML = html;
     var likeEl = listEl.querySelector('.ta-like');
     var hateEl = listEl.querySelector('.ta-hate');
@@ -1508,7 +1415,6 @@
     if (formEl) formEl.onchange = function (e) { tasteForm = e.target.value; tasteSig = ''; render(); };
     setStatus('');
   }
-
   function renderShiny(save) {
     SEED = save.trainer.since + ':' + save.trainer.id;
     var bar = '<div class="sh-bar"><span>野生闪光预测</span><button class="sh-btn' +
@@ -1553,11 +1459,9 @@
     var rOff = wScan(save, 'off');
     var rOn = wScan(save, 'on');
     var active = sb.on;
-
     var mins = Math.ceil(sb.left / 60000);
     var leftTxt = mins >= 60 ? (Math.floor(mins / 60) + ' 小时 ' + (mins % 60) + ' 分') : (mins + ' 分钟');
     var curRate = active ? rOn.rate : rOff.rate;
-
     function block(r, title, sub, on, cls) {
       var out = ['<div class="sh-block' + (on ? ' on' : '') + '">'];
       out.push('<div class="sh-h">' + title + (sub ? ' <span class="muted">' + sub + '</span>' : '') + '</div>');
@@ -1574,7 +1478,6 @@
       out.push('</div>');
       return out.join('');
     }
-
     var h = [];
     h.push('<div class="ul-row"><span>地区/概率</span><b>' + rOff.reg.cn + ' · 1/' + Math.round(1 / curRate) + '</b></div>');
     h.push(block(rOff, '未使用星桃果', '', !active, 'sh-big'));
@@ -1584,18 +1487,15 @@
     setFoot('野生闪光 · 只算普通野生遭遇');
     setStatus('');
   }
-
   // ===== 刺刺耳皮丘 =====
   var SPIKY_PARENTS = [25, 26];
   var SPIKY_EGG = 172;
   var SPIKY_FORM = 17201;
   var POKE_SMALL = { 25: '皮卡丘', 26: '雷丘', 132: '百变怪', 172: '皮丘', 17201: '刺刺耳皮丘' };
-
   function pensionList(save) {
     var pen = save.pension || {};
     return (pen.mons || []).filter(function (x) { return x && x.mon && !x.mon.noEgg; });
   }
-
   function nextPichu(save, maxScan) {
     var pen = save.pension || {};
     var list = pensionList(save);
@@ -1614,7 +1514,6 @@
     }
     return res;
   }
-
   function goodEggs(save, n) {
     var pen = save.pension || {};
     var start = Number(pen.laid) || 0;
@@ -1624,7 +1523,6 @@
     }
     return out;
   }
-
   function renderSpiky(save) {
     SEED = save.trainer.since + ':' + save.trainer.id;
     setStatus('');
@@ -1635,17 +1533,14 @@
     var spikyEggs = (pen.eggs || []).filter(function (e) { return e.id === SPIKY_FORM; });
     var hasParent = r.roster.some(function (id) { return SPIKY_PARENTS.indexOf(id) >= 0; });
     var h = [];
-
     function nm(id) { return POKE_SMALL[id] || ('#' + id); }
-
     if (owned) {
       listEl.innerHTML = '<div class="ul-sec">状态</div>' +
-        '<div class="sh-big" style="color:#ffd479">你已拥有刺刺耳皮丘！</div>' +
+        '<div class="sh-big" style="color:#ffd479;padding-left:10px">你已拥有刺刺耳皮丘！</div>' +
         '<div class="ul-items">该形态只能获得一只</div>';
       setFoot('刺刺耳 · 已获得');
       return;
     }
-
     if (!owned) {
       var warn = null;
       for (var wk = r.laid; wk < r.laid + 10; wk++) {
@@ -1662,18 +1557,15 @@
           '请把寄养屋第 ' + (warn.idx + 1) + ' 只换成「皮卡丘」或「雷丘」</div>');
       }
     }
-
     h.push('<div class="ul-row"><span>寄养屋亲代</span><b>' +
       (r.roster.length ? r.roster.map(nm).join(' + ') : '空') + '</b></div>');
     h.push('<div class="ul-row"><span>下一颗蛋编号</span><b>' + r.laid + '</b></div>');
-
     if (spikyEggs.length) {
       h.push('<div class="ul-sec">状态</div><div class="ul-items">寄养屋已有刺刺耳蛋：第 ' +
         spikyEggs.map(function (e) { return e.k; }).join('、') + ' 号</div>');
     } else if (!hasParent) {
       h.push('<div class="ul-sec">状态</div><div class="ul-items">寄养屋需要皮卡丘或雷丘，才会出刺刺耳</div>');
     }
-
     if (r.hit && !owned && !spikyEggs.length) {
       h.push('<div class="ul-sec">下一只刺刺耳</div>');
       h.push('<div class="sh-big">再 ' + Number(r.hit.dist) + ' 颗蛋</div>');
@@ -1681,7 +1573,6 @@
     } else if (!owned && !spikyEggs.length && hasParent) {
       h.push('<div class="ul-sec">下一只刺刺耳</div><div class="ul-items">2 万颗内没有命中（可按「刷新」再试）</div>');
     }
-
     var eggs = pen.eggs || [];
     if (eggs.length) {
       h.push('<div class="ul-sec">寄养屋现有的蛋</div>');
@@ -1689,7 +1580,6 @@
         return (e.id === SPIKY_FORM ? '<b class="fos-shiny">' + e.k + ' 号 刺刺耳 ★</b>' : (e.k + ' 号'));
       }).join('、') + '</div>');
     }
-
     if (!owned) {
       var goods = goodEggs(save, 5);
       if (goods.length) {
@@ -1699,18 +1589,15 @@
         }).join('、') + '</div>');
       }
     }
-
     listEl.innerHTML = h.join('');
     setFoot('刺刺耳 · 按寄养屋当前阵容推算');
   }
-
   function setStatus(t) {
     if (!statusEl) return;
     clearTimeout(say._t);
     clearTimeout(sayLong._t);
     statusEl.textContent = t;
   }
-
   function renderRaidTab() {
     if (!box || !listEl) return;
     var host = box.querySelector('#pclt-mg-raid');
@@ -1735,7 +1622,6 @@
     warn.style.display = 'block';
     try { if (window.__pcRaid) window.__pcRaid.show(host); } catch (e) { }
   }
-
   function hideRaidTab() {
     if (!box) return;
     var host = box.querySelector('#pclt-mg-raid');
@@ -1747,10 +1633,61 @@
     if (warn) warn.style.display = 'none';
     try { if (window.__pcRaid) window.__pcRaid.hide(); } catch (e) { }
   }
-
+  function renderCandyTab() {
+    if (!box || !listEl) return;
+    var host = box.querySelector('#pclt-mg-candy');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'pclt-mg-candy';
+      host.className = 'candy-host';
+      box.insertBefore(host, listEl);
+    }
+    listEl.style.display = 'none';
+    if (footEl) footEl.style.display = 'none';
+    if (statusEl) statusEl.style.display = 'none';
+    host.style.display = 'block';
+    try { if (window.__pcCandy) window.__pcCandy.show(host); } catch (e) { }
+  }
+  function hideCandyTab() {
+    if (!box) return;
+    var host = box.querySelector('#pclt-mg-candy');
+    if (host) host.style.display = 'none';
+    if (listEl) listEl.style.display = '';
+    if (footEl) footEl.style.display = '';
+    if (statusEl) statusEl.style.display = '';
+    try { if (window.__pcCandy) window.__pcCandy.hide(); } catch (e) { }
+  }
+  function renderBlocTab() {
+    if (!box || !listEl) return;
+    var host = box.querySelector('#pclt-mg-bloc');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'pclt-mg-bloc';
+      host.className = 'bloc-host';
+      box.insertBefore(host, listEl);
+    }
+    listEl.style.display = 'none';
+    if (footEl) footEl.style.display = 'none';
+    if (statusEl) statusEl.style.display = 'none';
+    host.style.display = 'block';
+    try { if (window.__pcBloc) window.__pcBloc.show(host); } catch (e) { }
+  }
+  function hideBlocTab() {
+    if (!box) return;
+    var host = box.querySelector('#pclt-mg-bloc');
+    if (host) host.style.display = 'none';
+    if (listEl) listEl.style.display = '';
+    if (footEl) footEl.style.display = '';
+    if (statusEl) statusEl.style.display = '';
+    try { if (window.__pcBloc) window.__pcBloc.hide(); } catch (e) { }
+  }
   function render() {
-    if (tabName === 'raid') { renderRaidTab(); return; }
+    if (tabName === 'raid') { hideCandyTab(); hideBlocTab(); renderRaidTab(); return; }
+    if (tabName === 'candy') { hideRaidTab(); hideBlocTab(); renderCandyTab(); return; }
+    if (tabName === 'bloc') { hideRaidTab(); hideCandyTab(); renderBlocTab(); return; }
     hideRaidTab();
+    hideCandyTab();
+    hideBlocTab();
     var save = readSave();
     if (save && save.trainer && tabName === 'under') {
       SEED = save.trainer.since + ':' + save.trainer.id;
@@ -1771,7 +1708,6 @@
     }
     return renderMega();
   }
-
   function rowHot(r, sel) {
     if (r.noHot) return false;
     if (r.owned && r.owned.g && r.owned.s) return false;
@@ -1785,7 +1721,6 @@
     var key = r.wxKey || (r.alts && r.alts[sel] && r.alts[sel].raw) || '';
     return !!key && wxAt(key, slotNow()) === w;
   }
-
   function renderMega() {
     var save = readSave();
     if (!save || !save.trainer) { listEl.innerHTML = '<div style="padding:8px 10px;color:#8a94a6">还没读到存档</div>'; return; }
@@ -1800,7 +1735,6 @@
       if (b && (+b[0] || 0) + (+b[1] || 0) > 0) ownS++;
     });
     var doneAll = ownG, totalAll = MEGA_KEYS.length;
-
     var html = groups.map(function (g) {
       var ci = groups.indexOf(g);
       var done = 0;
@@ -1866,9 +1800,7 @@
       }).join('');
       return head + '<div class="mg-sec-body" data-sec="' + ci + '"' + (collapsed ? ' style="display:none"' : '') + '>' + body + '</div>';
     }).join('');
-
     listEl.innerHTML = html;
-
     listEl.querySelectorAll('.g-row').forEach(function (el) {
       el.onclick = function (ev) {
         if (ev && ev.target && ev.target.closest && ev.target.closest('.g-loc')) return;
@@ -1910,7 +1842,6 @@
         openMap(el.dataset.region, ch, el.dataset.team || '');
       };
     });
-
     listEl.querySelectorAll('.g-loc').forEach(function (selEl) {
       selEl.onclick = function (ev) { ev.stopPropagation(); };
       selEl.onchange = function () {
@@ -1926,7 +1857,6 @@
         }
       };
     });
-
     listEl.querySelectorAll('.mg-sec-h').forEach(function (h) {
       h.onclick = function () {
         var i = Number(h.dataset.sec);
@@ -1939,7 +1869,6 @@
         if (btn) btn.textContent = hide ? '▸' : '▾';
       };
     });
-
     var phaseCN = { night: '夜晚', day: '白天', morning: '早晨' };
     var ph = phaseCN[nowPhase()] || '';
     var wx = curWeather();
@@ -1947,9 +1876,7 @@
     setFoot('Mega 石 · 进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
     defaultStatus();
   }
-
   var gameHashTimer = null;
-
   function verNewer(remote, local) {
     var a = String(remote || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
     var b = String(local || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
@@ -1960,10 +1887,8 @@
     }
     return false;
   }
-
   var latestVer = '';
   var UPD_KEY = 'pclt-mg-upd-ver';
-
   function showUpdateBadge(v) {
     var el = document.getElementById('pclt-mg-upd');
     if (!el) return;
@@ -1976,14 +1901,12 @@
       el.style.display = 'none';
     }
   }
-
   function applyStoredUpdate() {
     try {
       var v = localStorage.getItem(UPD_KEY) || '';
       if (v && verNewer(v, VERSION)) showUpdateBadge(v);
     } catch (e) { }
   }
-
   function checkLatestVersion() {
     var attempt = 0;
     function go() {
@@ -2011,7 +1934,6 @@
     }
     go();
   }
-
   function checkGameHash() {
     var urls = ['/boot.js', '/'];
     function apply(html) {
@@ -2046,7 +1968,6 @@
     }
     tryUrl(0);
   }
-
   var DATA_MARKERS = [
     { name: '固定随机序列', list: ['24348,41597,15337,49222'] },
     { name: '闪光率', list: ['SHINY_RATE:1/2048'] },
@@ -2056,11 +1977,9 @@
     { name: '特殊途径', list: ['MEGA_STONES:{KEYS:["aerodactylite","steelixite","sablenite"],RATE:.1}', 'floor:165,shiny:200', '3300'] },
     { name: '昼夜时段', list: ['{key:"morning",from:8'] }
   ];
-
   var dataCheckBusy = false;
   var DIFF_KEY = 'pclt-mg-datacheck';
   var CHECK_VER = 4;
-
   function fmtCheckTime(ts) {
     try {
       var d = new Date(ts);
@@ -2069,7 +1988,6 @@
       return hh + ':' + mm;
     } catch (e) { return ''; }
   }
-
   function renderCheckResult(bad, at) {
     var el = document.getElementById('pclt-mg-diff');
     if (!el) return;
@@ -2080,7 +1998,6 @@
       el.textContent = '数据校验：' + bad.map(function (n) { return n + ' ❌'; }).join(' · ') + (t ? ' · ' + t : '');
     }
   }
-
   function loadCheckResult() {
     try {
       var raw = localStorage.getItem(DIFF_KEY);
@@ -2090,9 +2007,6 @@
       renderCheckResult(o.bad || [], o.at);
     } catch (e) { }
   }
-
-
-
   function checkGameData(url, hash) {
     if (dataCheckBusy) return;
     dataCheckBusy = true;
@@ -2116,7 +2030,6 @@
           try { localStorage.setItem(DIFF_KEY, JSON.stringify({ bad: bad, at: now, hash: hash || '', ver: CHECK_VER })); } catch (e) { }
           try { if (hash) localStorage.setItem('pclt-mg-gamehash', hash); } catch (e) { }
           renderCheckResult(bad, now);
-
         })
         .catch(function () {
           dataCheckBusy = false;
@@ -2126,27 +2039,36 @@
       dataCheckBusy = false;
     }
   }
-
   function mount() {
     if (document.getElementById('pclt-mg')) return;
     var style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
-
     tabBtn = document.createElement('button');
     tabBtn.id = 'pclt-mg-tab';
     tabBtn.innerHTML = '<img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAK4ElEQVR42m2Xe3Bd1XXGf2vvcx96XUlXQvITv7AjnsYPQoGCgEAgQCcFIvOYQqClUCh00ulM0mlChdLONJNpMmkbMknTpO1MSsECBjpTniUgcIJDMDLGli2Cbcm2ZKznle7z3HP2Xv3jyjJO2P+c55y1vm9969vrCEB3d3cwMDAQ33bHvY8ubS1/8xuPbK42d1y+38+/uTFp88xMjPH+vsMcPeqwgbqObLPdOZx+6m+/8+zt27d/yW7b1u/4lNXb22v6+voAfO3OtQ333rvivKE9ezIr16zpilxIAMDAAABDez5Y/uWvbqStOTYkdOPxfIrX3xjkzcEiH+wvEMeKU2fbMiVtb05+6StfeWhzT8/jg729vcHJIH19fQpoT0+P7evrcyKGKz53x+/dcFnq/rNWBle89+HMuvy6taxfs4bm5qZaAlf24gf6DEs6Kqsu+EwKIie7B19jx2ADew+0k6skkGCWROBIALkKbipfDY5O7/pLY7gL7Yt1AbUACvT397uem3rOHMuP/eNt10nPg3edw+FDH/PWHvhc9yZtqEv6Y+NjGIDHHkNB2LB2RSatJQb3HuOffrqPyEFLY4ry/AxGPQaDAHVJa9LJesIo6H74e5pRbmy94Q8fPPuu2x/ZpGSyq7pfT9+5bdsVtqHurftu3dzz4LYNnuKse3c49tfdcAcb1q+VXe/ttr98+1c2qCXQbWEgjqvRGx/PTF/yL/81qanMVqYmxsnNzVMsV4idxyCEUZV8KTQNacP61c1LtiYeGHzt2bNaE5Js9saYP7/nz2bf3/sfubd2B0s2rFtW1901EVcqcaCtN9L9+WU8/8LLPP/c/xCWK6TT6QUNLCyTbN+1Z/iEHDxUFJvei4hSn0yTsEICz8rOMul6S9e6DVx/1ZmsXdGQqE8Ha3Fl1Hu8j7Epbf2/N4utXRu2ks/t8c1rLwmCFXcQMMLj//A3PPXCKEs7W0jXpVHvawn09Q04QMbjrp/vHDx2PFZZapzzd117k9lU10qw7wAijuFj44yvKPPwwxcQT81QLh1nLh969ZGoxmSaUvLci8f04NF1et55yJoLrzZtq+8gf/Rp0vlnOX9ZnmeTddjAElcj4ijGnkTf3U3w8vMDpXKivXpGfeb6H/11n179J39kss1NnHh1gCBfoSvTQnnMM5U5yPLOiDgMCYyKsSJWrFgrvPhOQaqJ1dLZ3ind11xKaurH6NTLOBpYt6KRI8dm2D/iMEaIoqgmQoCOjh4F5JoH/3THAxdf6ztzRZM/PsbM2BjJZR1YhJLENIshERvEGFQEh0edx1phdr5KS2MDhXyewX37+dpXv8bMsXdIpbOoV7x4Hr1/BV/8/YhSeZJyuXxKAw+dc470g36W+hu7KrEd/t+X4uSu9wJm5mgoVnFGSLoExYYKq1eniKogoqcEJFApQaYhIDebJ4wmmJqq8tpggntuNoSzinPC+MfzXHNRiis31RNjTjHwRl+fB0SmZ6/3uRmYnZX4wGHM7DxxUsisOIOjxRJ+a4HOJWmiuNYVRgUQjFGKIaxd3kYYTuOd0p5t4omXSvxy9zwNdQkOj+Q5PllENGDNikY2nd10ehcAevjwaHRpEKDJFDaZpq6liWRHO5OTJXYvPcotn28kLMaIfAK8QBwp7dmAlekqLY0lxqbqaapTgqCVr393gpu7LZeeX8fqlS10tqdJpwwYnD3p2Y+9MaA7h3o+05oc/3pyNEqvTLRKMhCJgiQjczlOLB3m2juTNAYBkfNYMb/j/YFRGuuEpDhefLtApilJGM5TiWDn/pBDoxVKLmZirsK+D0Oefm3GBADnnjskIvgffy/7z3f3dLX++/ffdhMHZm0qEWAbHesutmy5oBETC1HssQiqYIyA+E/wB4VizBe6z2DfyCj/9uwhsq1Z6uoSLMvUMRUFPPM6FMt5DUwshVB+Itu399ht2/pd76N/cf8jt7f+qDVViNXnguncDLEKLQ0BCRWiEJw4EjYgnVQQS6EY1pJATqdCDJVylWdemuK5XxSYDdMYkhgCkgnvGxu8NmSW3N3f//QTQU9Pv89mr8+cs8p/s605oaXpknFRkaYghSC4iiPEgQpNGcOLr0/y0o4ct92Q5dJNbZSKMWIEQUBAVUEhnUpx45UdrF2d5N2hPEfH86xZ1chVn22SXKlRfjJw7gdR9JQEIuh992W+3L21rZMwjPH5wJp4gVLBGPAqpOsMv/h1jmVb/p4/WC/ccOt1PPmdS7nuslbKxQhjPWhtL1QBMUo2a7gs28Zlm1tJp9IgsZIyMvC2K44dKcwKqIHe4JJzW+/p7GzSsDIvRkKsEYwRjLGIGFIpy8RkhXu/8T7T+RiJpnGa4Ac/G8FHHmM83oPqgiRU8E5wTnGxJ45hPh+Sy8XqCo6J6fLxgcltJ0Qg6L72la61Z115PrZNXLTHWnSxpioeENQ7GpssLU0J7r7zTtLJKhuW1pNKCM7VhqEa84IAXgG1NTZUAY8RT5BM+HwJc2Qy8S67Loqe3N5jzcZ1q27dvPHqBLF3QhkW2qsmLcXgiWOlKZPigdvWMlOokEnV014n3NSdJZGwRBGoCurBeUW9ouoXgp/8msGp56ORIh8eqr4Oyr59ExKsW7/quqbWlUQn3kGoAimMLpQTUK+1OaAQcdfNK2jLphgenmNjV4YrLm6hVI4xEtQoON3TTnOqamyYmynYoUNhODKx4ee1B1f6YM0y3SLVjwgrIzapyRqVKjj16GIWBkXxpYgvXt6GdLcRqaNc9gtW7BcS1sXEF2cMBYdhdq7kinOxHZ9Nv/PKKz/8qLcX09fX54OW+kqS3NtoZY6qeMSDl5oOZPFrrnaNMl90oIqamv8rgje190Q/ZTQWw/R0hfxckcn5NAfGEz8AD290GxjwQUtzChdXUe9RU/N1XQyuC2SeQiZWFpI52alyWuDFcxGU2hY9k6v4VCJpf3Pc/OY/f3bGM6qIyEAMYBIJi/dVBL8oPavCJ51+wWYQZfFYo/cU3wYhUMEgWGtQhblclZnZKkbwhTDg8GTDT+Ffo9oMurB/RKUIsv40BJ/KpJ6urZMObBe4MMZgRHAeCqUq83NV5gsxUWxJBmJHjsc6Opd9FWBoqGMxhDk4miMIDF4/LeypiCIL1Isgxn+i92udq2oolT0fnygy9nGFXAEib3HeqzHIfIG590c6RgG2b+9fRGzmS6JeQwSP1ZMBpYbIGIyVhV3vpEXUhGet0FhvqU8GeC9MThYYGZ1naiaiGiuRc3gfgzhUYyJSuvWSP3a/3aJBvhS9Z0lfaKzBgHXY2rBx0gXVAG6RARUwGJ3NeYYPz/vpXNlUq0hLY0A2m0SN1H7SdAGkKiJQLoccmTvyuzPEhyPRfx+ZCLecuTSFLzofq1H/CdaNETUSoB6iKJJq5EzsVHbumiUXYld2JBGMhjHivSJojUM9hVWMJdukuuOJp3XRGBeW/dW7XbvS7a7TKusTRtKJpJhkQoxzXireS7mkZnJKzdETBTM8GsrgkLLjvXD64ATT3qX2VaXRNDZIZmmLJ3K1UpnFhnKoIqlEoMWKTQYm8+QHH/x6YqhnyA4NDSlAINJf/da3eeCFy//qW1+4qHhVpmG2I5N2F0Q+cWGxXC3NzYQHvM0Wxk9M7ks1LCkVCm17Xz64/NDyzbdUhh8/O8+WV5tvX/Pdh265TP5uzXIjURgbNafKbK0hCKy2ZIJAdSb72yX4f3MeVblLVCOEAAAAAElFTkSuQmCC">';
     document.body.appendChild(tabBtn);
+    // Ensure the floating icon is visible even if a later UI step fails.
+    tabBtn.style.display = 'block';
     // 图标按钮：可拖动 + 位置记忆
     try {
       var savedPos = JSON.parse(localStorage.getItem('pclt-mg-tab-pos') || 'null');
-      if (savedPos && typeof savedPos.x === 'number') {
-        tabBtn.style.left = savedPos.x + 'px';
-        tabBtn.style.top = savedPos.y + 'px';
-        tabBtn.style.right = 'auto';
+      if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number') {
+        var vw = Math.max(0, window.innerWidth || 0);
+        var vh = Math.max(0, window.innerHeight || 0);
+        var px = Number(savedPos.x), py = Number(savedPos.y);
+        if (isFinite(px) && isFinite(py)) {
+          var cx = Math.max(0, Math.min(Math.max(0, vw - 44), px));
+          var cy = Math.max(0, Math.min(Math.max(0, vh - 44), py));
+          tabBtn.style.left = cx + 'px';
+          tabBtn.style.top = cy + 'px';
+          tabBtn.style.right = 'auto';
+          if (cx !== px || cy !== py) {
+            try { localStorage.setItem('pclt-mg-tab-pos', JSON.stringify({ x: cx, y: cy })); } catch (e) { }
+          }
+        }
       }
     } catch (e) { }
-
     var tabDrag = null, tabMoved = false;
     tabBtn.addEventListener('pointerdown', function (e) {
       var r = tabBtn.getBoundingClientRect();
@@ -2158,8 +2080,8 @@
     window.addEventListener('pointermove', function (e) {
       if (!tabDrag) return;
       if (Math.abs(e.clientX - tabDrag.sx) > 3 || Math.abs(e.clientY - tabDrag.sy) > 3) tabMoved = true;
-      var nx = Math.max(0, Math.min(window.innerWidth - 28, e.clientX - tabDrag.x));
-      var ny = Math.max(0, Math.min(window.innerHeight - 28, e.clientY - tabDrag.y));
+      var nx = Math.max(0, Math.min(window.innerWidth - 44, e.clientX - tabDrag.x));
+      var ny = Math.max(0, Math.min(window.innerHeight - 44, e.clientY - tabDrag.y));
       tabBtn.style.left = nx + 'px';
       tabBtn.style.top = ny + 'px';
       tabBtn.style.right = 'auto';
@@ -2179,32 +2101,75 @@
     tabBtn.addEventListener('click', function (e) {
       if (tabMoved) { e.preventDefault(); e.stopPropagation(); tabMoved = false; }
     }, true);
-
     box = document.createElement('div');
     box.id = 'pclt-mg';
     box.innerHTML =
       '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><a class="upd-link" id="pclt-mg-upd" target="_blank" rel="noopener" style="display:none"></a><span class="chg-link" role="button">更新说明</span> v' + VERSION + '</span><button class="m-close">×</button></div>' +
-      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-tab" data-tab="taste">方块糖果</button><button class="m-tab" data-tab="fs">朋友狩猎</button><button class="m-tab" data-tab="raid">团战配队（测试）</button></div>' +
+      '<div class="gbar"><button class="m-group on" data-group="predict">预测</button><button class="m-group" data-group="team">配队</button></div>' +
+      '<div class="bar"><button class="m-tab" data-group="predict" data-tab="mega">Mega 石</button><button class="m-tab" data-group="predict" data-tab="under">地下探险</button><button class="m-tab" data-group="predict" data-tab="shiny">野生闪光</button><button class="m-tab" data-group="predict" data-tab="spiky">刺刺耳</button><button class="m-tab" data-group="predict" data-tab="taste">方块糖果</button><button class="m-tab" data-group="predict" data-tab="fs">朋友狩猎</button><button class="m-tab" data-group="team" data-tab="raid">团战配队（测试）</button><button class="m-tab" data-group="team" data-tab="candy">糖果工厂</button><button class="m-tab" data-group="team" data-tab="bloc">宝可方块首领</button></div>' +
       '<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '') +
         '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>' +
         '</div></div>' +
       '<div class="mg-list"></div>' +
       '<div class="mg-foot"></div>' +
-      '<div class="st" style="padding:0 10px 6px;color:#98a2b3;font-size:11px;min-height:14px"></div>';
+      '<div class="st" style="padding:0 10px 6px;color:#98a2b3;font-size:12px;min-height:14px"></div>';
     document.body.appendChild(box);
-
+    // Keep the 观星 window above the game's EventTeam editor, so the
+    // 糖果工厂 tab's "一键上阵" stays clickable while that editor is open.
+    try {
+      var keepAboveEditor = new MutationObserver(function () {
+        try {
+          var editor = document.querySelector('#evt-pick.open');
+          if (!editor || !box) return;
+          if (box.parentNode !== document.body || editor.parentNode !== document.body) return;
+          if (typeof box.compareDocumentPosition === 'function' &&
+              (box.compareDocumentPosition(editor) & 4)) {
+            document.body.appendChild(box);
+          }
+        } catch (e) { }
+      });
+      keepAboveEditor.observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class']
+      });
+    } catch (e) { }
     listEl = box.querySelector('.mg-list');
     footEl = box.querySelector('.mg-foot');
     statusEl = box.querySelector('.st');
-
+    function syncGroupUI() {
+      box.querySelectorAll('.m-group').forEach(function (g) {
+        g.classList.toggle('on', g.dataset.group === groupName);
+      });
+      box.querySelectorAll('.m-tab').forEach(function (t) {
+        var g = t.dataset.group || 'predict';
+        t.style.display = g === groupName ? '' : 'none';
+        t.classList.toggle('on', t.dataset.tab === tabName);
+      });
+    }
     box.querySelectorAll('.m-tab').forEach(function (b) {
       b.onclick = function () {
         tabName = b.dataset.tab;
+        groupName = b.dataset.group || groupName;
+        lastGroupTab[groupName] = tabName;
         setStatus('');
         setFoot('');
-        box.querySelectorAll('.m-tab').forEach(function (x) {
-          x.classList.toggle('on', x.dataset.tab === tabName);
-        });
+        syncGroupUI();
+        render();
+      };
+    });
+    box.querySelectorAll('.m-group').forEach(function (g) {
+      g.onclick = function () {
+        var grp = g.dataset.group;
+        if (!grp) return;
+        groupName = grp;
+        var want = lastGroupTab[grp];
+        if (!want) {
+          var first = box.querySelector('.m-tab[data-group="' + grp + '"]');
+          want = first && first.dataset.tab;
+        }
+        if (want) tabName = want;
+        setStatus('');
+        setFoot('');
+        syncGroupUI();
         render();
       };
     });
@@ -2216,13 +2181,22 @@
     box.querySelector('.chg-x').onclick = function () {
       box.querySelector('.chg').style.display = 'none';
     };
-
-    box.querySelector('.m-tab[data-tab="mega"]').classList.add('on');
-    box.querySelector('.m-refresh').onclick = render;
+    syncGroupUI();
+    box.querySelector('.m-refresh').onclick = function () {
+      if (tabName === 'candy' && window.__pcCandy) {
+        try { window.__pcCandy.refresh(); } catch (e) { }
+      }
+      if (tabName === 'bloc' && window.__pcBloc) {
+        try { window.__pcBloc.refresh(); } catch (e) { }
+      }
+      render();
+    };
     box.querySelector('.m-close').onclick = function () {
       box.style.display = 'none';
       tabBtn.style.display = 'block';
       try { if (window.__pcRaid) window.__pcRaid.hide(); } catch (e) { }
+      try { if (window.__pcCandy) window.__pcCandy.hide(); } catch (e) { }
+      try { if (window.__pcBloc) window.__pcBloc.hide(); } catch (e) { }
     };
     tabBtn.onclick = function () {
       try {
@@ -2241,17 +2215,13 @@
       tabBtn.style.display = 'none';
       render();
     };
-
     loadCheckResult();
     box.style.display = 'none';
     tabBtn.style.display = 'block';
-
     applyStoredUpdate();
     checkGameHash();
     checkLatestVersion();
     if (!gameHashTimer) gameHashTimer = setInterval(checkGameHash, 30 * 60 * 1000);
-
-
     setInterval(function () {
       if (!box || box.style.display === 'none' || tabName !== 'mega') return;
       var t = slotNow();
@@ -2270,17 +2240,17 @@
         el.classList.toggle('hot', on);
       });
     }, 10000);
-
     setInterval(function () {
       if (!box || box.style.display === 'none') return;
       if (tabName === 'mega') return;
       if (tabName === 'raid') return;
+      if (tabName === 'candy') return;
+      if (tabName === 'bloc') return;
       if (tabName === 'taste' && document.activeElement && listEl.contains(document.activeElement)) return;
       var sc = listEl.scrollTop;
       render();
       listEl.scrollTop = sc;
     }, 3000);
-
     var drag = null;
     var head = box.querySelector('.hd');
     head.style.touchAction = 'none';
@@ -2313,14 +2283,12 @@
       e.preventDefault();
     }, { passive: false });
     head.addEventListener('touchend', function () { drag = null; });
-
     setInterval(function () {
       if (!box || box.style.display === 'none') return;
       if (tabName !== 'taste') return;
       var sv = readSave();
       if (sv && sv.trainer) syncDetailMon(sv);
     }, 700);
-
     var lastModalOpen = !!document.querySelector('.dexcard-modal');
     function onModalChange() {
       var nowOpen = !!document.querySelector('.dexcard-modal');
@@ -2344,7 +2312,6 @@
     try {
       new MutationObserver(onModalChange).observe(document.body, { childList: true, subtree: true });
     } catch (err) { }
-
     document.addEventListener('click', function (e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-uid]') : null;
       if (!el) return;
@@ -2359,7 +2326,6 @@
         })();
       }
     }, true);
-
     render();
     try {
       if (window.matchMedia && window.matchMedia('(max-width:900px),(pointer:coarse)').matches) {
@@ -2368,17 +2334,161 @@
       }
     } catch (e) { }
   }
-
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();
-
+// ===== 观星共享模拟内核（Raid / 糖果工厂 / 宝可方块共用） =====
+(function () {
+  'use strict';
+  if (window.__pcltSim) return;
+  window.__pcltSpeciesNames = ["妙蛙种子", "妙蛙草", "妙蛙花", "小火龙", "火恐龙", "喷火龙", "杰尼龟", "卡咪龟", "水箭龟", "绿毛虫", "铁甲蛹", "巴大蝶", "独角虫", "铁壳蛹", "大针蜂", "波波", "比比鸟", "大比鸟", "小拉达", "拉达", "烈雀", "大嘴雀", "阿柏蛇", "阿柏怪", "皮卡丘", "雷丘", "穿山鼠", "穿山王", "尼多兰", "尼多娜", "尼多后", "尼多朗", "尼多力诺", "尼多王", "皮皮", "皮可西", "六尾", "九尾", "胖丁", "胖可丁", "超音蝠", "大嘴蝠", "走路草", "臭臭花", "霸王花", "派拉斯", "派拉斯特", "毛球", "摩鲁蛾", "地鼠", "三地鼠", "喵喵", "猫老大", "可达鸭", "哥达鸭", "猴怪", "火爆猴", "卡蒂狗", "风速狗", "蚊香蝌蚪", "蚊香君", "蚊香泳士", "凯西", "勇基拉", "胡地", "腕力", "豪力", "怪力", "喇叭芽", "口呆花", "大食花", "玛瑙水母", "毒刺水母", "小拳石", "隆隆石", "隆隆岩", "小火马", "烈焰马", "呆呆兽", "呆壳兽", "小磁怪", "三合一磁怪", "大葱鸭", "嘟嘟", "嘟嘟利", "小海狮", "白海狮", "臭泥", "臭臭泥", "大舌贝", "刺甲贝", "鬼斯", "鬼斯通", "耿鬼", "大岩蛇", "催眠貘", "引梦貘人", "大钳蟹", "巨钳蟹", "霹雳电球", "顽皮雷弹", "蛋蛋", "椰蛋树", "卡拉卡拉", "嘎啦嘎啦", "飞腿郎", "快拳郎", "大舌头", "瓦斯弹", "双弹瓦斯", "独角犀牛", "钻角犀兽", "吉利蛋", "蔓藤怪", "袋兽", "墨海马", "海刺龙", "角金鱼", "金鱼王", "海星星", "宝石海星", "魔墙人偶", "飞天螳螂", "迷唇姐", "电击兽", "鸭嘴火兽", "凯罗斯", "肯泰罗", "鲤鱼王", "暴鲤龙", "拉普拉斯", "百变怪", "伊布", "水伊布", "雷伊布", "火伊布", "多边兽", "菊石兽", "多刺菊石兽", "化石盔", "镰刀盔", "化石翼龙", "卡比兽", "急冻鸟", "闪电鸟", "火焰鸟", "迷你龙", "哈克龙", "快龙", "超梦", "梦幻", "菊草叶", "月桂叶", "大菊花", "火球鼠", "火岩鼠", "火暴兽", "小锯鳄", "蓝鳄", "大力鳄", "尾立", "大尾立", "咕咕", "猫头夜鹰", "芭瓢虫", "安瓢虫", "线球", "阿利多斯", "叉字蝠", "灯笼鱼", "电灯怪", "皮丘", "皮宝宝", "宝宝丁", "波克比", "波克基古", "天然雀", "天然鸟", "咩利羊", "绵绵", "电龙", "美丽花", "玛力露", "玛力露丽", "树才怪", "蚊香蛙皇", "毽子草", "毽子花", "毽子绵", "长尾怪手", "向日种子", "向日花怪", "阳阳玛", "乌波", "沼王", "太阳精灵", "月精灵", "黑暗鸦", "河马王", "梦妖", "未知图腾", "果然翁", "麒麟奇", "榛果球", "佛烈托斯", "土龙弟弟", "天蝎", "大钢蛇", "布卢", "布卢皇", "千针鱼", "巨钳螳螂", "壶壶", "赫拉克罗斯", "狃拉", "熊宝宝", "圈圈熊", "熔岩虫", "熔岩蜗牛", "小山猪", "长毛猪", "太阳珊瑚", "铁炮鱼", "章鱼桶", "信使鸟", "巨翅飞鱼", "盔甲鸟", "戴鲁比", "黑鲁加", "刺龙王", "小小象", "顿甲", "3D龙II", "惊角鹿", "图图犬", "巴尔郎", "柯波朗", "迷唇娃", "电击怪", "小鸭嘴龙", "大奶罐", "幸福蛋", "雷公", "炎帝", "水君", "由基拉", "沙基拉", "班吉拉", "洛奇亚", "凤王", "雪拉比", "木守宫", "森林蜥蜴", "蜥蜴王", "火稚鸡", "力壮鸡", "火焰鸡", "水跃鱼", "沼跃鱼", "巨沼怪", "土狼犬", "大狼犬", "蛇纹熊", "直冲熊", "刺尾虫", "甲壳蛹", "狩猎凤蝶", "盾甲茧", "毒粉蝶", "莲叶童子", "莲帽小童", "乐天河童", "橡实果", "长鼻叶", "狡猾天狗", "傲骨燕", "大王燕", "长翅鸥", "大嘴鸥", "拉鲁拉丝", "奇鲁莉安", "沙奈朵", "溜溜糖球", "雨翅蛾", "蘑蘑菇", "斗笠菇", "懒人翁", "过动猿", "请假王", "土居忍士", "铁面忍者", "脱壳忍者", "咕妞妞", "吼爆弹", "爆音怪", "幕下力士", "铁掌力士", "露力丽", "朝北鼻", "向尾喵", "优雅猫", "勾魂眼", "大嘴娃", "可可多拉", "可多拉", "波士可多拉", "玛沙那", "恰雷姆", "落雷兽", "雷电兽", "正电拍拍", "负电拍拍", "电萤虫", "甜甜萤", "毒蔷薇", "溶食兽", "吞食兽", "利牙鱼", "巨牙鲨", "吼吼鲸", "吼鲸王", "呆火驼", "喷火驼", "煤炭龟", "跳跳猪", "噗噗猪", "晃晃斑", "大颚蚁", "超音波幼虫", "沙漠蜻蜓", "沙漠奈亚", "梦歌奈亚", "青绵鸟", "七夕青鸟", "猫鼬斩", "饭匙蛇", "月石", "太阳岩", "泥泥鳅", "鲶鱼王", "龙虾小兵", "铁螯龙虾", "天秤偶", "念力土偶", "触手百合", "摇篮百合", "太古羽虫", "太古盔甲", "笨笨鱼", "美纳斯", "漂浮泡泡", "变隐龙", "怨影娃娃", "诅咒娃娃", "夜骷颅", "夜巨人", "热带龙", "风铃铃", "阿勃梭鲁", "小果然", "雪童子", "冰鬼护", "海豹球", "海魔狮", "帝牙海狮", "珍珠贝", "猎斑鱼", "樱花鱼", "古空棘鱼", "爱心鱼", "宝贝龙", "甲壳龙", "暴飞龙", "铁哑铃", "金属怪", "巨金怪", "雷吉洛克", "雷吉艾斯", "雷吉斯奇鲁", "拉帝亚斯", "拉帝欧斯", "盖欧卡", "固拉多", "烈空坐", "基拉祈", "代欧奇希斯", "草苗龟", "树林龟", "土台龟", "小火焰猴", "猛火猴", "烈焰猴", "波加曼", "波皇子", "帝王拿波", "姆克儿", "姆克鸟", "姆克鹰", "大牙狸", "大尾狸", "圆法师", "音箱蟀", "小猫怪", "勒克猫", "伦琴猫", "含羞苞", "罗丝雷朵", "头盖龙", "战槌龙", "盾甲龙", "护城龙", "结草儿", "结草贵妇", "绅士蛾", "三蜜蜂", "蜂后", "帕奇利兹", "泳气鼬", "浮潜鼬", "樱花宝", "樱花儿", "无壳海牛", "海牛兽", "双尾怪手", "飘飘球", "附和气球", "卷卷耳", "长耳兔", "梦妖魔", "乌鸦头头", "魅力喵", "东施喵", "铃铛响", "臭鼬噗", "坦克臭鼬", "铜镜怪", "青铜钟", "爱哭树", "魔尼尼", "好运蛋", "聒噪鸟", "花岩怪", "圆陆鲨", "尖牙陆鲨", "烈咬陆鲨", "小卡比兽", "利欧路", "路卡利欧", "怪河马", "河马兽", "紫天蝎", "龙王蝎", "不良蛙", "毒骷蛙", "尖牙笼", "萤光鱼", "霓虹鱼", "小球飞鱼", "雪笠怪", "暴雪王", "玛狃拉", "自爆磁怪", "大舌舔", "超铁暴龙", "巨蔓藤", "电击魔兽", "鸭嘴焰龙", "波克基斯", "梅卡阳玛", "叶精灵", "冰精灵", "天蝎王", "象牙猪", "3D龙Z", "艾路雷朵", "大朝北鼻", "夜黑魔人", "雪妖女", "洛托姆", "由克希", "艾姆利多", "亚克诺姆", "帝牙卢卡", "帕路奇犽", "席多蓝恩", "雷吉奇卡斯", "骑拉帝纳", "克雷色利亚", "霏欧纳", "玛纳霏", "达克莱伊", "谢米", "阿尔宙斯", "比克提尼", "藤藤蛇", "青藤蛇", "君主蛇", "暖暖猪", "炒炒猪", "炎武王", "水水獭", "双刃丸", "大剑鬼", "探探鼠", "步哨鼠", "小约克", "哈约克", "长毛狗", "扒手猫", "酷豹", "花椰猴", "花椰猿", "爆香猴", "爆香猿", "冷水猴", "冷水猿", "食梦梦", "梦梦蚀", "豆豆鸽", "波波鸽", "轰隆雉鸡", "斑斑马", "雷电斑马", "石丸子", "地幔岩", "庞岩怪", "滚滚蝙蝠", "心蝙蝠", "螺钉地鼠", "龙头地鼠", "差不多娃娃", "搬运小匠", "铁骨土人", "修缮老头", "圆蝌蚪", "蓝蟾蜍", "蟾蜍王", "投射鬼", "打击鬼", "虫宝包", "宝包茧", "保母虫", "百足蜈蚣", "车轮球", "蜈蚣王", "木棉球", "风妖精", "百合根娃娃", "裙儿小姐", "勇士鲈鱼", "黑眼鳄", "混混鳄", "流氓鳄", "火红不倒翁", "达摩狒狒", "街头沙铃", "石居蟹", "岩殿居蟹", "滑头小子", "头巾混混", "象征鸟", "哭哭面具", "死神棺", "原盖海龟", "肋骨海龟", "始祖小鸟", "始祖大鸟", "破破袋", "灰尘山", "索罗亚", "索罗亚克", "泡沫栗鼠", "奇诺栗鼠", "哥德宝宝", "哥德小童", "哥德小姐", "单卵细胞球", "双卵细胞球", "人造细胞卵", "鸭宝宝", "首席天鹅", "迷你冰", "多多冰", "双倍多多冰", "四季鹿", "芽吹鹿", "电飞鼠", "盖盖虫", "骑士蜗牛", "宝贝球菇", "暴露菇", "轻飘飘", "胖嘟嘟", "保母曼波", "电电虫", "电蜘蛛", "种子铁球", "坚果哑铃", "齿轮儿", "齿轮组", "齿轮怪", "麻麻小鱼", "麻麻鳗", "麻麻鳗鱼王", "小灰怪", "大宇怪", "烛光灵", "灯火幽灵", "水晶灯火灵", "牙牙", "斧牙龙", "双斧战龙", "喷嚏熊", "冻原熊", "几何雪花", "小嘴蜗", "敏捷虫", "泥巴鱼", "功夫鼬", "师父鼬", "赤面龙", "泥偶小人", "泥偶巨人", "驹刀小兵", "劈斩司令", "爆爆头水牛", "毛头小鹰", "勇士鹰", "秃鹰小子", "秃鹰娜", "食蚁炉", "铁蚁", "单首龙", "双头龙", "三头龙", "燃烧虫", "火神虫", "勾帕路翁", "代拉基翁", "毕力吉翁", "龙卷云", "雷电云", "雷希拉姆", "捷克罗姆", "土地云", "酋雷姆", "凯路迪欧", "美洛耶塔", "盖诺赛克特", "哈力栗", "胖胖哈力", "布里卡隆", "火狐狸", "长尾火狐", "妖火红狐", "呱呱泡蛙", "呱头蛙", "甲贺忍蛙", "掘掘兔", "攉土兔", "小箭雀", "火箭雀", "烈箭鹟", "粉蛹", "粉蝶蛹", "碧粉蝶", "小狮狮", "火炎狮", "花蓓蓓", "花叶蒂", "花洁夫人", "咩咩羊", "坐骑山羊", "顽皮熊猫", "流氓熊猫", "多丽米亚", "妙喵", "超能妙喵", "独剑鞘", "双剑鞘", "坚盾剑怪", "粉香香", "芳香精", "绵绵泡芙", "胖甜妮", "好啦鱿", "乌贼王", "龟脚脚", "龟足巨铠", "垃垃藻", "毒拉蜜妮", "铁臂枪虾", "钢炮臂虾", "伞电蜥", "电伞查特", "宝宝暴龙", "怪颚龙", "冰雪龙", "冰雪巨龙", "仙子精灵", "摔角鹰人", "咚咚鼠", "小碎钻", "黏黏宝", "黏美伊儿", "黏美龙", "钥圈兒", "小木灵", "朽木妖", "南瓜精", "南瓜怪人", "冰宝", "冰岩怪", "嗡蝠", "音波龙", "哲尔尼亚斯", "伊裴尔塔尔", "基格尔德", "蒂安希", "胡帕", "波尔凯尼恩", "木木枭", "投羽枭", "狙射树枭", "火斑喵", "炎热喵", "炽焰咆哮虎", "球球海獅", "花漾海狮", "西狮海壬", "小笃儿", "喇叭啄鸟", "铳嘴大鸟", "猫鼬少", "猫鼬探长", "强颚鸡母虫", "虫电宝", "锹农炮虫", "好胜蟹", "好胜毛蟹", "花舞鸟", "萌虻", "蝶结萌虻", "岩狗狗", "鬃岩狼人", "弱丁鱼", "好坏星", "超坏星", "泥驴仔", "重泥挽马", "滴蛛", "滴蛛霸", "伪螳草", "兰螳花", "睡睡菇", "灯罩夜菇", "夜盗火蜥", "焰后蜥", "童偶熊", "穿着熊", "甜竹竹", "甜舞妮", "甜冷美后", "花疗环环", "智挥猩", "投掷猴", "胆小虫", "具甲武者", "沙丘娃", "噬沙堡爷", "拳海参", "属性：空", "银伴战兽", "小陨星", "树枕尾熊", "爆焰龟兽", "托戈德玛尔", "谜拟Ｑ", "磨牙彩皮鱼", "老翁龙", "破破舵轮", "心鳞宝", "鳞甲龙", "杖尾鳞甲龙", "卡璞・鸣鸣", "卡璞・蝶蝶", "卡璞・哞哞", "卡璞・鳍鳍", "科斯莫古", "科斯莫姆", "索尔迦雷欧", "露奈雅拉", "虚吾伊德", "爆肌蚊", "费洛美螂", "电束木", "铁火辉夜", "纸御剑", "恶食大王", "奈克洛兹玛", "瑪機雅娜", "玛夏多", "毒贝比", "四颚针龙", "垒磊石", "砰头小丑", "捷拉奥拉", "美录坦", "美录梅塔", "敲音猴", "啪咚猴", "轰擂金刚猩", "炎兔儿", "腾蹴小将", "闪焰王牌", "泪眼蜥", "变涩蜥", "千面避役", "贪心栗鼠", "藏饱栗鼠", "稚山雀", "蓝鸦", "钢铠鸦", "索侦虫", "天罩虫", "以欧路普", "狡小狐", "猾大狐", "幼棉棉", "白蓬蓬", "毛辫羊", "毛毛角羊", "咬咬龟", "暴噬龟", "来电汪", "逐电犬", "小炭仔", "大炭车", "巨炭山", "啃果虫", "苹裹龙", "丰蜜龙", "沙包蛇", "沙螺蟒", "古月鸟", "刺梭鱼", "戽斗尖梭", "电音婴", "颤弦蝾螈", "烧火蚣", "焚焰蚣", "拳拳蛸", "八爪武师", "来悲茶", "怖思壶", "迷布莉姆", "提布莉姆", "布莉姆温", "捣蛋小妖", "诈唬魔", "长毛巨魔", "堵拦熊", "喵头目", "魔灵珊瑚", "葱游兵", "踏冰人偶", "迭失板", "小仙奶", "霜奶仙", "列阵兵", "啪嚓海胆", "雪吞虫", "雪绒蛾", "巨石丁", "冰砌鹅", "爱管侍", "莫鲁贝可", "铜象", "大王铜象", "雷鸟龙", "雷鸟海兽", "鳃鱼龙", "鳃鱼海兽", "铝钢龙", "多龙梅西亚", "多龙奇", "多龙巴鲁托", "苍响", "藏玛然特", "无极汰那", "熊徒弟", "武道熊师", "萨戮德", "雷吉艾勒奇", "雷吉铎拉戈", "雪暴马", "灵幽马", "蕾冠王", "诡角鹿", "劈斧螳螂", "月月熊", "幽尾玄鱼", "大狃拉", "万针鱼", "眷恋云", "新叶喵", "蒂蕾喵", "魔幻假面喵", "呆火鳄", "炙烫鳄", "骨纹巨声鳄", "润水鸭", "涌跃鸭", "狂欢浪舞鸭", "爱吃豚", "飘香豚", "团珠蛛", "操陷蛛", "豆蟋蟀", "烈腿蝗", "布拨", "布土拨", "巴布土拨", "一对鼠", "一家鼠", "狗仔包", "麻花犬", "迷你芙", "奥利纽", "奥利瓦", "怒鹦哥", "盐石宝", "盐石垒", "盐石巨灵", "炭小侍", "红莲铠骑", "苍炎刃鬼", "光蚪仔", "电肚蛙", "电海燕", "大电海燕", "偶叫獒", "獒教父", "滋汁鼹", "涂标客", "纳噬草", "怖纳噬草", "原野水母", "陆地水母", "毛崖蟹", "热辣娃", "狠辣椒", "虫滚泥", "虫甲圣", "飘飘雏", "超能艳鸵", "小锻匠", "巧锻匠", "巨锻匠", "海地鼠", "三海地鼠", "下石鸟", "波普海豚", "海豚侠", "噗隆隆", "普隆隆姆", "摩托蜥", "拖拖蚓", "晶光芽", "晶光花", "墓仔狗", "墓扬犬", "缠红鹤", "走鲸", "浩大鲸", "轻身鳕", "吃吼霸", "米立龙", "弃世猴", "土王", "奇麒麟", "土龙节节", "仆刀将军", "雄伟牙", "吼叫尾", "猛恶菇", "振翼发", "爬地翅", "沙铁皮", "铁辙迹", "铁包袱", "铁臂膀", "铁脖颈", "铁毒蛾", "铁荆棘", "凉脊龙", "冻脊龙", "戟脊龙", "索财灵", "赛富豪", "古简蜗", "古剑豹", "古鼎鹿", "古玉鱼", "轰鸣月", "铁武者", "故勒顿", "密勒顿", "波荡水", "铁斑叶", "裹蜜虫", "斯魔茶", "来悲粗茶", "够赞狗", "愿增猿", "吉雉鸡", "厄诡椪", "铝钢桥龙", "蜜集大蛇", "破空焰", "猛雷鼓", "铁磐岩", "铁头壳", "太乐巴戈斯", "桃歹郎"];
+  var WORKER_SRC = "// PokeCatch battle simulation worker (own sandbox harness)\nvar W = { loaded: false, T: null, saveStr: null, store: null, fake: null };\nvar simNow = 0;\nfunction mkStub(tag) {\n  const fn = function () { };\n  return new Proxy(fn, {\n    get(t, k) {\n      if (k in t) return t[k];\n      if (k === Symbol.toPrimitive) return () => '';\n      if (k === Symbol.iterator) return function* () { };\n      if (k === 'style' || k === 'classList' || k === 'dataset') return mkStub(tag);\n      if (k === 'children' || k === 'childNodes') return [];\n      if (k === 'length') return 0;\n      if (k === 'value' || k === 'textContent' || k === 'innerHTML' || k === 'innerText' || k === 'id' || k === 'className' || k === 'tagName' || k === 'href' || k === 'src') return '';\n      if (k === 'parentNode' || k === 'parentElement' || k === 'firstChild' || k === 'lastChild' || k === 'firstElementChild' || k === 'lastElementChild' || k === 'nextSibling' || k === 'previousSibling' || k === 'offsetParent') return mkStub(tag);\n      if (k === 'getBoundingClientRect') return () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 });\n      if (k === 'querySelectorAll' || k === 'getElementsByClassName' || k === 'getElementsByTagName' || k === 'getAnimations') return () => [];\n      if (typeof k === 'string' && /^(offset|client|scroll)(Width|Height|Top|Left)$/.test(k)) return 0;\n      if (k === 'closest') return () => mkStub(tag);\n      if (k === 'matches') return () => false;\n      if (k === 'appendChild' || k === 'removeChild' || k === 'insertBefore' || k === 'replaceChildren') return (c) => c || mkStub(tag);\n      if (k === 'addEventListener' || k === 'removeEventListener' || k === 'dispatchEvent' || k === 'focus' || k === 'blur' || k === 'click' || k === 'remove' || k === 'setAttribute' || k === 'getAttribute' || k === 'removeAttribute' || k === 'toggleAttribute' || k === 'scrollIntoView') return () => mkStub(tag);\n      if (k === 'hidden' || k === 'checked' || k === 'disabled' || k === 'open' || k === 'isConnected') return false;\n      if (k === 'tagName') return 'DIV';\n      return mkStub(tag);\n    },\n    apply() { return mkStub(tag); },\n    set(t, k, v) { t[k] = v; return true; },\n    has() { return true; }\n  });\n}\nfunction makeStorage(map) {\n  return {\n    getItem: (k) => (map.has(k) ? map.get(k) : null),\n    setItem: (k, v) => { map.set(k, String(v)); },\n    removeItem: (k) => { map.delete(k); },\n    clear: () => map.clear(),\n    key: (i) => { const a = [...map.keys()]; return i < a.length ? a[i] : null; },\n    get length() { return map.size; }\n  };\n}\nfunction buildGlobals(storeMap) {\n  const doc = mkStub('document');\n  doc.readyState = 'complete';\n  doc.createElement = () => mkStub('el');\n  doc.createElementNS = () => mkStub('el');\n  doc.getElementById = () => mkStub('el');\n  doc.querySelector = () => mkStub('el');\n  doc.querySelectorAll = () => [];\n  doc.addEventListener = () => { };\n  doc.removeEventListener = () => { };\n  doc.body = mkStub('body');\n  doc.head = mkStub('head');\n  doc.documentElement = mkStub('html');\n  doc.documentElement.appendChild = () => { };\n  doc.fonts = { ready: Promise.resolve(), load: () => Promise.resolve() };\n  doc.hidden = false;\n  doc.visibilityState = 'visible';\n  doc.cookie = '';\n  doc.createTreeWalker = () => ({ nextNode: () => null, currentNode: null });\n  doc.createNodeIterator = () => ({ nextNode: () => null, currentNode: null });\n  doc.elementsFromPoint = () => [];\n  doc.defaultView = null;\n  const noop = () => { };\n  let tid = 1;\n  const G0 = {};\n  const fake = {\n    document: doc,\n    localStorage: makeStorage(storeMap),\n    sessionStorage: makeStorage(new Map()),\n    location: { href: 'https://pokecatch-online.app/', origin: 'https://pokecatch-online.app', protocol: 'https:', host: 'pokecatch-online.app', hostname: 'pokecatch-online.app', pathname: '/', search: '', hash: '', reload: noop, replace: noop, assign: noop },\n    navigator: { userAgent: 'simulation', onLine: false, language: 'zh-CN', languages: ['zh-CN'], vibrate: noop, sendBeacon: () => false, clipboard: mkStub('clip'), maxTouchPoints: 0 },\n    history: mkStub('history'),\n    fetch: () => Promise.reject(new TypeError('offline')),\n    XMLHttpRequest: function () { throw new Error('offline'); },\n    WebSocket: function () { throw new Error('offline'); },\n    EventSource: undefined,\n    supabase: mkStub('supabase'),\n    addEventListener: noop, removeEventListener: noop, dispatchEvent: () => true,\n    setTimeout: (f, ms, ...a) => { const id = tid++; if (!ms && typeof f === 'function') queueMicrotask(() => f(...a)); return id; },\n    setInterval: () => tid++, clearTimeout: noop, clearInterval: noop,\n    requestAnimationFrame: () => tid++, cancelAnimationFrame: noop, requestIdleCallback: () => tid++, cancelIdleCallback: noop,\n    matchMedia: () => ({ matches: false, media: '', addEventListener: noop, removeEventListener: noop, addListener: noop, removeListener: noop }),\n    getComputedStyle: () => mkStub('style'),\n    innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, screen: { width: 1280, height: 800 }, scrollX: 0, scrollY: 0,\n    scrollTo: noop, scrollBy: noop, alert: noop, confirm: () => false, prompt: () => null, open: () => null, print: noop, focus: noop, blur: noop,\n    Image: function () { return mkStub('img'); }, Audio: function () { return mkStub('audio'); },\n    AudioContext: undefined, webkitAudioContext: undefined,\n    IntersectionObserver: class { observe() { } unobserve() { } disconnect() { } },\n    ResizeObserver: class { observe() { } unobserve() { } disconnect() { } },\n    MutationObserver: class { observe() { } unobserve() { } disconnect() { } },\n    BroadcastChannel: class { postMessage() { } close() { } addEventListener() { } removeEventListener() { } },\n    Notification: undefined, indexedDB: undefined, caches: undefined, speechSynthesis: undefined,\n    CSS: { escape: (s) => String(s), supports: () => false },\n    console: { log: noop, info: noop, warn: noop, debug: noop, error: noop, trace: noop, group: noop, groupEnd: noop, table: noop, time: noop, timeEnd: noop },\n    LANG_PICK: { pref: 'auto', lang: 'zh' }, LANG_FILES: { fr: [], en: [], es: [], zh: [] }, ADMIN_FILES: [], LANG_LOAD: noop,\n    SW_REG: null, BOOT_FAIL: noop, GAME_INTRO: '', CDN: '', BUILD: 'simulation',\n    Theme: { PREFS: ['auto', 'light', 'dark'], pref: 'auto', resolved: 'light', set: noop },\n    performance: { now: () => Date.now() },\n    __PCT__: undefined,\n    crypto: globalThis.crypto,\n    structuredClone: globalThis.structuredClone,\n    Blob: globalThis.Blob,\n    URL: globalThis.URL,\n    MessageChannel: globalThis.MessageChannel,\n    TextEncoder: globalThis.TextEncoder,\n    TextDecoder: globalThis.TextDecoder\n  };\n  fake.NodeFilter = class { static SHOW_ELEMENT = 1; static SHOW_TEXT = 4; static SHOW_ALL = 0xFFFFFFFF; };\n  fake.atob = (x) => globalThis.atob(x);\n  fake.btoa = (x) => globalThis.btoa(x);\n  for (const n of 'Element HTMLElement Node HTMLInputElement HTMLCanvasElement HTMLImageElement SVGElement Document Window DOMParser Text DocumentFragment KeyboardEvent MouseEvent PointerEvent TouchEvent FocusEvent Touch Image Audio'.split(' ')) fake[n] = class { };\n  const G = new Proxy(fake, {\n    has: (o, k) => typeof k === 'string' && k in o,\n    get: (o, k) => {\n      if (k in o) return o[k];\n      const v = globalThis[k];\n      return typeof v === 'function' && typeof k === 'string' && /^[a-z]/.test(k) ? v.bind(globalThis) : v;\n    },\n    set: (o, k, v) => { o[k] = v; return true; },\n    deleteProperty: (o, k) => { delete o[k]; return true; }\n  });\n  fake.window = G; fake.self = G; fake.globalThis = G; fake.top = G; fake.parent = G; fake.frames = G;\n  return { G: G, fake: fake };\n}\nfunction transformGame(src) {\n  let code = src;\n  const pm = /([\\w$]+)=new Proxy\\(Object\\.create\\(null\\),\\{get:/.exec(code);\n  if (!pm) throw new Error('Format du code du jeu non reconnu');\n  code = code.slice(0, pm.index) + pm[1] + '=globalThis.__PCT__=' + code.slice(pm.index + pm[1].length + 1);\n  const appRe = /[\\w$]\\.App\\s*=\\s*\\{/g;\n  let m, appIdx = -1;\n  while ((m = appRe.exec(code))) appIdx = m.index;\n  if (appIdx > 0) {\n    const cut = Math.max(code.lastIndexOf('}(),function(){', appIdx), code.lastIndexOf('}(),(()=>{', appIdx));\n    if (cut > 0) code = code.slice(0, cut + 3) + '})();';\n  }\n  return code.split('typeof document>\"u\"').join('!0');\n}\nfunction loadGame(src, saveStr) {\n  const map = new Map([['gachamon-save-v1', saveStr]]);\n  const env = buildGlobals(map);\n  const G = env.G;\n  new Function('__G__', 'with(__G__){' + transformGame(src) + '\\n}')(G);\n  const T = G.__PCT__;\n  if (!T || !T.Game || !T.Adventure || !T.STORY || !T.CONFIG) throw new Error('Moteur du jeu incomplet');\n  T.Game.load();\n  W = { loaded: true, T: T, saveStr: saveStr, store: map, fake: env.fake };\n  return W;\n}\nfunction simTeam(args, report) {\n  const T = W.T, G = T.Game, A = T.Adventure, C = T.CONFIG, LZ = T.LegendZones;\n  const saveKey = (C.SAVE_KEY || 'gachamon-save-v1');\n  W.store.set(saveKey, W.saveStr);\n  G.load();\n  const z0 = G.S.adv && G.S.adv.zone;\n  let zoneId, tier, chroma = false, keys = [];\n  if (args.zoneId != null) {\n    zoneId = Number(args.zoneId) || 0; tier = Number(args.tier) || 0;\n    chroma = tier === 6;\n    keys = (args.keys && args.keys.length) ? args.keys.slice() : ['zone:' + zoneId];\n  } else {\n    if (!z0) return { error: '当前不在团战/传说区域' };\n    zoneId = Number(z0.id); tier = Number(z0.elite) || 0; chroma = !!z0.chroma;\n    if (chroma) tier = 6;\n    if (z0.mcap) {\n      tier = 7;\n      try { const zc = LZ.get(z0.id); if (zc && zc.base) zoneId = Number(zc.base) || zoneId; } catch (e) { }\n    }\n    for (const k of [z0.id, z0.foe, zoneId]) if (k != null) { const s = 'zone:' + k; if (keys.indexOf(s) < 0) keys.push(s); }\n  }\n  let uidList = [];\n  if (Array.isArray(args.teamSpecs) && args.teamSpecs.length) {\n    // 理论队伍：在副本里临时生成这些宝可梦\n    for (const spec of args.teamSpecs.slice(0, 6)) {\n      try {\n        const mon = G.makeMon(Number(spec.id), Number(spec.level) || 100, { shiny: false });\n        mon.rank = Number(spec.rank) || 0;\n        if (spec.uid) mon.uid = String(spec.uid);\n        if (spec.taste) mon.taste = spec.taste;\n        G.S.mons.push(mon);\n        uidList.push(mon.uid);\n      } catch (e) { }\n    }\n  } else {\n    uidList = (args.uids || []).slice(0, 6).map(String);\n  }\n  if (!uidList.length) return { error: '队伍为空' };\n  // 当前队伍 / 推荐队伍：保留 BOX 宝可梦的实际闪光与口味；\n  // 评分最高队伍走 teamSpecs，创建时已设为无闪光加成，口味按 spec.taste 设置。\n  // 打开被时间/条件锁住的区域（只影响副本）\n  try {\n    LZ.shut = () => false;\n    if (typeof LZ.state === 'function') {\n      const origState = LZ.state;\n      LZ.state = function (z) { const r = origState.apply(this, arguments); return r === 'closed' ? 'open' : r; };\n    }\n    LZ.eliteOpen = () => true; LZ.eliteCan = () => true;\n    if (typeof LZ.leagueOpen === 'function') LZ.leagueOpen = () => true;\n    if (typeof LZ.leagueCan === 'function') LZ.leagueCan = () => true;\n    if (chroma && typeof LZ.chromaStage === 'function') LZ.chromaStage = () => 2;\n  } catch (e) { }\n  G.S.adv.zone = null;\n  G.S.eventTeams = G.S.eventTeams || {};\n  for (const k of keys) G.S.eventTeams[k] = uidList.slice();\n  const ok = A.startZone(zoneId, tier);\n  if (!ok) return { error: 'startZone 失败（' + zoneId + '/' + tier + '）' };\n  const runs = Math.max(1, Number(args.runs) || 8);\n  const budgetMs = Math.max(10000, Number(args.budgetMs) || 600000);\n  const maxSteps = Math.max(20000, Number(args.maxSteps) || 900000);\n  const t0 = Date.now();\n  let t = 0, n = 0, attempts = 0, wins = 0, bossUid = null, seenBoss = false, win = false;\n  const dt = C.ACTION_MS / Math.max(1, A.speed ? A.speed() : 1);\n  while (attempts < runs && n < maxSteps && Date.now() - t0 < budgetMs) {\n    try { G.setClock && G.setClock(t0 + t); } catch (e) { }\n    A.addTime(C.ACTION_MS);\n    const ev = A.step() || [];\n    for (let k = 0; k < ev.length; k++) {\n      const e = ev[k];\n      if (e.type === 'battleStart' && e.enemy && Number(e.enemy.id) === zoneId) {\n        seenBoss = true; bossUid = e.enemy.uid || null; win = false;\n      } else if (e.type === 'enemyKo' && seenBoss && (!bossUid || e.uid === bossUid)) {\n        win = true;\n      } else if (e.type === 'eliteWin') {\n        win = true;\n      } else if (e.type === 'zoneLoop' || e.type === 'zoneDone' || e.type === 'eliteDone' || e.type === 'legendFled') {\n        attempts++;\n        if (win) wins++;\n        win = false; seenBoss = false; bossUid = null;\n        if (report) report(attempts, runs, wins);\n      }\n    }\n    t += dt; n++;\n    if (!G.S.adv.zone) {\n      if (!A.startZone(zoneId, tier)) break;\n    }\n  }\n  return {\n    attempts: attempts, wins: wins, winRate: attempts ? wins / attempts : 0,\n    steps: n, zoneId: zoneId, tier: tier, wallMs: Date.now() - t0,\n    avgMs: attempts ? Math.round((Date.now() - t0) / attempts) : 0\n  };\n}\nasync function candyOptimize(args, report) {\n  const T = W.T, G = T.Game, A = T.Adventure, CR = T.CandyRun, C = T.CONFIG;\n  const day = String(args.day || '');\n  const type = String(args.type || '');\n  if (!day || !CR || !Array.isArray(CR.TYPES) || CR.TYPES.indexOf(type) < 0) {\n    return { error: '无法读取当天糖果工厂数据' };\n  }\n  const mode = args.mode === 'deep' ? 'deep' : 'quick';\n  const seeds = [1, 2, 3];\n  const ctx = { day: day, type: type };\n  const saveKey = (C.SAVE_KEY || 'gachamon-save-v1');\n  W.store.set(saveKey, W.saveStr);\n  G.load();\n\n  const teamKey = function (m) { return String(m.id) + ':' + (m.shiny ? 's' : 'n'); };\n  function metaOf(m) {\n    return { uid: m.uid, id: m.id, level: m.level, rank: Number(m.rank) || 0, shiny: !!m.shiny, taste: m.taste || null };\n  }\n  const avail = G.S.mons.filter(function (m) { return m && m.uid && m.id && !m.egg; });\n  if (avail.length < 6) return { error: '当前可用宝可梦不足 6 只' };\n  const byUid = {};\n  avail.forEach(function (m) { byUid[m.uid] = m; });\n\n  const sampleFloors = [1, 20, 40, 60, 80, 100, 120];\n  const targets = [];\n  for (const f of sampleFloors) {\n    let fl = null;\n    try { fl = CR.floorOf(f, ctx); } catch (e) { }\n    if (!fl) continue;\n    for (const pair of fl.team) targets.push({ id: pair[0], level: pair[1], rank: fl.rank, statMult: fl.statMult, boss: false });\n  }\n\n  const staticRows = avail.map(function (m) {\n    let v = 0;\n    for (const target of targets) {\n      try { v += Number((A.counterParts(m, target).value) || 0); } catch (e) { }\n    }\n    return { m: m, v: v };\n  });\n  staticRows.sort(function (a, b) { return b.v - a.v; });\n\n  const pool = [];\n  const seenPool = {};\n  for (const row of staticRows) {\n    const key = teamKey(row.m);\n    if (seenPool[key]) continue;\n    seenPool[key] = 1;\n    pool.push(row);\n    if (pool.length >= 18) break;\n  }\n  if (pool.length < 6) return { error: '可组队的宝可梦不足 6 只' };\n\n  function validUids(uids) {\n    if (!Array.isArray(uids) || uids.length !== 6) return false;\n    const u = {}, k = {};\n    for (const uid of uids) {\n      const m = byUid[uid];\n      if (!m || u[uid]) return false;\n      const key = teamKey(m);\n      if (k[key]) return false;\n      u[uid] = 1; k[key] = 1;\n    }\n    return true;\n  }\n\n  const candidates = [];\n  const seenCand = {};\n  function addCandidate(uids, source) {\n    if (!validUids(uids)) return;\n    const key = uids.join('|');\n    if (seenCand[key]) return;\n    seenCand[key] = 1;\n    candidates.push({ uids: uids.slice(), source: source });\n  }\n\n  const combos = [];\n  const L = pool.length;\n  for (let a = 0; a < L - 5; a++) for (let b = a + 1; b < L - 4; b++)\n    for (let c = b + 1; c < L - 3; c++) for (let d = c + 1; d < L - 2; d++)\n      for (let e = d + 1; e < L - 1; e++) for (let f = e + 1; f < L; f++) {\n        const rows = [pool[a], pool[b], pool[c], pool[d], pool[e], pool[f]];\n        let score = 0;\n        for (const row of rows) score += row.v;\n        combos.push({ rows: rows, score: score });\n      }\n  combos.sort(function (x, y) { return y.score - x.score; });\n  for (const combo of combos.slice(0, 8)) {\n    addCandidate(combo.rows.map(function (row) { return row.m.uid; }), 'static');\n  }\n\n  const rawRows = avail.map(function (m) {\n    const dex = (T.DEX || (T.Game && T.Game.DEX) || {})[m.id] || {};\n    const stats = dex.stats || {};\n    let base = 0;\n    for (const k in stats) base += Number(stats[k]) || 0;\n    const rank = Number(m.rank) || 0;\n    const shiny = m.shiny ? 1 + (Number(C.SHINY_STAT_BONUS) || 0) : 1;\n    const rankMul = Math.pow(Number(C.RANK_STAT) || 1, rank);\n    const level = Math.min(Number(m.level) || 100, 100);\n    return { m: m, score: base * shiny * rankMul * level };\n  });\n  rawRows.sort(function (a, b) { return b.score - a.score; });\n  const rawTeam = [];\n  const seenRaw = {};\n  for (const row of rawRows) {\n    const key = teamKey(row.m);\n    if (seenRaw[key]) continue;\n    seenRaw[key] = 1;\n    rawTeam.push(row.m);\n    if (rawTeam.length >= 6) break;\n  }\n  if (rawTeam.length === 6) addCandidate(rawTeam.map(function (m) { return m.uid; }), 'raw');\n\n  const currentUids = ((G.S.eventTeams && G.S.eventTeams.candy) || []).slice(0, 6);\n  if (currentUids.length === 6 && currentUids.every(function (uid) { return !!byUid[uid]; })) {\n    addCandidate(currentUids, 'current');\n  }\n  if (!candidates.length) return { error: '找不到可评估的六人队伍' };\n\n  function mulberry32(a) {\n    return function () {\n      a |= 0; a = a + 0x6D2B79F5 | 0;\n      let t = Math.imul(a ^ a >>> 15, 1 | a);\n      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;\n      return ((t ^ t >>> 14) >>> 0) / 4294967296;\n    };\n  }\n  function seedRng(seed) {\n    const s = (Number(seed) || 1) >>> 0;\n    G.random = mulberry32(s);\n    Math.random = mulberry32((s ^ 0x9e3779b9) >>> 0);\n    G.awayDice = function () { return mulberry32((s ^ 0x85ebca6b) >>> 0); };\n  }\n\n  function simulate(teamUids, seed, short) {\n    W.store.set(saveKey, W.saveStr);\n    G.load();\n    const team = teamUids.map(function (uid) { return G.S.mons.find(function (m) { return m.uid === uid; }); }).filter(Boolean);\n    if (team.length !== 6) return { error: '队伍成员不可用' };\n    const meta = team.map(metaOf);\n    seedRng(seed);\n    const oldBest = Number(G.S.candy && G.S.candy.best) || 0;\n    if (G.S.adv) {\n      G.S.adv.tower = null;\n      G.S.adv.battle = null;\n      G.S.adv.pending = null;\n      G.S.adv.node = 0;\n      G.S.adv.nodes = [];\n    }\n    G.S.candy = {\n      v: 3, total: {}, best: oldBest, played: day, runs: 1,\n      run: {\n        day: day, type: type, from: 1, floor: 1, ms: 0, at: G.time(), got: {}, skipPaid: true,\n        mons: team.map(function (m) {\n          return {\n            uid: 'c:' + m.uid, src: m.uid, id: m.id, level: Math.min(Number(m.level) || 100, 100),\n            xp: 0, shiny: !!m.shiny,\n            ...(m.rank ? { rank: m.rank } : {}),\n            ...(m.taste ? { taste: m.taste } : {})\n          };\n        })\n      }\n    };\n    if (!A.startTower(true, 'candy', 1)) return { error: '无法启动糖果工厂模拟' };\n    const chunks = short ? 1 : 48;\n    for (let i = 0; i < chunks; i++) {\n      A.simulate(600000);\n      if (!CR.run()) break;\n    }\n    const last = CR.last && CR.last();\n    const run = CR.run && CR.run();\n    const floors = last ? (Number(last.floor) || 0) : (run ? Math.max(0, (Number(run.floor) || 1) - 1) : 0);\n    return { floors: floors, team: meta };\n  }\n\n  function avg(vals) {\n    if (!vals.length) return 0;\n    let s = 0;\n    for (const v of vals) s += v;\n    return Math.round((s / vals.length) * 100) / 100;\n  }\n  function range(vals) {\n    return { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };\n  }\n  function progress(label) { if (report) report(label); }\n\n  function finish(result) {\n    W.store.set(saveKey, W.saveStr);\n    G.load();\n    result.day = day;\n    result.type = type;\n    return result;\n  }\n\n  if (mode === 'quick') {\n    let best = null, currentFloor = null;\n    const total = candidates.length;\n    for (let i = 0; i < total; i++) {\n      const c = candidates[i];\n      const r = simulate(c.uids, 1, false);\n      if (!r.error) {\n        if (c.source === 'current') currentFloor = r.floors;\n        if (!best || r.floors > best.floors) best = { floors: r.floors, team: r.team, source: c.source };\n      }\n      progress('快速模拟 ' + (i + 1) + '/' + total + '…');\n    }\n    if (!best) return { error: '糖果工厂模拟没有返回结果' };\n    return finish({\n      mode: 'quick', floors: best.floors, minFloor: best.floors, maxFloor: best.floors,\n      runs: 1, tested: total, finalists: total, currentFloor: currentFloor,\n      team: best.team\n    });\n  }\n\n  // Deep: first find the best base team with the same full, three-seed\n  // evaluation as A, then search one-slot swaps around that team. The A-best\n  // team is always included, so B cannot be worse than A for the same seeds.\n  const baseStats = candidates.map(function (c) { return { c: c, vals: [], team: null }; });\n  let baseDone = 0;\n  const baseTotal = candidates.length * seeds.length;\n  for (const st of baseStats) {\n    for (const seed of seeds) {\n      const r = simulate(st.c.uids, seed, false);\n      if (!r.error) { st.vals.push(r.floors); st.team = r.team; }\n      baseDone++;\n      progress('基础评估 ' + baseDone + '/' + baseTotal + '…');\n    }\n  }\n  let baseBest = null, currentFloor = null;\n  for (const st of baseStats) {\n    if (!st.vals.length) continue;\n    const a = avg(st.vals), rg = range(st.vals);\n    if (st.c.source === 'current') currentFloor = a;\n    if (!baseBest || a > baseBest.floors || (a === baseBest.floors && rg.max > baseBest.maxFloor)) {\n      baseBest = {\n        uids: st.c.uids.slice(), source: st.c.source, floors: a,\n        minFloor: rg.min, maxFloor: rg.max, team: st.team\n      };\n    }\n  }\n  if (!baseBest) return { error: '基础评估没有返回结果' };\n\n  const variants = [];\n  const shortSeen = {};\n  for (let i = 0; i < 6; i++) {\n    for (const row of pool) {\n      if (baseBest.uids.indexOf(row.m.uid) >= 0) continue;\n      const uids = baseBest.uids.slice();\n      uids[i] = row.m.uid;\n      if (!validUids(uids)) continue;\n      const key = uids.join('|');\n      if (shortSeen[key]) continue;\n      shortSeen[key] = 1;\n      variants.push({ uids: uids, source: 'swap' });\n    }\n  }\n  let shortDone = 0;\n  for (const item of variants) {\n    const r = simulate(item.uids, 1, true);\n    item.short = r.error ? 0 : r.floors;\n    shortDone++;\n    if (shortDone === 1 || shortDone % 5 === 0 || shortDone === variants.length) {\n      progress('短程筛选 ' + shortDone + '/' + variants.length + '…');\n    }\n  }\n  variants.sort(function (a, b) { return b.short - a.short; });\n  const variantFinalists = variants.slice(0, 4);\n  const variantStats = [];\n  let fullDone = 0;\n  const fullTotal = variantFinalists.length * seeds.length;\n  for (const item of variantFinalists) {\n    const st = { item: item, vals: [], team: null };\n    for (const seed of seeds) {\n      const r = simulate(item.uids, seed, false);\n      if (!r.error) { st.vals.push(r.floors); st.team = r.team; }\n      fullDone++;\n      progress('完整模拟 ' + fullDone + '/' + fullTotal + '…');\n    }\n    variantStats.push(st);\n  }\n  let best = baseBest;\n  for (const st of variantStats) {\n    if (!st.vals.length) continue;\n    const a = avg(st.vals), rg = range(st.vals);\n    if (a > best.floors || (a === best.floors && rg.max > best.maxFloor)) {\n      best = { floors: a, minFloor: rg.min, maxFloor: rg.max, team: st.team, source: st.item.source };\n    }\n  }\n  return finish({\n    mode: 'deep', floors: best.floors, minFloor: best.minFloor, maxFloor: best.maxFloor,\n    runs: seeds.length, tested: candidates.length + variants.length,\n    finalists: candidates.length + variantFinalists.length, currentFloor: currentFloor,\n    team: best.team\n  });\n}\n\nasync function blocOptimize(args, report) {\n  const T = W.T, G = T.Game, B = T.BlocBoss, A = T.Adventure, C = T.CONFIG;\n  const day = String(args.day || '');\n  const bossId = Number(args.boss) || 0;\n  const taste = String(args.taste || '');\n  if (!day || !bossId || !taste || !B || !B.plan || !B.bossAt || !B.allowed) {\n    return { error: '无法读取宝可方块首领数据' };\n  }\n  const cfg = C.BLOC_BOSS || {};\n  const teamSize = Number(cfg.TEAM) || 10;\n  W.store.set(C.SAVE_KEY || 'gachamon-save-v1', W.saveStr);\n  G.load();\n  if (report) report('读取游戏数据…');\n  const steps = B.stepsOf ? B.stepsOf(taste) : (taste === ((cfg.MULTI || {}).TASTE) ? cfg.MULTI.STEPS : cfg.STEPS);\n  if (!Array.isArray(steps) || !steps.length) return { error: '无法读取宝可方块阶段数据' };\n  const dayObj = { day: day, boss: bossId, taste: taste };\n  let boss0 = null;\n  try { boss0 = B.bossAt(bossId, 0, taste); } catch (e) { }\n  if (!boss0) return { error: '无法读取当日首领' };\n  const staticTarget = { id: bossId, level: 100, boss: false };\n  const all = (G.S.mons || []).filter(function (m) { return m && m.uid && m.id; });\n  const byUid = {};\n  all.forEach(function (m) { byUid[m.uid] = m; });\n  const allowed = [];\n  const allowedMap = {};\n  all.forEach(function (m) {\n    let ok = false;\n    try { ok = !!B.allowed(m); } catch (e) { }\n    if (ok) { allowed.push(m); allowedMap[m.uid] = 1; }\n  });\n  const rows = allowed.map(function (m) {\n    let actual = 0, game = 0;\n    try { actual = Number(A.counterParts(m, boss0).value) || 0; } catch (e) { }\n    try { game = Number(A.counterParts(m, staticTarget).value) || 0; } catch (e) { }\n    return { m: m, actual: actual, game: game };\n  });\n  const actualByUid = {}, gameByUid = {};\n  rows.forEach(function (x) { actualByUid[x.m.uid] = x.actual; gameByUid[x.m.uid] = x.game; });\n\n  function teamKey(m) {\n    let d = null;\n    try { d = G.DEX && G.DEX[m.id]; } catch (e) { }\n    if (d && d.single) return 'one:' + (G.beingOf ? G.beingOf(m) : m.id);\n    return String(m.id) + ':' + (m.shiny ? 's' : 'n');\n  }\n  function apart(a, b) {\n    try { return !!(G.teamApart && G.teamApart(a, b)); } catch (e) { return false; }\n  }\n  function validTeam(team) {\n    if (!Array.isArray(team) || team.length !== teamSize) return false;\n    const ids = {}, keys = {};\n    for (const m of team) {\n      if (!m || !allowedMap[m.uid]) return false;\n      if (ids[m.uid]) return false;\n      ids[m.uid] = 1;\n      const k = teamKey(m);\n      if (keys[k]) return false;\n      keys[k] = 1;\n    }\n    for (let i = 0; i < team.length; i++) for (let j = 0; j < i; j++) {\n      if (apart(team[i], team[j])) return false;\n    }\n    return true;\n  }\n  function metaOf(m) {\n    return { uid: m.uid, id: m.id, level: Number(m.level) || 100, rank: Number(m.rank) || 0, shiny: !!m.shiny };\n  }\n  let tested = 0;\n  function rawPlan(team) {\n    if (!team || !team.length) return null;\n    try {\n      const r = B.plan(team, dayObj);\n      return {\n        step: Number(r.step) || 0, pct: Number(r.pct) || 0, dmg: Number(r.dmg) || 0,\n        got: Number(r.got) || 0, rb: Number(r.rb) || 0, dur: Number(r.dur) || 0,\n        allKo: !!r.allKo\n      };\n    } catch (e) { return null; }\n  }\n  function ev(team, label) {\n    tested++;\n    if (report && (tested <= 3 || tested % 100 === 0)) report(label || ('模拟搜索 ' + tested + ' 个队伍…'));\n    return rawPlan(team);\n  }\n  function better(a, b) {\n    if (!a) return false;\n    if (!b) return true;\n    if (a.step !== b.step) return a.step > b.step;\n    if (a.pct !== b.pct) return a.pct < b.pct;\n    return a.dmg > b.dmg;\n  }\n  function hashStr(v) {\n    let h = 2166136261;\n    for (const ch of String(v)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);\n    return h >>> 0;\n  }\n  function mulberry32(a) {\n    return function () {\n      a |= 0; a = a + 0x6D2B79F5 | 0;\n      let t = Math.imul(a ^ a >>> 15, 1 | a);\n      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;\n      return ((t ^ t >>> 14) >>> 0) / 4294967296;\n    };\n  }\n\n  function orderSearch(team, tries, label) {\n    let best = { team: team.slice(), plan: ev(team, label) };\n    if (!best.plan) return best;\n    function take(t) {\n      const p = ev(t, label);\n      if (p && better(p, best.plan)) best = { team: t.slice(), plan: p };\n    }\n    take(team.slice().reverse());\n    take(team.slice().sort(function (a, b) { return (actualByUid[b.uid] || 0) - (actualByUid[a.uid] || 0); }));\n    take(team.slice().sort(function (a, b) { return (actualByUid[a.uid] || 0) - (actualByUid[b.uid] || 0); }));\n    take(team.slice().sort(function (a, b) { return (gameByUid[b.uid] || 0) - (gameByUid[a.uid] || 0); }));\n    take(team.slice().sort(function (a, b) { return (gameByUid[a.uid] || 0) - (gameByUid[b.uid] || 0); }));\n    const rnd = mulberry32(hashStr(day + '|' + bossId + '|' + taste + '|' + team.map(function (m) { return m.uid; }).join('|')));\n    for (let n = 0; n < tries; n++) {\n      const t = team.slice();\n      for (let i = t.length - 1; i > 0; i--) {\n        const j = Math.floor(rnd() * (i + 1));\n        const x = t[i]; t[i] = t[j]; t[j] = x;\n      }\n      take(t);\n    }\n    return best;\n  }\n\n  // Current team (displayed as-is, not order-searched).\n  const currentUids = ((G.S.eventTeams && G.S.eventTeams.bloc) || []).slice(0, teamSize);\n  const current = currentUids.map(function (u) { return byUid[u]; }).filter(Boolean);\n  const currentPlan = current.length ? ev(current, '模拟当前队伍…') : null;\n\n  // The game's EventTeam \"Optimiser\" for a boss: for Bloc, EventTeam's\n  // foes() makes its individual score use counterParts against the boss as\n  // boss:false at level cap 100. It dedups by evolution family and uses\n  // Adventure.counterTeam's greedy additive pick.\n  const familyRows = [];\n  const seenFamily = {};\n  rows.slice().sort(function (a, b) { return b.game - a.game; }).forEach(function (x) {\n    let k = null;\n    try { k = G.beingOf ? G.beingOf(x.m) : x.m.id; } catch (e) { k = x.m.id; }\n    if (!k) k = x.m.id;\n    if (seenFamily[k]) return;\n    seenFamily[k] = 1;\n    familyRows.push(x);\n  });\n  let gameTeam = null;\n  let gameRows = familyRows.slice();\n  for (let it = 0; it < 4; it++) {\n    const objs = gameRows.map(function (x) {\n      return {\n        uid: x.m.uid, value: x.game, dot: 0, para: 0,\n        legend: !!(G.isLegend && G.isLegend(x.m.id))\n      };\n    });\n    let ids = [];\n    try { ids = A.counterTeam(objs, teamSize, Infinity); } catch (e) { ids = []; }\n    const tm = ids.map(function (u) { return byUid[u]; }).filter(Boolean);\n    if (tm.length < teamSize) break;\n    let bad = null;\n    for (let i = 0; i < tm.length && !bad; i++) {\n      for (let j = 0; j < i; j++) {\n        if (apart(tm[i], tm[j])) { bad = tm[i]; break; }\n      }\n    }\n    if (!bad) { gameTeam = tm; break; }\n    gameRows = gameRows.filter(function (x) { return x.m.uid !== bad.uid; });\n  }\n  const gamePlan = gameTeam ? ev(gameTeam, '模拟游戏内一键优化…') : null;\n\n  // A second seed: the strongest allowed team by actual boss counterParts.\n  const rawTeam = [];\n  const rawSeen = {};\n  rows.slice().sort(function (a, b) { return b.actual - a.actual; }).forEach(function (x) {\n    if (rawTeam.length >= teamSize) return;\n    const k = teamKey(x.m);\n    if (rawSeen[k]) return;\n    for (const y of rawTeam) if (apart(x.m, y)) return;\n    rawSeen[k] = 1;\n    rawTeam.push(x.m);\n  });\n\n  function pack(team, plan, source) {\n    return { source: source, team: team.map(metaOf), plan: plan };\n  }\n  function addBase(team, source) {\n    if (!team || team.length !== teamSize || !validTeam(team)) return;\n    const key = team.map(function (m) { return m.uid; }).join('|');\n    if (basesSeen[key]) return;\n    basesSeen[key] = 1;\n    const o = orderSearch(team, 60, '优化出阵顺序…');\n    if (o.plan) bases.push({ team: o.team, plan: o.plan, source: source });\n  }\n  const basesSeen = {};\n  const bases = [];\n  if (current.length === teamSize) addBase(current, 'current');\n  if (gameTeam) addBase(gameTeam, 'game');\n  if (rawTeam.length === teamSize) addBase(rawTeam, 'raw');\n  if (!bases.length) return { error: '没有可模拟的合法队伍' };\n  bases.sort(function (a, b) { return better(a.plan, b.plan) ? -1 : better(b.plan, a.plan) ? 1 : 0; });\n  let best = { team: bases[0].team.slice(), plan: bases[0].plan, source: bases[0].source };\n\n  // Candidate pool for one-slot changes: top 40 actual, top 40 game score,\n  // plus the current team. A full search over all combinations is far too\n  // large, but this finds useful improvements while staying quick.\n  const poolMap = {};\n  rows.slice().sort(function (a, b) { return b.actual - a.actual; }).slice(0, 40).forEach(function (x) { poolMap[x.m.uid] = x.m; });\n  rows.slice().sort(function (a, b) { return b.game - a.game; }).slice(0, 40).forEach(function (x) { poolMap[x.m.uid] = x.m; });\n  current.forEach(function (m) { poolMap[m.uid] = m; });\n  const pool = Object.keys(poolMap).map(function (u) { return poolMap[u]; });\n\n  for (let bi = 0; bi < Math.min(2, bases.length); bi++) {\n    let curTeam = bases[bi].team.slice();\n    let curPlan = bases[bi].plan;\n    const rounds = bi === 0 ? 2 : 1;\n    for (let round = 0; round < rounds; round++) {\n      for (let slot = 0; slot < teamSize; slot++) {\n        for (const cand of pool) {\n          if (curTeam.some(function (m) { return m.uid === cand.uid; })) continue;\n          const t = curTeam.slice();\n          t[slot] = cand;\n          if (!validTeam(t)) continue;\n          const p = ev(t, '换人搜索…');\n          if (p && better(p, curPlan)) { curTeam = t; curPlan = p; }\n        }\n      }\n      const o = orderSearch(curTeam, 40, '优化出阵顺序…');\n      if (o.plan && better(o.plan, curPlan)) { curTeam = o.team; curPlan = o.plan; }\n      if (better(curPlan, best.plan)) best = { team: curTeam.slice(), plan: curPlan, source: bases[bi].source + ' search' };\n    }\n  }\n  const finalOrder = orderSearch(best.team, 100, '最终优化出阵顺序…');\n  if (finalOrder.plan && better(finalOrder.plan, best.plan)) best = { team: finalOrder.team, plan: finalOrder.plan, source: best.source };\n\n  return {\n    day: day, boss: bossId, taste: taste, teamSize: teamSize, maxStep: steps.length - 1,\n    current: current.length ? pack(current, currentPlan, 'current') : null,\n    game: gameTeam && gamePlan ? pack(gameTeam, gamePlan, 'game') : null,\n    best: pack(best.team, best.plan, best.source),\n    tested: tested\n  };\n}\n\nself.onmessage = async function (e) {\n  const m = e.data || {};\n  if (m.type === 'init') {\n    try {\n      if (m.id != null) self.postMessage({ id: m.id, type: 'progress', label: '加载游戏代码…' });\n      loadGame(m.src, m.save);\n      self.postMessage({ id: m.id, ok: true, type: 'ready' });\n    } catch (err) {\n      self.postMessage({ id: m.id, ok: false, type: 'error', error: String((err && err.message) || err) });\n    }\n  } else if (m.type === 'task') {\n    try {\n      if (m.save) W.saveStr = m.save;\n      if (m.name === 'simulate') {\n        const res = simTeam(m.args || {}, (done, total, wins) => self.postMessage({ id: m.id, type: 'progress', done: done, total: total, wins: wins }));\n        self.postMessage({ id: m.id, ok: true, type: 'result', result: res });\n      } else if (m.name === 'candy') {\n        const res = await candyOptimize(m.args || {}, function (label) {\n          self.postMessage({ id: m.id, type: 'progress', label: label });\n        });\n        self.postMessage({ id: m.id, ok: true, type: 'result', result: res });\n      } else if (m.name === 'bloc') {\n        const res = await blocOptimize(m.args || {}, function (label) {\n          self.postMessage({ id: m.id, type: 'progress', label: label });\n        });\n        self.postMessage({ id: m.id, ok: true, type: 'result', result: res });\n      } else {\n        throw new Error('未知任务');\n      }\n    } catch (err) {\n      self.postMessage({ id: m.id, ok: false, type: 'error', error: String((err && err.message) || err) });\n    }\n  }\n};\n";
+  var S = { worker: null, ready: null, init: null, seq: 1, queue: [], active: null, source: null };
+  function bundleUrl() {
+    try {
+      var list = [].slice.call(document.scripts || []).map(function (s) { return s.src; })
+        .filter(function (u) { return u && /\/bundle\/.*\.js/.test(u); });
+      if (list.length) return Promise.resolve(list[list.length - 1]);
+    } catch (e) { }
+    return fetch(location.origin + '/boot.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/app\.[0-9a-z]{6,}\.js/);
+      if (!m) throw new Error('找不到游戏 bundle');
+      return location.origin + '/bundle/' + m[0];
+    });
+  }
+  function getSource() {
+    if (S.source) return S.source;
+    S.source = bundleUrl().then(function (url) {
+      return fetch(url, { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('下载失败');
+        return r.text();
+      });
+    }).catch(function (e) { S.source = null; throw e; });
+    return S.source;
+  }
+  function clearWorker() {
+    var w = S.worker;
+    S.worker = null; S.ready = null; S.init = null;
+    if (w) {
+      try { w.onmessage = null; w.onerror = null; } catch (e) { }
+      try { w.terminate(); } catch (e) { }
+    }
+  }
+  function failQueue(err) {
+    var q = S.queue.splice(0);
+    q.forEach(function (r) { try { r.reject(err); } catch (e) { } });
+  }
+  function onMessage(ev) {
+    var m = ev.data || {};
+    if (m.id === 0 && m.type === 'progress') return;
+    if (m.id === 0 || m.type === 'ready') {
+      if (S.init) {
+        var init = S.init; S.init = null;
+        if (m.ok === false) init.reject(new Error(m.error || '沙箱启动失败'));
+        else if (m.ok) init.resolve();
+      }
+      return;
+    }
+    if (!S.active || m.id !== S.active.id) return;
+    if (m.type === 'progress') {
+      if (S.active.onProgress) { try { S.active.onProgress(m); } catch (e) { } }
+      return;
+    }
+    var req = S.active; S.active = null;
+    if (m.ok) req.resolve(m.result == null ? m : m.result);
+    else req.reject(new Error(m.error || '模拟失败'));
+    pump();
+  }
+  function makeWorker() {
+    var w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+    w.onmessage = onMessage;
+    w.onerror = function () {
+      var err = new Error('沙箱启动失败（可能被 CSP 拦截）');
+      if (S.init) { var init = S.init; S.init = null; init.reject(err); }
+      if (S.active) { var req = S.active; S.active = null; req.reject(err); }
+      failQueue(err);
+      clearWorker();
+    };
+    return w;
+  }
+  function ensure() {
+    if (S.ready) return S.ready;
+    S.ready = (async function () {
+      var src = await getSource();
+      var saveStr = localStorage.getItem('gachamon-save-v1');
+      if (!saveStr) throw new Error('读不到存档');
+      var w = makeWorker();
+      S.worker = w;
+      S.init = null;
+      await new Promise(function (resolve, reject) {
+        S.init = { resolve: resolve, reject: reject };
+        w.postMessage({ type: 'init', id: 0, src: src, save: saveStr });
+      });
+      return w;
+    })();
+    S.ready.catch(function (err) {
+      S.ready = null;
+      S.init = null;
+      clearWorker();
+    });
+    return S.ready;
+  }
+  function pump() {
+    if (S.active || !S.queue.length) return;
+    ensure().then(function (w) {
+      if (S.active || !S.queue.length) return;
+      var req = S.queue.shift();
+      S.active = req;
+      try {
+        w.postMessage({
+          type: 'task', id: req.id, name: req.name,
+          save: localStorage.getItem('gachamon-save-v1'), args: req.args
+        });
+      } catch (e) {
+        S.active = null; req.reject(e); pump();
+      }
+    }, function (err) {
+      failQueue(err);
+      S.ready = null;
+    });
+  }
+  function request(name, args, opts) {
+    var id = S.seq++;
+    var req = {
+      id: id, name: name, args: args || {},
+      onProgress: opts && opts.onProgress, resolve: null, reject: null
+    };
+    var p = new Promise(function (resolve, reject) { req.resolve = resolve; req.reject = reject; });
+    p.requestId = id;
+    S.queue.push(req);
+    pump();
+    return p;
+  }
+  function cancel(id) {
+    if (id == null) return false;
+    for (var i = 0; i < S.queue.length; i++) {
+      if (S.queue[i].id === id) {
+        var q = S.queue.splice(i, 1)[0];
+        try { q.reject(new Error('已停止')); } catch (e) { }
+        return true;
+      }
+    }
+    if (S.active && S.active.id === id) {
+      var req = S.active; S.active = null;
+      clearWorker();
+      try { req.reject(new Error('已停止')); } catch (e) { }
+      pump();
+      return true;
+    }
+    return false;
+  }
+  window.__pcltSim = { request: request, cancel: cancel, ensure: ensure };
+})();
 // ===== 团战配队与战斗模拟（来自 pokecatch-raidopt.user.js） =====
 (function () {
   'use strict';
-
   var VERSION = '2.4.7';
-  var NAMES = ["妙蛙种子","妙蛙草","妙蛙花","小火龙","火恐龙","喷火龙","杰尼龟","卡咪龟","水箭龟","绿毛虫","铁甲蛹","巴大蝶","独角虫","铁壳蛹","大针蜂","波波","比比鸟","大比鸟","小拉达","拉达","烈雀","大嘴雀","阿柏蛇","阿柏怪","皮卡丘","雷丘","穿山鼠","穿山王","尼多兰","尼多娜","尼多后","尼多朗","尼多力诺","尼多王","皮皮","皮可西","六尾","九尾","胖丁","胖可丁","超音蝠","大嘴蝠","走路草","臭臭花","霸王花","派拉斯","派拉斯特","毛球","摩鲁蛾","地鼠","三地鼠","喵喵","猫老大","可达鸭","哥达鸭","猴怪","火爆猴","卡蒂狗","风速狗","蚊香蝌蚪","蚊香君","蚊香泳士","凯西","勇基拉","胡地","腕力","豪力","怪力","喇叭芽","口呆花","大食花","玛瑙水母","毒刺水母","小拳石","隆隆石","隆隆岩","小火马","烈焰马","呆呆兽","呆壳兽","小磁怪","三合一磁怪","大葱鸭","嘟嘟","嘟嘟利","小海狮","白海狮","臭泥","臭臭泥","大舌贝","刺甲贝","鬼斯","鬼斯通","耿鬼","大岩蛇","催眠貘","引梦貘人","大钳蟹","巨钳蟹","霹雳电球","顽皮雷弹","蛋蛋","椰蛋树","卡拉卡拉","嘎啦嘎啦","飞腿郎","快拳郎","大舌头","瓦斯弹","双弹瓦斯","独角犀牛","钻角犀兽","吉利蛋","蔓藤怪","袋兽","墨海马","海刺龙","角金鱼","金鱼王","海星星","宝石海星","魔墙人偶","飞天螳螂","迷唇姐","电击兽","鸭嘴火兽","凯罗斯","肯泰罗","鲤鱼王","暴鲤龙","拉普拉斯","百变怪","伊布","水伊布","雷伊布","火伊布","多边兽","菊石兽","多刺菊石兽","化石盔","镰刀盔","化石翼龙","卡比兽","急冻鸟","闪电鸟","火焰鸟","迷你龙","哈克龙","快龙","超梦","梦幻","菊草叶","月桂叶","大菊花","火球鼠","火岩鼠","火暴兽","小锯鳄","蓝鳄","大力鳄","尾立","大尾立","咕咕","猫头夜鹰","芭瓢虫","安瓢虫","线球","阿利多斯","叉字蝠","灯笼鱼","电灯怪","皮丘","皮宝宝","宝宝丁","波克比","波克基古","天然雀","天然鸟","咩利羊","绵绵","电龙","美丽花","玛力露","玛力露丽","树才怪","蚊香蛙皇","毽子草","毽子花","毽子绵","长尾怪手","向日种子","向日花怪","阳阳玛","乌波","沼王","太阳精灵","月精灵","黑暗鸦","河马王","梦妖","未知图腾","果然翁","麒麟奇","榛果球","佛烈托斯","土龙弟弟","天蝎","大钢蛇","布卢","布卢皇","千针鱼","巨钳螳螂","壶壶","赫拉克罗斯","狃拉","熊宝宝","圈圈熊","熔岩虫","熔岩蜗牛","小山猪","长毛猪","太阳珊瑚","铁炮鱼","章鱼桶","信使鸟","巨翅飞鱼","盔甲鸟","戴鲁比","黑鲁加","刺龙王","小小象","顿甲","3D龙II","惊角鹿","图图犬","巴尔郎","柯波朗","迷唇娃","电击怪","小鸭嘴龙","大奶罐","幸福蛋","雷公","炎帝","水君","由基拉","沙基拉","班吉拉","洛奇亚","凤王","雪拉比","木守宫","森林蜥蜴","蜥蜴王","火稚鸡","力壮鸡","火焰鸡","水跃鱼","沼跃鱼","巨沼怪","土狼犬","大狼犬","蛇纹熊","直冲熊","刺尾虫","甲壳蛹","狩猎凤蝶","盾甲茧","毒粉蝶","莲叶童子","莲帽小童","乐天河童","橡实果","长鼻叶","狡猾天狗","傲骨燕","大王燕","长翅鸥","大嘴鸥","拉鲁拉丝","奇鲁莉安","沙奈朵","溜溜糖球","雨翅蛾","蘑蘑菇","斗笠菇","懒人翁","过动猿","请假王","土居忍士","铁面忍者","脱壳忍者","咕妞妞","吼爆弹","爆音怪","幕下力士","铁掌力士","露力丽","朝北鼻","向尾喵","优雅猫","勾魂眼","大嘴娃","可可多拉","可多拉","波士可多拉","玛沙那","恰雷姆","落雷兽","雷电兽","正电拍拍","负电拍拍","电萤虫","甜甜萤","毒蔷薇","溶食兽","吞食兽","利牙鱼","巨牙鲨","吼吼鲸","吼鲸王","呆火驼","喷火驼","煤炭龟","跳跳猪","噗噗猪","晃晃斑","大颚蚁","超音波幼虫","沙漠蜻蜓","沙漠奈亚","梦歌奈亚","青绵鸟","七夕青鸟","猫鼬斩","饭匙蛇","月石","太阳岩","泥泥鳅","鲶鱼王","龙虾小兵","铁螯龙虾","天秤偶","念力土偶","触手百合","摇篮百合","太古羽虫","太古盔甲","笨笨鱼","美纳斯","漂浮泡泡","变隐龙","怨影娃娃","诅咒娃娃","夜骷颅","夜巨人","热带龙","风铃铃","阿勃梭鲁","小果然","雪童子","冰鬼护","海豹球","海魔狮","帝牙海狮","珍珠贝","猎斑鱼","樱花鱼","古空棘鱼","爱心鱼","宝贝龙","甲壳龙","暴飞龙","铁哑铃","金属怪","巨金怪","雷吉洛克","雷吉艾斯","雷吉斯奇鲁","拉帝亚斯","拉帝欧斯","盖欧卡","固拉多","烈空坐","基拉祈","代欧奇希斯","草苗龟","树林龟","土台龟","小火焰猴","猛火猴","烈焰猴","波加曼","波皇子","帝王拿波","姆克儿","姆克鸟","姆克鹰","大牙狸","大尾狸","圆法师","音箱蟀","小猫怪","勒克猫","伦琴猫","含羞苞","罗丝雷朵","头盖龙","战槌龙","盾甲龙","护城龙","结草儿","结草贵妇","绅士蛾","三蜜蜂","蜂后","帕奇利兹","泳气鼬","浮潜鼬","樱花宝","樱花儿","无壳海牛","海牛兽","双尾怪手","飘飘球","附和气球","卷卷耳","长耳兔","梦妖魔","乌鸦头头","魅力喵","东施喵","铃铛响","臭鼬噗","坦克臭鼬","铜镜怪","青铜钟","爱哭树","魔尼尼","好运蛋","聒噪鸟","花岩怪","圆陆鲨","尖牙陆鲨","烈咬陆鲨","小卡比兽","利欧路","路卡利欧","怪河马","河马兽","紫天蝎","龙王蝎","不良蛙","毒骷蛙","尖牙笼","萤光鱼","霓虹鱼","小球飞鱼","雪笠怪","暴雪王","玛狃拉","自爆磁怪","大舌舔","超铁暴龙","巨蔓藤","电击魔兽","鸭嘴焰龙","波克基斯","梅卡阳玛","叶精灵","冰精灵","天蝎王","象牙猪","3D龙Z","艾路雷朵","大朝北鼻","夜黑魔人","雪妖女","洛托姆","由克希","艾姆利多","亚克诺姆","帝牙卢卡","帕路奇犽","席多蓝恩","雷吉奇卡斯","骑拉帝纳","克雷色利亚","霏欧纳","玛纳霏","达克莱伊","谢米","阿尔宙斯","比克提尼","藤藤蛇","青藤蛇","君主蛇","暖暖猪","炒炒猪","炎武王","水水獭","双刃丸","大剑鬼","探探鼠","步哨鼠","小约克","哈约克","长毛狗","扒手猫","酷豹","花椰猴","花椰猿","爆香猴","爆香猿","冷水猴","冷水猿","食梦梦","梦梦蚀","豆豆鸽","波波鸽","轰隆雉鸡","斑斑马","雷电斑马","石丸子","地幔岩","庞岩怪","滚滚蝙蝠","心蝙蝠","螺钉地鼠","龙头地鼠","差不多娃娃","搬运小匠","铁骨土人","修缮老头","圆蝌蚪","蓝蟾蜍","蟾蜍王","投射鬼","打击鬼","虫宝包","宝包茧","保母虫","百足蜈蚣","车轮球","蜈蚣王","木棉球","风妖精","百合根娃娃","裙儿小姐","勇士鲈鱼","黑眼鳄","混混鳄","流氓鳄","火红不倒翁","达摩狒狒","街头沙铃","石居蟹","岩殿居蟹","滑头小子","头巾混混","象征鸟","哭哭面具","死神棺","原盖海龟","肋骨海龟","始祖小鸟","始祖大鸟","破破袋","灰尘山","索罗亚","索罗亚克","泡沫栗鼠","奇诺栗鼠","哥德宝宝","哥德小童","哥德小姐","单卵细胞球","双卵细胞球","人造细胞卵","鸭宝宝","首席天鹅","迷你冰","多多冰","双倍多多冰","四季鹿","芽吹鹿","电飞鼠","盖盖虫","骑士蜗牛","宝贝球菇","暴露菇","轻飘飘","胖嘟嘟","保母曼波","电电虫","电蜘蛛","种子铁球","坚果哑铃","齿轮儿","齿轮组","齿轮怪","麻麻小鱼","麻麻鳗","麻麻鳗鱼王","小灰怪","大宇怪","烛光灵","灯火幽灵","水晶灯火灵","牙牙","斧牙龙","双斧战龙","喷嚏熊","冻原熊","几何雪花","小嘴蜗","敏捷虫","泥巴鱼","功夫鼬","师父鼬","赤面龙","泥偶小人","泥偶巨人","驹刀小兵","劈斩司令","爆爆头水牛","毛头小鹰","勇士鹰","秃鹰小子","秃鹰娜","食蚁炉","铁蚁","单首龙","双头龙","三头龙","燃烧虫","火神虫","勾帕路翁","代拉基翁","毕力吉翁","龙卷云","雷电云","雷希拉姆","捷克罗姆","土地云","酋雷姆","凯路迪欧","美洛耶塔","盖诺赛克特","哈力栗","胖胖哈力","布里卡隆","火狐狸","长尾火狐","妖火红狐","呱呱泡蛙","呱头蛙","甲贺忍蛙","掘掘兔","攉土兔","小箭雀","火箭雀","烈箭鹟","粉蛹","粉蝶蛹","碧粉蝶","小狮狮","火炎狮","花蓓蓓","花叶蒂","花洁夫人","咩咩羊","坐骑山羊","顽皮熊猫","流氓熊猫","多丽米亚","妙喵","超能妙喵","独剑鞘","双剑鞘","坚盾剑怪","粉香香","芳香精","绵绵泡芙","胖甜妮","好啦鱿","乌贼王","龟脚脚","龟足巨铠","垃垃藻","毒拉蜜妮","铁臂枪虾","钢炮臂虾","伞电蜥","电伞查特","宝宝暴龙","怪颚龙","冰雪龙","冰雪巨龙","仙子精灵","摔角鹰人","咚咚鼠","小碎钻","黏黏宝","黏美伊儿","黏美龙","钥圈兒","小木灵","朽木妖","南瓜精","南瓜怪人","冰宝","冰岩怪","嗡蝠","音波龙","哲尔尼亚斯","伊裴尔塔尔","基格尔德","蒂安希","胡帕","波尔凯尼恩","木木枭","投羽枭","狙射树枭","火斑喵","炎热喵","炽焰咆哮虎","球球海獅","花漾海狮","西狮海壬","小笃儿","喇叭啄鸟","铳嘴大鸟","猫鼬少","猫鼬探长","强颚鸡母虫","虫电宝","锹农炮虫","好胜蟹","好胜毛蟹","花舞鸟","萌虻","蝶结萌虻","岩狗狗","鬃岩狼人","弱丁鱼","好坏星","超坏星","泥驴仔","重泥挽马","滴蛛","滴蛛霸","伪螳草","兰螳花","睡睡菇","灯罩夜菇","夜盗火蜥","焰后蜥","童偶熊","穿着熊","甜竹竹","甜舞妮","甜冷美后","花疗环环","智挥猩","投掷猴","胆小虫","具甲武者","沙丘娃","噬沙堡爷","拳海参","属性：空","银伴战兽","小陨星","树枕尾熊","爆焰龟兽","托戈德玛尔","谜拟Ｑ","磨牙彩皮鱼","老翁龙","破破舵轮","心鳞宝","鳞甲龙","杖尾鳞甲龙","卡璞・鸣鸣","卡璞・蝶蝶","卡璞・哞哞","卡璞・鳍鳍","科斯莫古","科斯莫姆","索尔迦雷欧","露奈雅拉","虚吾伊德","爆肌蚊","费洛美螂","电束木","铁火辉夜","纸御剑","恶食大王","奈克洛兹玛","瑪機雅娜","玛夏多","毒贝比","四颚针龙","垒磊石","砰头小丑","捷拉奥拉","美录坦","美录梅塔","敲音猴","啪咚猴","轰擂金刚猩","炎兔儿","腾蹴小将","闪焰王牌","泪眼蜥","变涩蜥","千面避役","贪心栗鼠","藏饱栗鼠","稚山雀","蓝鸦","钢铠鸦","索侦虫","天罩虫","以欧路普","狡小狐","猾大狐","幼棉棉","白蓬蓬","毛辫羊","毛毛角羊","咬咬龟","暴噬龟","来电汪","逐电犬","小炭仔","大炭车","巨炭山","啃果虫","苹裹龙","丰蜜龙","沙包蛇","沙螺蟒","古月鸟","刺梭鱼","戽斗尖梭","电音婴","颤弦蝾螈","烧火蚣","焚焰蚣","拳拳蛸","八爪武师","来悲茶","怖思壶","迷布莉姆","提布莉姆","布莉姆温","捣蛋小妖","诈唬魔","长毛巨魔","堵拦熊","喵头目","魔灵珊瑚","葱游兵","踏冰人偶","迭失板","小仙奶","霜奶仙","列阵兵","啪嚓海胆","雪吞虫","雪绒蛾","巨石丁","冰砌鹅","爱管侍","莫鲁贝可","铜象","大王铜象","雷鸟龙","雷鸟海兽","鳃鱼龙","鳃鱼海兽","铝钢龙","多龙梅西亚","多龙奇","多龙巴鲁托","苍响","藏玛然特","无极汰那","熊徒弟","武道熊师","萨戮德","雷吉艾勒奇","雷吉铎拉戈","雪暴马","灵幽马","蕾冠王","诡角鹿","劈斧螳螂","月月熊","幽尾玄鱼","大狃拉","万针鱼","眷恋云","新叶喵","蒂蕾喵","魔幻假面喵","呆火鳄","炙烫鳄","骨纹巨声鳄","润水鸭","涌跃鸭","狂欢浪舞鸭","爱吃豚","飘香豚","团珠蛛","操陷蛛","豆蟋蟀","烈腿蝗","布拨","布土拨","巴布土拨","一对鼠","一家鼠","狗仔包","麻花犬","迷你芙","奥利纽","奥利瓦","怒鹦哥","盐石宝","盐石垒","盐石巨灵","炭小侍","红莲铠骑","苍炎刃鬼","光蚪仔","电肚蛙","电海燕","大电海燕","偶叫獒","獒教父","滋汁鼹","涂标客","纳噬草","怖纳噬草","原野水母","陆地水母","毛崖蟹","热辣娃","狠辣椒","虫滚泥","虫甲圣","飘飘雏","超能艳鸵","小锻匠","巧锻匠","巨锻匠","海地鼠","三海地鼠","下石鸟","波普海豚","海豚侠","噗隆隆","普隆隆姆","摩托蜥","拖拖蚓","晶光芽","晶光花","墓仔狗","墓扬犬","缠红鹤","走鲸","浩大鲸","轻身鳕","吃吼霸","米立龙","弃世猴","土王","奇麒麟","土龙节节","仆刀将军","雄伟牙","吼叫尾","猛恶菇","振翼发","爬地翅","沙铁皮","铁辙迹","铁包袱","铁臂膀","铁脖颈","铁毒蛾","铁荆棘","凉脊龙","冻脊龙","戟脊龙","索财灵","赛富豪","古简蜗","古剑豹","古鼎鹿","古玉鱼","轰鸣月","铁武者","故勒顿","密勒顿","波荡水","铁斑叶","裹蜜虫","斯魔茶","来悲粗茶","够赞狗","愿增猿","吉雉鸡","厄诡椪","铝钢桥龙","蜜集大蛇","破空焰","猛雷鼓","铁磐岩","铁头壳","太乐巴戈斯","桃歹郎"];
+  var NAMES = window.__pcltSpeciesNames || [];
   var BOSS_CN = {
     71501:'超级超梦X', 71502:'超级超梦Y', 73801:'超级拉帝亚斯', 73811:'超级拉帝欧斯',
     73821:'原始盖欧卡', 73831:'原始固拉多', 73841:'超级烈空坐', 77191:'超级蒂安希'
@@ -2406,7 +2516,6 @@
     } catch (e) { }
     return BOSS_CN[id] || FORM_CN[id] || NAMES[id - 1] || ('No.' + id);
   }
-
   // 在游戏冻结 API 之前捕获它
   try {
     var _freeze = Object.freeze;
@@ -2419,39 +2528,42 @@
       return _freeze.apply(Object, arguments);
     };
   } catch (e) { }
-
   function getAPI() { return window.__pcAPI || null; }
-
   var CSS = [
-    '#pcra{position:fixed;z-index:2147483000;top:70px;left:16px;width:360px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}',
+    '#pcra{position:fixed;z-index:2147483647;top:70px;left:16px;width:360px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}',
     '#pcra .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(255,255,255,.06);cursor:move;user-select:none}',
     '#pcra .hd b{flex:1;font-size:12px;color:#ffe08a}',
-    '#pcra .hd .ver{color:#7d8798;font-size:10px}',
+    '#pcra .hd .ver{color:#7d8798;font-size:12px}',
     '#pcra .m-close{background:none;border:0;color:#9aa4b2;font-size:15px;cursor:pointer;padding:0 2px}',
     '#pcra .body{padding:8px 10px 10px;max-height:66vh;overflow:auto}',
     '#pcra .row{padding:4px 2px;border-bottom:1px dashed rgba(255,255,255,.08)}',
-    '#pcra .row .n{color:#e9eef5;font-size:11px}',
+    '#pcra .row .n{color:#e9eef5;font-size:12px}',
     '#pcra .row .n small{color:#7d8798;margin-left:4px}',
-    '#pcra .row .r{color:#c9d2df;font-size:10px;margin-top:1px}',
+    '#pcra .row .r{color:#c9d2df;font-size:12px;margin-top:1px}',
     '#pcra .row .r b{color:#ffd479;font-weight:600}',
-    '#pcra .note{color:#7d8798;font-size:10px;line-height:1.6}',
-    '#pcra .btn{margin-top:6px;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer}',
+    '#pcra .note{color:#7d8798;font-size:12px;line-height:1.6}',
+    '#pcra .btn{margin-top:6px;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}',
+    '#pcra .btn[disabled]{opacity:.5;cursor:default}',
     '#pcra .optbtn{background:#2f6fb3;margin-left:4px}',
+    '#pcra .applybtn{background:#2a8f62;margin-left:4px}',
     '#pcra .sim{padding:0 10px 10px}',
-    '#pcra .sbtn{margin:6px 4px 0 0;background:#2f6fb3;color:#fff;border:0;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer}',
+    '#pcra .sbtn{margin:6px 4px 0 0;background:#2f6fb3;color:#fff;border:0;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}',
     '#pcra .sbtn[disabled]{opacity:.5;cursor:default}',
     '#pcra .sbtn.stop{background:#a33}',
     '#pcra .simout{max-height:22vh;overflow:auto}'
   ].join('');
-
   var box, bodyEl;
-
+  var APPLY = { busy: false, error: '', notice: '' };
+  function escApply(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
   function isMegaId(id) {
     var n = FORM_CN[id];
     return !!(n && n.indexOf('超级') === 0);
   }
   function readSave() { try { return JSON.parse(localStorage.getItem('gachamon-save-v1')); } catch (e) { return null; } }
-
   function bossTarget(save) {
     var z = (save && save.adv && save.adv.zone) || null;
     if (!z) return null;
@@ -2471,7 +2583,6 @@
     target.tag = z.chroma ? '异色' : z.mcap ? '捕获' : (tier ? '精英 ' + tier : '');
     return target;
   }
-
   var EDITOR_REV = null;
   function editorReverse() {
     if (EDITOR_REV) return EDITOR_REV;
@@ -2494,7 +2605,6 @@
     EDITOR_REV = rev;
     return rev;
   }
-
   // 识别游戏内的 EventTeam 弹窗：「队伍 对 X」「精英 I 对 X」「捕获 对 X」等
   function detectEditor() {
     try {
@@ -2546,7 +2656,6 @@
       return { bossId: bossId, name: found.name, label: label, tier: tier, zoneId: zoneId, level: lvl, team: team, keys: keys };
     } catch (e) { return null; }
   }
-
   function editorTarget(ed) {
     var t = { id: ed.bossId, level: ed.level, boss: true };
     var tt = ed.tier, tag = '';
@@ -2557,7 +2666,20 @@
     t.tag = tag;
     return t;
   }
-
+  var LAST_RAID_EDITOR = null;
+  function captureRaidEditor(ed) {
+    if (ed === undefined) ed = detectEditor();
+    if (!ed) return null;
+    try {
+      var API = getAPI();
+      if (API && API.Screens && API.Screens.raid && typeof API.Screens.raid.page === 'function') {
+        var page = API.Screens.raid.page();
+        if (page === 'candy' || page === 'bloc') return null;
+      }
+    } catch (e) { }
+    LAST_RAID_EDITOR = ed;
+    return ed;
+  }
   // 计算「单次期望伤害」：与游戏 gt() 相同的伤害公式，用于把 counterParts 的评分拆成 输出 × 生存
   function damageOf(mon, target, API) {
     var G = API.Game, C = API.CONFIG || {};
@@ -2597,13 +2719,11 @@
     });
     return best;
   }
-
   function fmtTastePct(p) {
     var n = Math.round(p * 10) / 10;
     if (Math.abs(n - Math.round(n)) < 0.05) return String(Math.round(n));
     return n.toFixed(1);
   }
-
   function actualTasteText(API, mon) {
     if (!mon || !mon.taste) return '无';
     var T = API.TASTES;
@@ -2628,7 +2748,6 @@
     var out = pos.concat(neg);
     return out.length ? out.join(' / ') : '无';
   }
-
   function bestAttackTaste(API, mon, target) {
     var Adv = API.Adventure;
     var cases = [
@@ -2646,14 +2765,15 @@
     }
     return best;
   }
-
   function compute(poolOverride) {
     var API = getAPI();
     if (!API) return { error: '还没捕获到游戏内部 API（需要页面加载前运行脚本）' };
     var save = readSave();
     if (!save) return { error: '还没读到存档' };
     var ed = detectEditor();
-    var target = ed ? editorTarget(ed) : bossTarget(save);
+    captureRaidEditor(ed);
+    var targetEd = ed || LAST_RAID_EDITOR;
+    var target = targetEd ? editorTarget(targetEd) : bossTarget(save);
     if (!target) return { error: '当前不在团战/传说区域' };
     var G = API.Game, Adv = API.Adventure;
     var all = poolOverride ? poolOverride.slice() : (G.allMons ? G.allMons() : save.mons.slice());
@@ -2745,13 +2865,9 @@
     if (!team.length) team = scored.slice(0, 6);
     return { target: target, team: team, all: scored };
   }
-
-
   // ===== 真实战斗模拟（Worker 沙箱，重放游戏代码）=====
-  var WORKER_SRC = "// PokeCatch battle simulation worker (own sandbox harness)\nvar W = { loaded: false, T: null, saveStr: null, store: null, fake: null };\nvar simNow = 0;\nfunction mkStub(tag) {\n  const fn = function () { };\n  return new Proxy(fn, {\n    get(t, k) {\n      if (k in t) return t[k];\n      if (k === Symbol.toPrimitive) return () => '';\n      if (k === Symbol.iterator) return function* () { };\n      if (k === 'style' || k === 'classList' || k === 'dataset') return mkStub(tag);\n      if (k === 'children' || k === 'childNodes') return [];\n      if (k === 'length') return 0;\n      if (k === 'value' || k === 'textContent' || k === 'innerHTML' || k === 'innerText' || k === 'id' || k === 'className' || k === 'tagName' || k === 'href' || k === 'src') return '';\n      if (k === 'parentNode' || k === 'parentElement' || k === 'firstChild' || k === 'lastChild' || k === 'firstElementChild' || k === 'lastElementChild' || k === 'nextSibling' || k === 'previousSibling' || k === 'offsetParent') return mkStub(tag);\n      if (k === 'getBoundingClientRect') return () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 });\n      if (k === 'querySelectorAll' || k === 'getElementsByClassName' || k === 'getElementsByTagName' || k === 'getAnimations') return () => [];\n      if (typeof k === 'string' && /^(offset|client|scroll)(Width|Height|Top|Left)$/.test(k)) return 0;\n      if (k === 'closest') return () => mkStub(tag);\n      if (k === 'matches') return () => false;\n      if (k === 'appendChild' || k === 'removeChild' || k === 'insertBefore' || k === 'replaceChildren') return (c) => c || mkStub(tag);\n      if (k === 'addEventListener' || k === 'removeEventListener' || k === 'dispatchEvent' || k === 'focus' || k === 'blur' || k === 'click' || k === 'remove' || k === 'setAttribute' || k === 'getAttribute' || k === 'removeAttribute' || k === 'toggleAttribute' || k === 'scrollIntoView') return () => mkStub(tag);\n      if (k === 'hidden' || k === 'checked' || k === 'disabled' || k === 'open' || k === 'isConnected') return false;\n      if (k === 'tagName') return 'DIV';\n      return mkStub(tag);\n    },\n    apply() { return mkStub(tag); },\n    set(t, k, v) { t[k] = v; return true; },\n    has() { return true; }\n  });\n}\nfunction makeStorage(map) {\n  return {\n    getItem: (k) => (map.has(k) ? map.get(k) : null),\n    setItem: (k, v) => { map.set(k, String(v)); },\n    removeItem: (k) => { map.delete(k); },\n    clear: () => map.clear(),\n    key: (i) => { const a = [...map.keys()]; return i < a.length ? a[i] : null; },\n    get length() { return map.size; }\n  };\n}\nfunction buildGlobals(storeMap) {\n  const doc = mkStub('document');\n  doc.readyState = 'complete';\n  doc.createElement = () => mkStub('el');\n  doc.createElementNS = () => mkStub('el');\n  doc.getElementById = () => mkStub('el');\n  doc.querySelector = () => mkStub('el');\n  doc.querySelectorAll = () => [];\n  doc.addEventListener = () => { };\n  doc.removeEventListener = () => { };\n  doc.body = mkStub('body');\n  doc.head = mkStub('head');\n  doc.documentElement = mkStub('html');\n  doc.documentElement.appendChild = () => { };\n  doc.fonts = { ready: Promise.resolve(), load: () => Promise.resolve() };\n  doc.hidden = false;\n  doc.visibilityState = 'visible';\n  doc.cookie = '';\n  doc.createTreeWalker = () => ({ nextNode: () => null, currentNode: null });\n  doc.createNodeIterator = () => ({ nextNode: () => null, currentNode: null });\n  doc.elementsFromPoint = () => [];\n  doc.defaultView = null;\n  const noop = () => { };\n  let tid = 1;\n  const G0 = {};\n  const fake = {\n    document: doc,\n    localStorage: makeStorage(storeMap),\n    sessionStorage: makeStorage(new Map()),\n    location: { href: 'https://pokecatch-online.app/', origin: 'https://pokecatch-online.app', protocol: 'https:', host: 'pokecatch-online.app', hostname: 'pokecatch-online.app', pathname: '/', search: '', hash: '', reload: noop, replace: noop, assign: noop },\n    navigator: { userAgent: 'simulation', onLine: false, language: 'zh-CN', languages: ['zh-CN'], vibrate: noop, sendBeacon: () => false, clipboard: mkStub('clip'), maxTouchPoints: 0 },\n    history: mkStub('history'),\n    fetch: () => Promise.reject(new TypeError('offline')),\n    XMLHttpRequest: function () { throw new Error('offline'); },\n    WebSocket: function () { throw new Error('offline'); },\n    EventSource: undefined,\n    supabase: mkStub('supabase'),\n    addEventListener: noop, removeEventListener: noop, dispatchEvent: () => true,\n    setTimeout: (f, ms, ...a) => { const id = tid++; if (!ms && typeof f === 'function') queueMicrotask(() => f(...a)); return id; },\n    setInterval: () => tid++, clearTimeout: noop, clearInterval: noop,\n    requestAnimationFrame: () => tid++, cancelAnimationFrame: noop, requestIdleCallback: () => tid++, cancelIdleCallback: noop,\n    matchMedia: () => ({ matches: false, media: '', addEventListener: noop, removeEventListener: noop, addListener: noop, removeListener: noop }),\n    getComputedStyle: () => mkStub('style'),\n    innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, screen: { width: 1280, height: 800 }, scrollX: 0, scrollY: 0,\n    scrollTo: noop, scrollBy: noop, alert: noop, confirm: () => false, prompt: () => null, open: () => null, print: noop, focus: noop, blur: noop,\n    Image: function () { return mkStub('img'); }, Audio: function () { return mkStub('audio'); },\n    AudioContext: undefined, webkitAudioContext: undefined,\n    IntersectionObserver: class { observe() { } unobserve() { } disconnect() { } },\n    ResizeObserver: class { observe() { } unobserve() { } disconnect() { } },\n    MutationObserver: class { observe() { } unobserve() { } disconnect() { } },\n    BroadcastChannel: class { postMessage() { } close() { } addEventListener() { } removeEventListener() { } },\n    Notification: undefined, indexedDB: undefined, caches: undefined, speechSynthesis: undefined,\n    CSS: { escape: (s) => String(s), supports: () => false },\n    console: { log: noop, info: noop, warn: noop, debug: noop, error: noop, trace: noop, group: noop, groupEnd: noop, table: noop, time: noop, timeEnd: noop },\n    LANG_PICK: { pref: 'auto', lang: 'zh' }, LANG_FILES: { fr: [], en: [], es: [], zh: [] }, ADMIN_FILES: [], LANG_LOAD: noop,\n    SW_REG: null, BOOT_FAIL: noop, GAME_INTRO: '', CDN: '', BUILD: 'simulation',\n    Theme: { PREFS: ['auto', 'light', 'dark'], pref: 'auto', resolved: 'light', set: noop },\n    performance: { now: () => Date.now() },\n    __PCT__: undefined,\n    crypto: globalThis.crypto,\n    structuredClone: globalThis.structuredClone,\n    Blob: globalThis.Blob,\n    URL: globalThis.URL,\n    MessageChannel: globalThis.MessageChannel,\n    TextEncoder: globalThis.TextEncoder,\n    TextDecoder: globalThis.TextDecoder\n  };\n  fake.NodeFilter = class { static SHOW_ELEMENT = 1; static SHOW_TEXT = 4; static SHOW_ALL = 0xFFFFFFFF; };\n  fake.atob = (x) => globalThis.atob(x);\n  fake.btoa = (x) => globalThis.btoa(x);\n  for (const n of 'Element HTMLElement Node HTMLInputElement HTMLCanvasElement HTMLImageElement SVGElement Document Window DOMParser Text DocumentFragment KeyboardEvent MouseEvent PointerEvent TouchEvent FocusEvent Touch Image Audio'.split(' ')) fake[n] = class { };\n  const G = new Proxy(fake, {\n    has: (o, k) => typeof k === 'string' && k in o,\n    get: (o, k) => {\n      if (k in o) return o[k];\n      const v = globalThis[k];\n      return typeof v === 'function' && typeof k === 'string' && /^[a-z]/.test(k) ? v.bind(globalThis) : v;\n    },\n    set: (o, k, v) => { o[k] = v; return true; },\n    deleteProperty: (o, k) => { delete o[k]; return true; }\n  });\n  fake.window = G; fake.self = G; fake.globalThis = G; fake.top = G; fake.parent = G; fake.frames = G;\n  return { G: G, fake: fake };\n}\nfunction transformGame(src) {\n  let code = src;\n  const pm = /([\\w$]+)=new Proxy\\(Object\\.create\\(null\\),\\{get:/.exec(code);\n  if (!pm) throw new Error('Format du code du jeu non reconnu');\n  code = code.slice(0, pm.index) + pm[1] + '=globalThis.__PCT__=' + code.slice(pm.index + pm[1].length + 1);\n  const appRe = /[\\w$]\\.App\\s*=\\s*\\{/g;\n  let m, appIdx = -1;\n  while ((m = appRe.exec(code))) appIdx = m.index;\n  if (appIdx > 0) {\n    const cut = Math.max(code.lastIndexOf('}(),function(){', appIdx), code.lastIndexOf('}(),(()=>{', appIdx));\n    if (cut > 0) code = code.slice(0, cut + 3) + '})();';\n  }\n  return code.split('typeof document>\"u\"').join('!0');\n}\nfunction loadGame(src, saveStr) {\n  const map = new Map([['gachamon-save-v1', saveStr]]);\n  const env = buildGlobals(map);\n  const G = env.G;\n  new Function('__G__', 'with(__G__){' + transformGame(src) + '\\n}')(G);\n  const T = G.__PCT__;\n  if (!T || !T.Game || !T.Adventure || !T.STORY || !T.CONFIG) throw new Error('Moteur du jeu incomplet');\n  T.Game.load();\n  W = { loaded: true, T: T, saveStr: saveStr, store: map, fake: env.fake };\n  return W;\n}\nfunction simTeam(args, report) {\n  const T = W.T, G = T.Game, A = T.Adventure, C = T.CONFIG, LZ = T.LegendZones;\n  const saveKey = (C.SAVE_KEY || 'gachamon-save-v1');\n  W.store.set(saveKey, W.saveStr);\n  G.load();\n  const z0 = G.S.adv && G.S.adv.zone;\n  let zoneId, tier, chroma = false, keys = [];\n  if (args.zoneId != null) {\n    zoneId = Number(args.zoneId) || 0; tier = Number(args.tier) || 0;\n    chroma = tier === 6;\n    keys = (args.keys && args.keys.length) ? args.keys.slice() : ['zone:' + zoneId];\n  } else {\n    if (!z0) return { error: '当前不在团战/传说区域' };\n    zoneId = Number(z0.id); tier = Number(z0.elite) || 0; chroma = !!z0.chroma;\n    if (chroma) tier = 6;\n    if (z0.mcap) {\n      tier = 7;\n      try { const zc = LZ.get(z0.id); if (zc && zc.base) zoneId = Number(zc.base) || zoneId; } catch (e) { }\n    }\n    for (const k of [z0.id, z0.foe, zoneId]) if (k != null) { const s = 'zone:' + k; if (keys.indexOf(s) < 0) keys.push(s); }\n  }\n  let uidList = [];\n  if (Array.isArray(args.teamSpecs) && args.teamSpecs.length) {\n    // 理论队伍：在副本里临时生成这些宝可梦\n    for (const spec of args.teamSpecs.slice(0, 6)) {\n      try {\n        const mon = G.makeMon(Number(spec.id), Number(spec.level) || 100, { shiny: false });\n        mon.rank = Number(spec.rank) || 0;\n        if (spec.uid) mon.uid = String(spec.uid);\n        if (spec.taste) mon.taste = spec.taste;\n        G.S.mons.push(mon);\n        uidList.push(mon.uid);\n      } catch (e) { }\n    }\n  } else {\n    uidList = (args.uids || []).slice(0, 6).map(String);\n  }\n  if (!uidList.length) return { error: '队伍为空' };\n  // 当前队伍 / 推荐队伍：保留 BOX 宝可梦的实际闪光与口味；\n  // 评分最高队伍走 teamSpecs，创建时已设为无闪光加成，口味按 spec.taste 设置。\n  // 打开被时间/条件锁住的区域（只影响副本）\n  try {\n    LZ.shut = () => false;\n    if (typeof LZ.state === 'function') {\n      const origState = LZ.state;\n      LZ.state = function (z) { const r = origState.apply(this, arguments); return r === 'closed' ? 'open' : r; };\n    }\n    LZ.eliteOpen = () => true; LZ.eliteCan = () => true;\n    if (typeof LZ.leagueOpen === 'function') LZ.leagueOpen = () => true;\n    if (typeof LZ.leagueCan === 'function') LZ.leagueCan = () => true;\n    if (chroma && typeof LZ.chromaStage === 'function') LZ.chromaStage = () => 2;\n  } catch (e) { }\n  G.S.adv.zone = null;\n  G.S.eventTeams = G.S.eventTeams || {};\n  for (const k of keys) G.S.eventTeams[k] = uidList.slice();\n  const ok = A.startZone(zoneId, tier);\n  if (!ok) return { error: 'startZone 失败（' + zoneId + '/' + tier + '）' };\n  const runs = Math.max(1, Number(args.runs) || 8);\n  const budgetMs = Math.max(10000, Number(args.budgetMs) || 600000);\n  const maxSteps = Math.max(20000, Number(args.maxSteps) || 900000);\n  const t0 = Date.now();\n  let t = 0, n = 0, attempts = 0, wins = 0, bossUid = null, seenBoss = false, win = false;\n  const dt = C.ACTION_MS / Math.max(1, A.speed ? A.speed() : 1);\n  while (attempts < runs && n < maxSteps && Date.now() - t0 < budgetMs) {\n    try { G.setClock && G.setClock(t0 + t); } catch (e) { }\n    A.addTime(C.ACTION_MS);\n    const ev = A.step() || [];\n    for (let k = 0; k < ev.length; k++) {\n      const e = ev[k];\n      if (e.type === 'battleStart' && e.enemy && Number(e.enemy.id) === zoneId) {\n        seenBoss = true; bossUid = e.enemy.uid || null; win = false;\n      } else if (e.type === 'enemyKo' && seenBoss && (!bossUid || e.uid === bossUid)) {\n        win = true;\n      } else if (e.type === 'eliteWin') {\n        win = true;\n      } else if (e.type === 'zoneLoop' || e.type === 'zoneDone' || e.type === 'eliteDone' || e.type === 'legendFled') {\n        attempts++;\n        if (win) wins++;\n        win = false; seenBoss = false; bossUid = null;\n        if (report) report(attempts, runs, wins);\n      }\n    }\n    t += dt; n++;\n    if (!G.S.adv.zone) {\n      if (!A.startZone(zoneId, tier)) break;\n    }\n  }\n  return {\n    attempts: attempts, wins: wins, winRate: attempts ? wins / attempts : 0,\n    steps: n, zoneId: zoneId, tier: tier, wallMs: Date.now() - t0,\n    avgMs: attempts ? Math.round((Date.now() - t0) / attempts) : 0\n  };\n}\nself.onmessage = async function (e) {\n  const m = e.data || {};\n  if (m.type === 'init') {\n    try {\n      if (m.id != null) self.postMessage({ id: m.id, type: 'progress', label: '加载游戏代码…' });\n      loadGame(m.src, m.save);\n      self.postMessage({ id: m.id, ok: true, type: 'ready' });\n    } catch (err) {\n      self.postMessage({ id: m.id, ok: false, type: 'error', error: String((err && err.message) || err) });\n    }\n  } else if (m.type === 'task') {\n    try {\n      if (m.save) W.saveStr = m.save;\n      if (m.name === 'simulate') {\n        const res = simTeam(m.args || {}, (done, total, wins) => self.postMessage({ id: m.id, type: 'progress', done: done, total: total, wins: wins }));\n        self.postMessage({ id: m.id, ok: true, type: 'result', result: res });\n      } else {\n        throw new Error('未知任务');\n      }\n    } catch (err) {\n      self.postMessage({ id: m.id, ok: false, type: 'error', error: String((err && err.message) || err) });\n    }\n  }\n};\n";
-  var SIM = { worker: null, ready: null, seq: 1, pending: {}, busy: false, status: '', results: {}, simEl: null, kind: '', gen: 0 };
+  var SIM = { busy: false, status: '', results: {}, simEl: null, kind: '', gen: 0, reqId: null };
   var OPT = null;
-
   function savedZoneTeam(save) {
     try {
       var z = save.adv && save.adv.zone;
@@ -2763,84 +2879,25 @@
       return (a || []).slice(0, 6);
     } catch (e) { return []; }
   }
-
-  function bundleUrl() {
-    try {
-      var list = [].slice.call(document.scripts || []).map(function (s) { return s.src; })
-        .filter(function (u) { return u && /\/bundle\/.*\.js/.test(u); });
-      if (list.length) return Promise.resolve(list[list.length - 1]);
-    } catch (e) { }
-    return fetch(location.origin + '/boot.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
-      var m = t.match(/app\.[0-9a-z]{6,}\.js/);
-      if (!m) throw new Error('找不到游戏 bundle');
-      return location.origin + '/bundle/' + m[0];
-    });
-  }
-
-  function ensureWorker() {
-    if (SIM.ready) return SIM.ready;
-    var gen = SIM.gen;
-    SIM.ready = (async function () {
-      SIM.status = '下载游戏代码…'; renderSim();
-      var url = await bundleUrl();
-      var src = await fetch(url, { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error('下载失败'); return r.text(); });
-      if (gen !== SIM.gen) throw new Error('已停止');
-      var saveStr = localStorage.getItem('gachamon-save-v1');
-      if (!saveStr) throw new Error('读不到存档');
-      SIM.status = '启动沙箱…'; renderSim();
-      var blob = new Blob([WORKER_SRC], { type: 'text/javascript' });
-      var w = new Worker(URL.createObjectURL(blob));
-      SIM.worker = w;
-      w.onmessage = function (ev) {
-        var m = ev.data || {};
-        if (m.type === 'progress') {
-          if (m.id != null && m.done != null) {
-            var kl = SIM.kind === 'current' ? '当前队伍' : SIM.kind === 'rec' ? '推荐队伍' : SIM.kind === 'opt' ? '评分最高队伍' : '';
-            SIM.status = '模拟' + kl + '… 第 ' + m.done + '/' + (m.total || '?') + ' 次' + (m.wins != null ? '（胜 ' + m.wins + '）' : '');
-            renderSim();
-          }
-          return;
-        }
-        if (m.id != null && SIM.pending[m.id]) {
-          var p = SIM.pending[m.id]; delete SIM.pending[m.id];
-          if (m.ok) p.resolve(m.result == null ? m : m.result); else p.reject(new Error(m.error || '模拟失败'));
-        }
-      };
-      w.onerror = function () {
-        if (SIM.worker === w) { SIM.worker = null; SIM.ready = null; }
-        SIM.status = '沙箱启动失败（可能被 CSP 拦截）';
-        renderSim();
-      };
-      await new Promise(function (resolve, reject) {
-        SIM.pending[0] = { resolve: resolve, reject: reject };
-        w.postMessage({ type: 'init', id: 0, src: src, save: saveStr });
-      });
-      SIM.status = ''; renderSim();
-      return w;
-    })();
-    SIM.ready.catch(function (e) {
-      SIM.ready = null;
-      if (SIM.worker) { try { SIM.worker.terminate(); } catch (x) { } SIM.worker = null; }
-      if (e && e.message === '已停止') { SIM.status = '已停止'; renderSim(); return; }
-      SIM.status = '失败：' + String((e && e.message) || e); renderSim();
-    });
-    return SIM.ready;
-  }
-
   function simulate(team, runs, ctx, gen, specs) {
-    return ensureWorker().then(function (w) {
-      if (gen != null && gen !== SIM.gen) throw new Error('已停止');
-      return new Promise(function (resolve, reject) {
-        var id = SIM.seq++;
-        SIM.pending[id] = { resolve: resolve, reject: reject };
-        var args = { uids: team, runs: runs, budgetMs: 360000 };
-        if (specs) args.teamSpecs = specs;
-        if (ctx) { args.zoneId = ctx.zoneId; args.tier = ctx.tier; args.keys = ctx.keys; }
-        w.postMessage({ type: 'task', id: id, name: 'simulate', save: localStorage.getItem('gachamon-save-v1'), args: args });
-      });
+    if (gen != null && gen !== SIM.gen) return Promise.reject(new Error('已停止'));
+    if (!window.__pcltSim) return Promise.reject(new Error('模拟 Worker 未就绪'));
+    var args = { uids: team, runs: runs, budgetMs: 360000 };
+    if (specs) args.teamSpecs = specs;
+    if (ctx) { args.zoneId = ctx.zoneId; args.tier = ctx.tier; args.keys = ctx.keys; }
+    var p = window.__pcltSim.request('simulate', args, {
+      onProgress: function (m) {
+        if (gen != null && gen !== SIM.gen) return;
+        if (m && m.done != null) {
+          var kl = SIM.kind === 'current' ? '当前队伍' : SIM.kind === 'rec' ? '推荐队伍' : SIM.kind === 'opt' ? '评分最高队伍' : '';
+          SIM.status = '模拟' + kl + '… 第 ' + m.done + '/' + (m.total || '?') + ' 次' + (m.wins != null ? '（胜 ' + m.wins + '）' : '');
+          renderSim();
+        }
+      }
     });
+    SIM.reqId = p.requestId;
+    return p;
   }
-
   function teamNames(save, uids) {
     var by = {};
     (save.mons || []).forEach(function (m) { by[m.uid] = m; });
@@ -2850,7 +2907,6 @@
       return nm(Number(m.id)) + (m.shiny ? '✨' : '') + '·阶' + (Number(m.rank) || 0);
     }).join('、');
   }
-
   function catchEstimate(save) {
     try {
       var z = save.adv && save.adv.zone; var API = getAPI(); var rate = 0.01;
@@ -2860,7 +2916,6 @@
     } catch (e) { }
     return null;
   }
-
   function simLine(kind) {
     var r = SIM.results[kind];
     if (!r) return '<div class="note">尚未模拟。</div>';
@@ -2873,7 +2928,6 @@
     var tlabel = r.teamLabel || teamNames(save, r.team);
     return '<div class="note">' + txt + '<br>队伍：' + tlabel + '</div>';
   }
-
   function renderSim() {
     if (!SIM.simEl) return;
     var h = '<div class="note">真实战斗模拟</div>';
@@ -2894,20 +2948,18 @@
       };
     });
   }
-
   function stopSim() {
     if (!SIM.busy) return;
     SIM.gen = (SIM.gen || 0) + 1;
-    var w = SIM.worker;
-    if (w) { try { w.terminate(); } catch (e) { } }
-    SIM.worker = null; SIM.ready = null;
-    var pend = SIM.pending; SIM.pending = {};
-    Object.keys(pend).forEach(function (id) { try { pend[id].reject(new Error('已停止')); } catch (e) { } });
+    var rid = SIM.reqId;
+    SIM.reqId = null;
+    if (rid != null && window.__pcltSim) {
+      try { window.__pcltSim.cancel(rid); } catch (e) { }
+    }
     SIM.busy = false;
     SIM.status = '已停止';
     renderSim();
   }
-
   function runSim(kind) {
     if (SIM.busy) return;
     SIM.results = {};
@@ -2915,6 +2967,8 @@
     var save = readSave(); if (!save) { SIM.status = '读不到存档'; renderSim(); return; }
     var API = getAPI();
     var ed = detectEditor();
+    captureRaidEditor(ed);
+    var contextEd = ed || LAST_RAID_EDITOR;
     var team = [], specs = null, teamLabel = '';
     if (kind === 'current') {
       team = (ed && ed.team.length) ? ed.team.slice() : savedZoneTeam(save);
@@ -2938,7 +2992,7 @@
     if (!team.length) { SIM.status = '没有可模拟的队伍'; renderSim(); return; }
     if (team.length < 6) { SIM.status = '队伍不足 6 只'; renderSim(); return; }
     var ctx = null;
-    if (ed) ctx = { zoneId: ed.zoneId, tier: ed.tier, keys: ed.keys };
+    if (contextEd) ctx = { zoneId: contextEd.zoneId, tier: contextEd.tier, keys: contextEd.keys };
     SIM.gen = (SIM.gen || 0) + 1;
     var gen = SIM.gen;
     SIM.busy = true; SIM.kind = kind; SIM.status = '准备中…'; renderSim();
@@ -2955,7 +3009,6 @@
       SIM.busy = false; renderSim();
     });
   }
-
   function fullDexPool(API) {
     var G = API.Game, out = [];
     var ids = Object.keys(G.DEX || {}).map(Number).filter(function (id) { return id > 0; });
@@ -2966,7 +3019,6 @@
     });
     return out;
   }
-
   function monRowHTML(c, i) {
     var rankTxt = ' · 阶 ' + c.rank;
     if (Math.abs(c.effRank - c.rank) > 0.001) rankTxt += '（生效 ' + (Math.round(c.effRank * 10) / 10) + '）';
@@ -2975,11 +3027,9 @@
       ' <small>Lv.' + c.level + rankTxt + (c.legend ? ' · 传说' : '') + tasteTxt + '</small></div>' +
       '<div class="r">评分 <b>' + c.value.toFixed(1) + '</b> · 输出 <b>' + Math.round(c.damage) + '</b> · 生存 <b>' + (c.survival || 0).toFixed(1) + '</b></div></div>';
   }
-
   function targetSig(t) {
     return t ? (t.id + '|' + (t.elite || 0) + '|' + t.level) : '';
   }
-
   function runOptimal() {
     var API = getAPI();
     if (!API) { SIM.status = '还没捕获到游戏 API'; renderSim(); return; }
@@ -2990,7 +3040,309 @@
     OPT = { team: res.team, target: res.target, sig: targetSig(res.target) };
     render();
   }
-
+  async function applyRaidTeam() {
+    if (APPLY.busy || SIM.busy) return;
+    var API = getAPI();
+    if (!API || !API.Game) {
+      APPLY.error = '还没捕获到游戏接口，请刷新页面后再试';
+      APPLY.notice = '';
+      render();
+      return;
+    }
+    function q(sel, root) { try { return (root || document).querySelector(sel); } catch (e) { return null; } }
+    function qa(sel, root) { try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); } catch (e) { return []; } }
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    function waitFor(fn, ms) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        (function tick() {
+          var v = null;
+          try { v = fn(); } catch (e) { }
+          if (v) return resolve(v);
+          if (Date.now() - t0 >= (ms || 2000)) return resolve(null);
+          setTimeout(tick, 30);
+        })();
+      });
+    }
+    function setField(el, v) {
+      if (!el) return;
+      try {
+        var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        d.set.call(el, v);
+      } catch (e) { el.value = v; }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function center(el) {
+      var r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }
+    function tap(el) {
+      if (!el) return;
+      var c = center(el);
+      var base = {
+        bubbles: true, cancelable: true, composed: true, pointerId: 7,
+        pointerType: 'mouse', isPrimary: true, button: 0, clientX: c.x, clientY: c.y
+      };
+      var down = Object.assign({ buttons: 1 }, base);
+      var up = Object.assign({ buttons: 0 }, base);
+      el.dispatchEvent(new PointerEvent('pointerdown', down));
+      el.dispatchEvent(new PointerEvent('pointerup', up));
+    }
+    function interfaceError() {
+      APPLY.error = '请进入团战配队队伍编辑界面';
+      APPLY.notice = '';
+      render();
+    }
+    function raidEditorOpen() {
+      var modal = q('#evt-pick.open');
+      if (!modal || !modal.querySelector('#evt-team')) return false;
+      var ed = null;
+      try { ed = detectEditor(); } catch (e) { }
+      if (!ed) return false;
+      var page = null;
+      try {
+        if (API.Screens && API.Screens.raid && typeof API.Screens.raid.page === 'function') page = API.Screens.raid.page();
+      } catch (e) { }
+      if (page === 'candy' || page === 'bloc') return false;
+      return true;
+    }
+    if (!raidEditorOpen()) {
+      interfaceError();
+      return;
+    }
+    var ed = null;
+    try { ed = detectEditor(); } catch (e) { }
+    if (!ed) {
+      interfaceError();
+      return;
+    }
+    var G = API.Game, S = G.S;
+    if (!S || !Array.isArray(S.mons)) {
+      APPLY.error = '读不到游戏存档';
+      APPLY.notice = '';
+      render();
+      return;
+    }
+    var result = compute();
+    if (result.error) {
+      APPLY.error = String(result.error);
+      APPLY.notice = '';
+      render();
+      return;
+    }
+    var teamSize = 6;
+    var uids = ((result.team || []).map(function (c) { return c.uid; })).filter(Boolean);
+    if (uids.length !== teamSize) {
+      APPLY.error = '推荐队伍数据不完整';
+      APPLY.notice = '';
+      render();
+      return;
+    }
+    var by = {};
+    S.mons.forEach(function (m) { if (m && m.uid) by[m.uid] = m; });
+    if (uids.some(function (u) { return !by[u]; })) {
+      APPLY.error = '推荐队伍中有宝可梦已不在当前 PC 中';
+      APPLY.notice = '';
+      render();
+      return;
+    }
+    var keys = {};
+    for (const u of uids) {
+      const m = by[u];
+      const key = m.id + ':' + (m.shiny ? 's' : 'n');
+      if (keys[key]) {
+        APPLY.error = '推荐队伍不符合每个种类普通/异色各一只的限制';
+        APPLY.notice = '';
+        render();
+        return;
+      }
+      keys[key] = 1;
+    }
+    if (G.teamApart) {
+      for (let a = 0; a < uids.length; a++) for (let b = 0; b < a; b++) {
+        let apart = false;
+        try { apart = !!G.teamApart(by[uids[a]], by[uids[b]]); } catch (e) { }
+        if (apart) {
+          APPLY.error = '推荐队伍包含不能同时上场的传说宝可梦';
+          APPLY.notice = '';
+          render();
+          return;
+        }
+      }
+    }
+    function teamNow() {
+      try {
+        var e2 = detectEditor();
+        return e2 && e2.team ? e2.team.slice() : [];
+      } catch (e) { return []; }
+    }
+    function slotEl(uid) {
+      return qa('#evt-team .slot').find(function (s) { return s.getAttribute('data-uid') === uid; }) || null;
+    }
+    function cellEl(uid) {
+      return qa('#evt-pc .pc-cell').find(function (c) { return c.getAttribute('data-uid') === uid; }) || null;
+    }
+    async function closeFilters() {
+      if (q('#evt-shiny.on')) {
+        var sh = q('#evt-shiny');
+        if (sh) sh.click();
+        await sleep(40);
+      }
+      for (var i = 0; i < 12; i++) {
+        var all = q('#evt-active [data-clear="all"]');
+        if (all) { all.click(); await sleep(40); continue; }
+        var pills = qa('#evt-active [data-clear]');
+        if (pills.length) { pills[0].click(); await sleep(40); continue; }
+        break;
+      }
+      var search = q('#evt-search');
+      if (search) setField(search, '');
+    }
+    function gameNames(id) {
+      var out = [];
+      function add(v) {
+        if (v == null) return;
+        v = String(v).trim();
+        if (v && out.indexOf(v) < 0) out.push(v);
+      }
+      var dex = API.POKEDEX;
+      function speciesName(x) {
+        if (!dex) return null;
+        if (Array.isArray(dex)) {
+          for (var i = 0; i < dex.length; i++) if (Number(dex[i] && dex[i].id) === Number(x)) return dex[i].name || null;
+          return null;
+        }
+        var row = dex[x];
+        return row && row.name ? row.name : null;
+      }
+      add(speciesName(id));
+      add(nm(id));
+      try {
+        if (API.FORMS && API.FORMS.isForm && API.FORMS.isForm(id)) {
+          var base = API.FORMS.baseOf(id);
+          if (base && base !== id) {
+            add(speciesName(base));
+            add(nm(base));
+            var lab = API.FORMS.label ? API.FORMS.label(id) : '';
+            if (lab) {
+              var bn = speciesName(base) || nm(base);
+              add(bn + '·' + lab);
+              add(bn + ' ' + lab);
+              add(lab);
+            }
+          }
+        }
+      } catch (e) { }
+      return out;
+    }
+    async function findCell(uid) {
+      var cell = cellEl(uid);
+      if (cell) return cell;
+      var m = by[uid];
+      var names = gameNames(m.id);
+      var search = q('#evt-search');
+      for (const name of names) {
+        if (!search) break;
+        setField(search, name);
+        await sleep(90);
+        cell = await waitFor(function () { return cellEl(uid); }, 1600);
+        if (cell) return cell;
+      }
+      if (search) { setField(search, ''); await sleep(90); }
+      cell = cellEl(uid);
+      if (cell) return cell;
+      var grid = q('#evt-pc');
+      if (!grid) return null;
+      var sc = grid;
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      sc = sc || document.scrollingElement;
+      if (!sc) return null;
+      var y0 = sc.scrollTop;
+      for (var i = 0; i < 60 && !cell; i++) {
+        sc.scrollTop = y0 + i * Math.max(200, sc.clientHeight * 0.7);
+        await sleep(110);
+        cell = cellEl(uid);
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) break;
+      }
+      return cell;
+    }
+    async function takeOut(uid) {
+      var s = slotEl(uid);
+      if (!s) throw new Error(nm(by[uid].id) + ' 不在当前队伍槽位里');
+      s.scrollIntoView({ block: 'center' });
+      await sleep(40);
+      tap(s);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) < 0; }, 2200);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 从队伍里移出失败');
+    }
+    async function putIn(uid) {
+      var cell = await findCell(uid);
+      if (!cell) throw new Error(nm(by[uid].id) + ' 在队伍编辑界面的 PC 中找不到');
+      cell.scrollIntoView({ block: 'center' });
+      await sleep(70);
+      cell = cellEl(uid) || cell;
+      tap(cell);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) >= 0; }, 2600);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 没有进入队伍');
+    }
+    async function clearTeam() {
+      var guard = 0;
+      while (teamNow().length && guard++ < 10) {
+        await takeOut(teamNow()[0]);
+      }
+      if (teamNow().length) throw new Error('清空当前队伍失败');
+    }
+    async function setTeamOrder(list) {
+      await clearTeam();
+      var got = [];
+      for (const uid of list) {
+        await putIn(uid);
+        got.push(uid);
+      }
+      for (var i = 0; i < got.length; i++) {
+        if (teamNow()[i] !== got[i]) {
+          throw new Error('上阵后队伍顺序不一致');
+        }
+      }
+    }
+    var prev = (ed && ed.team) ? ed.team.slice() : teamNow();
+    var want = uids.slice();
+    APPLY.busy = true;
+    APPLY.error = '';
+    APPLY.notice = '正在通过团战配队队伍编辑界面点击上阵…';
+    render();
+    var oldPE = box ? box.style.pointerEvents : '';
+    if (box) box.style.pointerEvents = 'none';
+    var restored = false;
+    try {
+      await closeFilters();
+      if (prev.length !== want.length || prev.some(function (u, i) { return u !== want[i]; })) {
+        try {
+          await setTeamOrder(want);
+        } catch (e) {
+          try {
+            await closeFilters();
+            await setTeamOrder(prev);
+            restored = true;
+          } catch (e2) { }
+          throw e;
+        }
+      }
+      APPLY.notice = '';
+      APPLY.error = '';
+    } catch (e) {
+      APPLY.notice = '';
+      APPLY.error = '上阵失败：' + String((e && e.message) || e) +
+        (restored ? '；已恢复原队伍。' : '；请在游戏里检查队伍。');
+      try { var search = q('#evt-search'); if (search) setField(search, ''); } catch (e2) { }
+    } finally {
+      if (box) box.style.pointerEvents = oldPE || '';
+      APPLY.busy = false;
+      render();
+    }
+  }
   function render() {
     if (!bodyEl) return;
     var r = compute();
@@ -3006,24 +3358,47 @@
     html += '<div class="note">推荐队伍</div>';
     r.team.forEach(function (c, i) { html += monRowHTML(c, i); });
     html += '<div class="note">输出 = 单次期望伤害；生存 = 等效存活系数；评分 = 输出 × 生存。BOX 推荐、当前队伍与推荐队伍模拟按实际闪光图鉴与口味；全图鉴评分最高按无闪光加成、物攻/特攻口味二选一。顺序 = 选人顺序。</div>';
-    html += '<button class="btn">推荐队伍</button><button class="btn optbtn">评分最高</button>';
+    html += '<button class="btn">推荐队伍</button><button class="btn optbtn">评分最高</button>' +
+      '<button class="btn applybtn"' + (SIM.busy || APPLY.busy ? ' disabled' : '') +
+      ' title="将上方推荐队伍上阵">一键上阵</button>';
+    if (APPLY.error) html += '<div class="note" style="color:#ff8c8c">' + escApply(APPLY.error) + '</div>';
+    if (APPLY.notice) html += '<div class="note" style="color:#7fe0a0">' + escApply(APPLY.notice) + '</div>';
     if (OPT) {
       html += '<div class="note" style="margin-top:10px">全图鉴评分最高（Lv.100 · 阶5 · 无闪光加成 · 物攻/特攻口味二选一；忽略你的 BOX）</div>';
       OPT.team.forEach(function (c, i) { html += monRowHTML(c, i); });
     }
+    html += '<div class="note" style="color:#ffd479">一键上阵需打开团战配队队伍编辑界面</div>';
     bodyEl.innerHTML = html;
     var b = bodyEl.querySelector('.btn');
     if (b) b.onclick = render;
     var ob = bodyEl.querySelector('.optbtn');
     if (ob) ob.onclick = runOptimal;
+    var ab = bodyEl.querySelector('.applybtn');
+    if (ab) ab.onclick = applyRaidTeam;
   }
-
   function mount(host) {
     if (box) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     box = document.createElement('div'); box.id = 'pcra';
     box.innerHTML = '<div class="hd"><b>团战配队模拟</b><span class="ver">v' + VERSION + '</span><button class="m-close">×</button></div><div class="body"></div><div class="sim"></div>';
     if (host) host.appendChild(box); else document.body.appendChild(box);
+    try {
+      var raiseObserver = new MutationObserver(function () {
+        try {
+          var editor = document.querySelector('#evt-pick.open');
+          if (editor) captureRaidEditor();
+          if (!editor || !box) return;
+          if (box.parentNode !== document.body || editor.parentNode !== document.body) return;
+          if (typeof box.compareDocumentPosition === 'function' &&
+              (box.compareDocumentPosition(editor) & 4)) {
+            document.body.appendChild(box);
+          }
+        } catch (e) { }
+      });
+      raiseObserver.observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class']
+      });
+    } catch (e) { }
     bodyEl = box.querySelector('.body');
     SIM.simEl = box.querySelector('.sim');
     box.querySelector('.m-close').onclick = function () { box.style.display = 'none'; };
@@ -3038,9 +3413,11 @@
     window.addEventListener('pointerup', function () { drag = null; });
     render();
     renderSim();
-    setInterval(function () { if (box && box.style.display !== 'none') render(); }, 5000);
+    setInterval(function () {
+      try { captureRaidEditor(); } catch (e) { }
+      if (box && box.style.display !== 'none') render();
+    }, 5000);
   }
-
   function showEmbedded(host) {
     if (!host) return;
     if (!box) mount(host);
@@ -3054,4 +3431,1340 @@
     hide: hideEmbedded,
     refresh: function () { if (box && box.style.display !== 'none') { render(); renderSim(); } }
   };
+})();
+// ===== 糖果工厂队伍优化（来自 pokecatch-candyopt.user.js） =====
+(function () {
+  'use strict';
+  // 观星内嵌和独立安装同时存在时，只保留一个实例，避免两个糖果工厂面板。
+  if (window.__pcCandy) return;
+  var NAMES = window.__pcltSpeciesNames || [];
+  var BOSS_CN = {
+    71501:'超级超梦X', 71502:'超级超梦Y', 73801:'超级拉帝亚斯', 73811:'超级拉帝欧斯',
+    73821:'原始盖欧卡', 73831:'原始固拉多', 73841:'超级烈空坐', 77191:'超级蒂安希'
+  };
+  var FORM_CN = {"70031":"超级妙蛙花","70061":"超级喷火龙X","70062":"超级喷火龙Y","70091":"超级水箭龟","70151":"超级大针蜂","70181":"超级大比鸟","70651":"超级胡地","70801":"超级呆壳兽","70941":"超级耿鬼","71151":"超级袋兽","71271":"超级凯罗斯","71301":"超级暴鲤龙","71421":"超级化石翼龙","71501":"超级超梦X","71502":"超级超梦Y","71811":"超级电龙","72081":"超级大钢蛇","72121":"超级巨钳螳螂","72141":"超级赫拉克罗斯","72291":"超级黑鲁加","72481":"超级班吉拉","72541":"超级蜥蜴王","72571":"超级火焰鸡","72601":"超级巨沼怪","72821":"超级沙奈朵","73021":"超级勾魂眼","73031":"超级大嘴娃","73061":"超级波士可多拉","73081":"超级恰雷姆","73101":"超级雷电兽","73191":"超级巨牙鲨","73231":"超级喷火驼","73341":"超级七夕青鸟","73541":"超级诅咒娃娃","73591":"超级阿勃梭鲁","73621":"超级冰鬼护","73731":"超级暴飞龙","73761":"超级巨金怪","73801":"超级拉帝亚斯","73811":"超级拉帝欧斯","73821":"原始盖欧卡","73831":"原始固拉多","73841":"超级烈空坐","74281":"超级长耳兔","74451":"超级烈咬陆鲨","74481":"超级路卡利欧","74601":"超级暴雪王","74751":"超级艾路雷朵","75311":"超级差不多娃娃","77191":"超级蒂安希","67801":"超级蒂安希","66901":"超能妙喵·Fleur Jaune","67001":"花蓓蓓·Fleur Jaune","67101":"花叶蒂·Fleur Jaune","66902":"花洁夫人·Fleur Orange","67002":"花蓓蓓·Fleur Orange","67102":"花叶蒂·Fleur Orange","66903":"花洁夫人·Fleur Bleue","67003":"花蓓蓓·Fleur Bleue","67103":"花叶蒂·Fleur Bleue","66904":"花洁夫人·Fleur Blanche","67004":"花蓓蓓·Fleur Blanche","67104":"花叶蒂·Fleur Blanche","71001":"花洁夫人·Taille Mini","71101":"南瓜精·Taille Mini","71002":"南瓜怪人·Taille Maxi","71102":"南瓜精·Taille Maxi","71003":"南瓜怪人·Taille Ultra","71103":"南瓜精·Taille Ultra","66601":"南瓜怪人·Motif Archipel","66602":"碧粉蝶·Motif Continent","66603":"碧粉蝶·Motif Monarchie","66604":"碧粉蝶·Motif Fantaisie","66605":"碧粉蝶·Motif Verdure","66606":"碧粉蝶·Motif Sécheresse","66607":"碧粉蝶·Motif Blizzard","66608":"碧粉蝶·Motif Jungle","66609":"碧粉蝶·Motif Rivage","66610":"碧粉蝶·Motif Métropole","66611":"碧粉蝶·Motif Cyclone","66612":"碧粉蝶·Motif Soleil Levant","66613":"碧粉蝶·Motif Poké Ball","66614":"碧粉蝶·Motif Banquise","66615":"碧粉蝶·Motif Delta","66616":"碧粉蝶·Motif Sable","66617":"碧粉蝶·Motif Mangrove","66618":"碧粉蝶·Motif Zénith","66619":"碧粉蝶·Motif Glace","67601":"碧粉蝶·Coupe Cœur","67602":"多丽米亚·Coupe Étoile","67603":"多丽米亚·Coupe Diamant","67604":"多丽米亚·Coupe Demoiselle","67605":"多丽米亚·Coupe Madame","67606":"多丽米亚·Coupe Monsieur","67607":"多丽米亚·Coupe Reine","67608":"多丽米亚·Coupe Kabuki","67609":"多丽米亚·Coupe Pharaon","17201":"多丽米亚·Troizépi","42101":"皮丘·Temps Ensoleillé","55001":"樱花儿·Motif Bleu","55501":"勇士鲈鱼·Mode Transe","68101":"达摩狒狒·Forme Assaut","35102":"漂浮泡泡·Forme Eau de Pluie","35103":"漂浮泡泡·Forme Blizzard","38601":"漂浮泡泡·Forme Attaque","38602":"代欧奇希斯·Forme Défense","38603":"代欧奇希斯·Forme Vitesse","41201":"代欧奇希斯·Cape Sable","41202":"结草儿·Cape Déchet","41301":"结草儿·Cape Sable","41302":"结草贵妇·Cape Déchet","42201":"结草贵妇·Mer Orient","42301":"无壳海牛·Mer Orient","47901":"海牛兽·","48701":"洛托姆·Forme Originelle","49201":"骑拉帝纳·Forme Céleste","49301":"谢米·Kyurem Noir","64601":"阿尔宙斯·Kyurem Noir","64602":"酋雷姆·Kyurem Blanc","64101":"酋雷姆·Forme Totémique","64201":"龙卷云·Forme Totémique","64501":"雷电云·Forme Totémique","64801":"土地云·Forme Danse","58501":"美洛耶塔·","58601":"四季鹿·","64901":"芽吹鹿·","72001":"盖诺赛克特·Hoopa Déchaîné","52101":"胡帕·Femelle","59201":"轰隆雉鸡·Femelle","59301":"轻飘飘·Femelle","66801":"胖嘟嘟·Femelle"};
+  function nm(id) {
+    id = Number(id) || 0;
+    try {
+      var API = getAPI(), F = API && API.FORMS;
+      if (F && F.isForm && F.isForm(id)) {
+        var base = F.baseOf(id), slug = F.slugOf ? F.slugOf(id) : '';
+        var bn = NAMES[base - 1] || ('No.' + base);
+        if (slug === 'kyurem-black') return '暗黑酋雷姆';
+        if (slug === 'kyurem-white') return '焰白酋雷姆';
+        if (/primal/.test(slug)) return '原始' + bn;
+        if (/-mega/.test(slug) || /^mega/.test(slug)) {
+          var n = '超级' + bn;
+          if (/-x$/.test(slug)) n += 'X';
+          if (/-y$/.test(slug)) n += 'Y';
+          return n;
+        }
+        var lab = F.label ? F.label(id) : '';
+        return bn + (lab ? '·' + lab : '');
+      }
+    } catch (e) { }
+    return BOSS_CN[id] || FORM_CN[id] || NAMES[id - 1] || ('No.' + id);
+  }
+  // 在游戏冻结 API 之前捕获它
+  try {
+    var _freeze = Object.freeze;
+    Object.freeze = function (o) {
+      try {
+        if (o && typeof o === 'object' && o.Adventure && o.Game && o.POKEDEX && !window.__pcAPI) {
+          window.__pcAPI = o;
+        }
+      } catch (e) { }
+      return _freeze.apply(Object, arguments);
+    };
+  } catch (e) { }
+  function getAPI() { return window.__pcAPI || null; }
+  var TYPE_CN = {
+    normal: '一般', fire: '火', water: '水', grass: '草', electric: '电', ice: '冰',
+    fighting: '格斗', poison: '毒', ground: '地面', flying: '飞行', psychic: '超能',
+    bug: '虫', rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精'
+  };
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  function typeName(type) { return TYPE_CN[type] || type || '未知'; }
+  function modeName(mode) {
+    if (mode === 'deep') return '深入模拟';
+    return '快速模拟';
+  }
+  function fmtAvg(v) { return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1); }
+  function statusText(code) {
+    if (code === 'locked') return '糖果工厂未解锁';
+    if (code === 'day') return '今日数据未加载';
+    if (code === 'played') return '今日已挑战';
+    if (code === 'running') return '今日挑战进行中';
+    if (code === 'team') return '尚未选择队伍';
+    if (code === null || code === undefined || code === '') return '可挑战';
+    return code;
+  }
+  function getCR() {
+    try { var API = getAPI(); return API && API.CandyRun ? API.CandyRun : null; } catch (e) { return null; }
+  }
+  function syncToday() {
+    var CR = getCR();
+    if (!CR) return;
+    try {
+      var td = CR.today && CR.today();
+      var run = CR.run && CR.run();
+      if ((!td || !td.day || !td.type) && run && run.day && run.type) td = { day: run.day, type: run.type };
+      if (td && td.day && td.type) {
+        state.td = { day: td.day, type: td.type, status: CR.why ? CR.why() : '' };
+      }
+    } catch (e) { }
+  }
+  function getToday() {
+    var CR = getCR();
+    if (!CR) return Promise.reject(new Error('还没捕获到糖果工厂接口'));
+    var td = null, run = null;
+    try { td = CR.today && CR.today(); } catch (e) { }
+    try { run = CR.run && CR.run(); } catch (e) { }
+    if ((!td || !td.day || !td.type) && run && run.day && run.type) td = { day: run.day, type: run.type };
+    var p;
+    if (td && td.day && td.type) {
+      p = Promise.resolve(td);
+    } else {
+      var load = null;
+      try { load = CR.loadDay ? CR.loadDay() : null; } catch (e) {
+        return Promise.reject(e);
+      }
+      p = Promise.resolve(load).then(function (v) {
+        var t2 = null;
+        try { t2 = CR.today && CR.today(); } catch (e) { }
+        return t2 || v;
+      });
+    }
+    return Promise.resolve(p).then(function (t) {
+      t = t || td;
+      if (!t || !t.day || !t.type) throw new Error('读不到今天糖果工厂的敌人类型');
+      var st = '';
+      try { st = CR.why ? CR.why() : ''; } catch (e) { }
+      return { day: t.day, type: t.type, status: st };
+    });
+  }
+  var CSS = [
+    '#pccandy{position:fixed;z-index:2147483647;bottom:16px;right:16px;width:360px;max-width:calc(100vw - 32px);font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}',
+    '#pccandy .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(255,255,255,.06);cursor:move;user-select:none}',
+    '#pccandy .hd b{flex:1;font-size:12px;font-weight:700;color:#fff}',
+    '#pccandy .mini{padding:1px 7px;border:1px solid rgba(255,255,255,.18);border-radius:5px;background:rgba(255,255,255,.05);color:#cfd8e6;cursor:pointer;font:inherit;font-size:12px}',
+    '#pccandy .bd{padding:8px 10px 4px;max-height:calc(100vh - 160px);overflow:auto}',
+    '#pccandy .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}',
+    '#pccandy .row.statusline{justify-content:flex-start;gap:8px}',
+    '#pccandy .row.statusline select{margin-left:auto}',
+    '#pccandy .row>span{color:#95a3ba;flex:0 0 auto}',
+    '#pccandy .row>b{color:#ffd479;font-weight:600;text-align:right}',
+    '#pccandy .run{display:block;width:100%;margin:8px 0 4px;padding:6px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-weight:600}',
+    '#pccandy .run[disabled]{opacity:.5;cursor:default}',
+    '#pccandy .run.apply{margin-top:4px;background:#2a8f62}',
+    '#pccandy .sec{margin-top:8px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1);color:#9fb0c8;font-size:12px}',
+    '#pccandy .team{margin-top:3px;color:#e9eef5}',
+    '#pccandy .team div{padding:2px 0}',
+    '#pccandy .team b{color:#ffd479;font-weight:600}',
+    '#pccandy .err{color:#ff8c8c;padding:4px 0}',
+    '#pccandy .note{color:#9fb0c8;font-size:12px;padding:4px 0}',
+    '#pccandy .enemy{margin-top:6px;color:#b9c6d8;font-size:12px}',
+    '#pccandy .enemy summary{cursor:pointer;color:#9fb0c8}',
+    '#pccandy .enemy div{padding:2px 0}',
+    '#pccandy .ft{padding:5px 10px;border-top:1px solid rgba(255,255,255,.08);color:#95a3ba;font-size:12px}',
+    '#pccandy .ft .need{margin-top:4px;color:#ffd479;font-weight:700;background:rgba(255,212,121,.13);border:1px solid rgba(255,212,121,.4);border-radius:5px;padding:3px 6px;text-align:center}',
+    '#pccandy.embed{position:static;z-index:auto;width:auto;max-width:none;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}',
+    '#pccandy.embed .hd{display:none}',
+    '#pccandy.embed .bd{max-height:none;overflow:visible;padding:0}',
+    '#pccandy.min .bd,#pccandy.min .ft{display:none}'
+  ];
+  var EMBED = !!window.__pcltCandyEmbed;
+  var state = {
+    panel: null, body: null, min: false, busy: false, applying: false, mode: 'quick',
+    status: '', error: '', notice: '', result: null,
+    results: { quick: null, deep: null }, td: null
+  };
+  function render() {
+    if (!state.body) return;
+    if (!state.td) syncToday();
+    var h = [];
+    var modeSelect = '<select id="pccandy-mode"' + (state.busy || state.applying ? ' disabled' : '') + '>' +
+      '<option value="quick"' + (state.mode === 'quick' ? ' selected' : '') + '>快速模拟</option>' +
+      '<option value="deep"' + (state.mode === 'deep' ? ' selected' : '') + '>深入模拟</option></select>';
+    if (state.td) {
+      h.push('<div class="row statusline"><span>状态</span><b>' + esc(statusText(state.td.status)) + '</b>' + modeSelect + '</div>');
+    } else {
+      h.push('<div class="note">选择模拟方式后，点击「推荐队伍」开始模拟。</div>');
+      h.push('<div class="row statusline">' + modeSelect + '</div>');
+    }
+    h.push('<button class="run" id="pccandy-run"' + (state.busy ? ' disabled' : '') + '>' +
+      (state.busy ? '模拟中…' : '推荐队伍') + '</button>');
+    if (state.busy) {
+      h.push('<div class="note">' + esc(state.status || '正在读取今日敌人…') + '</div>');
+    }
+    if (state.error) {
+      h.push('<div class="err">' + esc(state.error) + '</div>');
+    }
+    if (state.result) {
+      var r = state.result;
+      var isQuick = r.mode === 'quick';
+      h.push('<div class="sec">' + (isQuick ? '最高层数方案（快速模拟）' : '期望层数方案（' + esc(modeName(r.mode)) + '）') + '</div>');
+      if (isQuick) {
+        h.push('<div class="row"><span>最高层数</span><b>' + esc(String(r.floors)) + '</b></div>');
+      } else {
+        h.push('<div class="row"><span>平均层数</span><b>' + esc(fmtAvg(r.floors)) + '</b></div>');
+        h.push('<div class="row"><span>单次范围</span><b>' + esc(String(r.minFloor)) + ' ~ ' + esc(String(r.maxFloor)) + '</b></div>');
+        h.push('<div class="row"><span>模拟次数</span><b>' + esc(String(r.runs || 3)) + '</b></div>');
+      }
+      h.push('<div class="row"><span>今日类型</span><b>' + esc(typeName(r.type || (state.td && state.td.type))) + '</b></div>');
+      if (r.currentFloor != null) {
+        h.push('<div class="row"><span>当前队伍</span><b>' + esc(isQuick ? String(r.currentFloor) : fmtAvg(r.currentFloor)) + ' 层</b></div>');
+      }
+      h.push('<div class="team">');
+      (r.team || []).forEach(function (m, i) {
+        h.push('<div>' + (i + 1) + '. <b>' + esc(nm(m.id)) + '</b>' + (m.shiny ? ' ✨' : '') +
+          ' · Lv.' + esc(String(m.level)) + ' · 阶' + esc(String(m.rank || 0)) + '</div>');
+      });
+      h.push('</div>');
+      h.push('<button class="run apply" id="pccandy-apply"' +
+        (state.busy || state.applying || (state.td && state.td.status === 'running') ? ' disabled' : '') + '>' +
+        (state.applying ? '上阵中…' : '一键上阵') + '</button>');
+      if (state.notice) {
+        h.push('<div class="note" style="color:#7fe0a0">' + esc(state.notice) + '</div>');
+      }
+      if (state.td && (state.td.status === 'played' || state.td.status === 'running')) {
+        h.push('<div class="note">今日挑战已结束/进行中，以下推荐仅供查看。</div>');
+      }
+      h.push('<div class="note">按今日实际楼层敌人模拟，单次模拟，实际层数与战斗结果有随机性。</div>');
+    }
+    state.body.innerHTML = h.join('');
+    var run = state.body.querySelector('#pccandy-run');
+    if (run) run.onclick = runCandy;
+    var modeSel = state.body.querySelector('#pccandy-mode');
+    if (modeSel) modeSel.onchange = function () {
+      state.mode = modeSel.value === 'deep' ? 'deep' : 'quick';
+      state.result = state.results[state.mode] || null;
+      state.error = '';
+      state.notice = '';
+      render();
+    };
+    var apply = state.body.querySelector('#pccandy-apply');
+    if (apply) apply.onclick = applyTeam;
+  }
+  async function applyTeam() {
+    if (state.busy || state.applying || !state.result) return;
+    if (state.td && state.td.status === 'locked') {
+      state.error = '糖果工厂尚未解锁';
+      state.notice = '';
+      render();
+      return;
+    }
+    if (state.td && state.td.status === 'running') {
+      state.error = '当前正在进行糖果工厂挑战，无法更换队伍';
+      state.notice = '';
+      render();
+      return;
+    }
+    var API = getAPI();
+    if (!API || !API.Game) {
+      state.error = '还没捕获到游戏接口，请刷新页面后再试';
+      state.notice = '';
+      render();
+      return;
+    }
+    var CR = getCR();
+    var run = null;
+    try { run = CR && CR.run && CR.run(); } catch (e) { }
+    if (run) {
+      state.error = '当前正在进行糖果工厂挑战，无法更换队伍';
+      state.notice = '';
+      render();
+      return;
+    }
+    function q(sel, root) { try { return (root || document).querySelector(sel); } catch (e) { return null; } }
+    function qa(sel, root) { try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); } catch (e) { return []; } }
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    function waitFor(fn, ms) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        (function tick() {
+          var v = null;
+          try { v = fn(); } catch (e) { }
+          if (v) return resolve(v);
+          if (Date.now() - t0 >= (ms || 2000)) return resolve(null);
+          setTimeout(tick, 30);
+        })();
+      });
+    }
+    function setField(el, v) {
+      if (!el) return;
+      try {
+        var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        d.set.call(el, v);
+      } catch (e) { el.value = v; }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function center(el) {
+      var r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }
+    function tap(el) {
+      if (!el) return;
+      var c = center(el);
+      var base = {
+        bubbles: true, cancelable: true, composed: true, pointerId: 7,
+        pointerType: 'mouse', isPrimary: true, button: 0, clientX: c.x, clientY: c.y
+      };
+      var down = Object.assign({ buttons: 1 }, base);
+      var up = Object.assign({ buttons: 0 }, base);
+      el.dispatchEvent(new PointerEvent('pointerdown', down));
+      el.dispatchEvent(new PointerEvent('pointerup', up));
+    }
+    function interfaceError() {
+      state.error = '请进入糖果工厂选择队伍界面';
+      state.notice = '';
+      render();
+    }
+    function candyEditorOpen() {
+      var modal = q('#evt-pick.open');
+      if (!modal || !modal.querySelector('#evt-team')) return false;
+      var page = null;
+      try {
+        if (API.Screens && API.Screens.raid && typeof API.Screens.raid.page === 'function') page = API.Screens.raid.page();
+      } catch (e) { }
+      if (page && page !== 'candy') return false;
+      if (q('#screen-raid.active #candy-root')) return true;
+      var head = modal.querySelector('#evt-pick-head');
+      var ht = head ? (head.textContent || '') : '';
+      return /Fabrique|糖果|Candy/i.test(ht);
+    }
+    if (!candyEditorOpen()) {
+      interfaceError();
+      return;
+    }
+    var G = API.Game, S = G.S;
+    if (!S || !Array.isArray(S.mons)) {
+      state.error = '读不到游戏存档';
+      state.notice = '';
+      render();
+      return;
+    }
+    var today = null;
+    try { today = CR && CR.today && CR.today(); } catch (e) { }
+    if (today && today.day && today.type && state.result.day && state.result.type &&
+        (today.day !== state.result.day || today.type !== state.result.type)) {
+      state.error = '今日糖果工厂的敌人已变化，请重新计算';
+      state.notice = '';
+      render();
+      return;
+    }
+    var uids = (state.result.team || []).map(function (m) { return m.uid; }).filter(Boolean);
+    if (uids.length !== 6) {
+      state.error = '推荐队伍数据不完整';
+      state.notice = '';
+      render();
+      return;
+    }
+    var by = {};
+    S.mons.forEach(function (m) { if (m && m.uid) by[m.uid] = m; });
+    if (uids.some(function (u) { return !by[u]; })) {
+      state.error = '推荐队伍中有宝可梦已不在当前 PC 中';
+      state.notice = '';
+      render();
+      return;
+    }
+    var keys = {};
+    for (const u of uids) {
+      const m = by[u];
+      const key = m.id + ':' + (m.shiny ? 's' : 'n');
+      if (keys[key]) {
+        state.error = '推荐队伍不符合每个种类普通/异色各一只的限制';
+        state.notice = '';
+        render();
+        return;
+      }
+      keys[key] = 1;
+    }
+    function teamNow() {
+      var t = S.eventTeams && S.eventTeams.candy;
+      return Array.isArray(t) ? t.slice() : [];
+    }
+    function slotEl(uid) {
+      return qa('#evt-team .slot').find(function (s) { return s.getAttribute('data-uid') === uid; }) || null;
+    }
+    function cellEl(uid) {
+      return qa('#evt-pc .pc-cell').find(function (c) { return c.getAttribute('data-uid') === uid; }) || null;
+    }
+    async function closeFilters() {
+      if (q('#evt-shiny.on')) {
+        var sh = q('#evt-shiny');
+        if (sh) sh.click();
+        await sleep(40);
+      }
+      for (var i = 0; i < 12; i++) {
+        var all = q('#evt-active [data-clear="all"]');
+        if (all) { all.click(); await sleep(40); continue; }
+        var pills = qa('#evt-active [data-clear]');
+        if (pills.length) { pills[0].click(); await sleep(40); continue; }
+        break;
+      }
+      var search = q('#evt-search');
+      if (search) setField(search, '');
+    }
+    function gameNames(id) {
+      var out = [];
+      function add(v) {
+        if (v == null) return;
+        v = String(v).trim();
+        if (v && out.indexOf(v) < 0) out.push(v);
+      }
+      var dex = API.POKEDEX;
+      function speciesName(x) {
+        if (!dex) return null;
+        if (Array.isArray(dex)) {
+          for (var i = 0; i < dex.length; i++) if (Number(dex[i] && dex[i].id) === Number(x)) return dex[i].name || null;
+          return null;
+        }
+        var row = dex[x];
+        return row && row.name ? row.name : null;
+      }
+      add(speciesName(id));
+      add(nm(id));
+      try {
+        if (API.FORMS && API.FORMS.isForm && API.FORMS.isForm(id)) {
+          var base = API.FORMS.baseOf(id);
+          if (base && base !== id) {
+            add(speciesName(base));
+            add(nm(base));
+            var lab = API.FORMS.label ? API.FORMS.label(id) : '';
+            if (lab) {
+              var bn = speciesName(base) || nm(base);
+              add(bn + '·' + lab);
+              add(bn + ' ' + lab);
+              add(lab);
+            }
+          }
+        }
+      } catch (e) { }
+      return out;
+    }
+    async function findCell(uid) {
+      var cell = cellEl(uid);
+      if (cell) return cell;
+      var m = by[uid];
+      var names = gameNames(m.id);
+      var search = q('#evt-search');
+      for (const name of names) {
+        if (!search) break;
+        setField(search, name);
+        await sleep(90);
+        cell = await waitFor(function () { return cellEl(uid); }, 1600);
+        if (cell) return cell;
+      }
+      if (search) { setField(search, ''); await sleep(90); }
+      cell = cellEl(uid);
+      if (cell) return cell;
+      var grid = q('#evt-pc');
+      if (!grid) return null;
+      var sc = grid;
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      sc = sc || document.scrollingElement;
+      if (!sc) return null;
+      var y0 = sc.scrollTop;
+      for (var i = 0; i < 60 && !cell; i++) {
+        sc.scrollTop = y0 + i * Math.max(200, sc.clientHeight * 0.7);
+        await sleep(110);
+        cell = cellEl(uid);
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) break;
+      }
+      return cell;
+    }
+    async function takeOut(uid) {
+      var s = slotEl(uid);
+      if (!s) throw new Error(nm(by[uid].id) + ' 不在当前队伍槽位里');
+      s.scrollIntoView({ block: 'center' });
+      await sleep(40);
+      tap(s);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) < 0; }, 2200);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 从队伍里移出失败');
+    }
+    async function putIn(uid) {
+      var cell = await findCell(uid);
+      if (!cell) throw new Error(nm(by[uid].id) + ' 在队伍编辑界面的 PC 中找不到');
+      cell.scrollIntoView({ block: 'center' });
+      await sleep(70);
+      cell = cellEl(uid) || cell;
+      tap(cell);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) >= 0; }, 2600);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 没有进入队伍');
+    }
+    async function clearTeam() {
+      var guard = 0;
+      while (teamNow().length && guard++ < 10) {
+        await takeOut(teamNow()[0]);
+      }
+      if (teamNow().length) throw new Error('清空当前队伍失败');
+    }
+    async function setTeamOrder(list) {
+      await clearTeam();
+      var got = [];
+      for (const uid of list) {
+        await putIn(uid);
+        got = teamNow();
+      }
+      var now = teamNow();
+      if (now.length !== list.length || now.some(function (u, i) { return u !== list[i]; })) {
+        throw new Error('队伍编辑界面设置的顺序与推荐不一致');
+      }
+    }
+    state.applying = true;
+    state.error = '';
+    state.notice = '正在通过糖果工厂队伍编辑界面点击上阵…';
+    render();
+    var oldPE = state.panel ? state.panel.style.pointerEvents : '';
+    if (state.panel) state.panel.style.pointerEvents = 'none';
+    var prev = teamNow();
+    var want = uids.slice();
+    var restored = false;
+    try {
+      await closeFilters();
+      if (prev.length !== want.length || prev.some(function (u, i) { return u !== want[i]; })) {
+        try {
+          await setTeamOrder(want);
+        } catch (e) {
+          try {
+            await closeFilters();
+            await setTeamOrder(prev);
+            restored = true;
+          } catch (e2) { }
+          throw e;
+        }
+      }
+      if (state.result) state.result.currentFloor = null;
+      state.notice = '';
+      state.error = '';
+    } catch (e) {
+      state.notice = '';
+      state.error = '上阵失败：' + String((e && e.message) || e) +
+        (restored ? '；已恢复原队伍。' : '；请在游戏里检查队伍。');
+      try { var search = q('#evt-search'); if (search) setField(search, ''); } catch (e2) { }
+    } finally {
+      if (state.panel) state.panel.style.pointerEvents = oldPE || '';
+      state.applying = false;
+      render();
+    }
+  }
+  function runCandy() {
+    if (state.busy) return;
+    var mode = state.mode;
+    state.busy = true;
+    state.error = '';
+    state.notice = '';
+    state.results[mode] = null;
+    state.result = null;
+    state.status = '读取今日敌人…';
+    render();
+    getToday().then(function (td) {
+      state.td = td;
+      state.status = '';
+      render();
+      return window.__pcltSim.request('candy', { day: td.day, type: td.type, mode: mode }, {
+        onProgress: function (m) {
+          if (m && m.label) { state.status = m.label; render(); }
+        }
+      });
+    }).then(function (res) {
+      state.busy = false;
+      var out = res && res.error ? null : res;
+      state.results[mode] = out;
+      if (state.mode === mode) state.result = out;
+      state.error = res && res.error ? String(res.error) : '';
+      state.status = '';
+      render();
+    }, function (err) {
+      state.busy = false;
+      state.results[mode] = null;
+      state.result = null;
+      state.error = String((err && err.message) || err);
+      state.status = '';
+      render();
+    });
+  }
+  function mount(host) {
+    var existing = document.getElementById('pccandy');
+    if (existing) {
+      if (host && existing.parentNode !== host) host.appendChild(existing);
+      state.panel = existing;
+      if (host) {
+        existing.classList.add('embed');
+        existing.style.display = '';
+      }
+      state.body = existing.querySelector('.bd');
+      syncToday();
+      render();
+      return;
+    }
+    var st = document.createElement('style');
+    st.textContent = CSS.join('\n');
+    document.head.appendChild(st);
+    var box = document.createElement('div');
+    box.id = 'pccandy';
+    box.innerHTML =
+      '<div class="hd"><b>糖果工厂 · 最高层队伍</b>' +
+      '<button class="mini" data-act="refresh" title="重新读取存档">刷新</button>' +
+      '<button class="mini" data-act="min" title="最小化 / 展开">—</button></div>' +
+      '<div class="bd"></div>' +
+      '<div class="ft">' +
+        '<div>糖果工厂· 快速模拟耗时约 35 秒 · 深入模拟耗时约 3 分钟 · 模拟结果仅供参考。</div>' +
+        '<div class="need">一键上阵需打开糖果工厂队伍编辑界面</div>' +
+      '</div>';
+    if (host) {
+      box.classList.add('embed');
+      host.appendChild(box);
+    } else {
+      document.body.appendChild(box);
+    }
+    state.panel = box;
+    // The game's EventTeam editor is appended to <body> with its own high
+    // z-index. Keep this panel after it, so one-click apply stays clickable
+    // while that editor is open.
+    try {
+      var raiseObserver = new MutationObserver(function () {
+        try {
+          var editor = document.querySelector('#evt-pick.open');
+          if (!editor || !state.panel) return;
+          if (state.panel.parentNode !== document.body || editor.parentNode !== document.body) return;
+          if (typeof state.panel.compareDocumentPosition === 'function' &&
+              (state.panel.compareDocumentPosition(editor) & 4)) {
+            document.body.appendChild(state.panel);
+          }
+        } catch (e) { }
+      });
+      raiseObserver.observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class']
+      });
+    } catch (e) { }
+    state.body = box.querySelector('.bd'); 
+    box.querySelector('[data-act="refresh"]').addEventListener('click', function () {
+      state.result = null;
+      state.results = { quick: null, deep: null };
+      state.error = '';
+      state.notice = '';
+      state.td = null;
+      state.status = '';
+      syncToday();
+      render();
+    });
+    var minBtn = box.querySelector('[data-act="min"]');
+    minBtn.addEventListener('click', function () {
+      state.min = !state.min;
+      box.classList.toggle('min', state.min);
+      minBtn.textContent = state.min ? '＋' : '—';
+    });
+    var hd = box.querySelector('.hd');
+    var drag = null;
+    hd.addEventListener('pointerdown', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+      var r = box.getBoundingClientRect();
+      drag = { x: ev.clientX - r.left, y: ev.clientY - r.top };
+      box.style.right = 'auto';
+      box.style.bottom = 'auto';
+      box.style.left = r.left + 'px';
+      box.style.top = r.top + 'px';
+      try { hd.setPointerCapture(ev.pointerId); } catch (e) { }
+      ev.preventDefault();
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      box.style.left = Math.max(0, ev.clientX - drag.x) + 'px';
+      box.style.top = Math.max(0, ev.clientY - drag.y) + 'px';
+    });
+    window.addEventListener('pointerup', function () { drag = null; });
+    window.addEventListener('focus', function () { if (!state.busy) { syncToday(); render(); } });
+    syncToday();
+    render();
+  }
+  function showCandy(host) {
+    if (!host) return;
+    mount(host);
+    if (state.panel) {
+      state.panel.classList.add('embed');
+      if (state.panel.parentNode !== host) host.appendChild(state.panel);
+      state.panel.style.display = '';
+    }
+    syncToday();
+    render();
+  }
+  function hideCandy() {
+    if (state.panel) state.panel.style.display = 'none';
+  }
+  function refreshCandy() {
+    if (!state.busy) { syncToday(); render(); }
+  }
+  window.__pcCandy = { show: showCandy, hide: hideCandy, refresh: refreshCandy };
+  if (!EMBED) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { mount(); }, { once: true });
+    } else {
+      mount();
+    }
+  }
+})();
+// ===== 宝可方块首领模拟（来自 pokecatch-blocopt.user.js） =====
+(function () {
+  'use strict';
+  if (window.__pcBloc) return;
+  var NAMES = window.__pcltSpeciesNames || [];
+  var BOSS_CN = {
+    71501:'超级超梦X', 71502:'超级超梦Y', 73801:'超级拉帝亚斯', 73811:'超级拉帝欧斯',
+    73821:'原始盖欧卡', 73831:'原始固拉多', 73841:'超级烈空坐', 77191:'超级蒂安希'
+  };
+  var FORM_CN = {"70031":"超级妙蛙花","70061":"超级喷火龙X","70062":"超级喷火龙Y","70091":"超级水箭龟","70151":"超级大针蜂","70181":"超级大比鸟","70651":"超级胡地","70801":"超级呆壳兽","70941":"超级耿鬼","71151":"超级袋兽","71271":"超级凯罗斯","71301":"超级暴鲤龙","71421":"超级化石翼龙","71501":"超级超梦X","71502":"超级超梦Y","71811":"超级电龙","72081":"超级大钢蛇","72121":"超级巨钳螳螂","72141":"超级赫拉克罗斯","72291":"超级黑鲁加","72481":"超级班吉拉","72541":"超级蜥蜴王","72571":"超级火焰鸡","72601":"超级巨沼怪","72821":"超级沙奈朵","73021":"超级勾魂眼","73031":"超级大嘴娃","73061":"超级波士可多拉","73081":"超级恰雷姆","73101":"超级雷电兽","73191":"超级巨牙鲨","73231":"超级喷火驼","73341":"超级七夕青鸟","73541":"超级诅咒娃娃","73591":"超级阿勃梭鲁","73621":"超级冰鬼护","73731":"超级暴飞龙","73761":"超级巨金怪","73801":"超级拉帝亚斯","73811":"超级拉帝欧斯","73821":"原始盖欧卡","73831":"原始固拉多","73841":"超级烈空坐","74281":"超级长耳兔","74451":"超级烈咬陆鲨","74481":"超级路卡利欧","74601":"超级暴雪王","74751":"超级艾路雷朵","75311":"超级差不多娃娃","77191":"超级蒂安希","67801":"超级蒂安希","66901":"超能妙喵·Fleur Jaune","67001":"花蓓蓓·Fleur Jaune","67101":"花叶蒂·Fleur Jaune","66902":"花洁夫人·Fleur Orange","67002":"花蓓蓓·Fleur Orange","67102":"花叶蒂·Fleur Orange","66903":"花洁夫人·Fleur Bleue","67003":"花蓓蓓·Fleur Bleue","67103":"花叶蒂·Fleur Bleue","66904":"花洁夫人·Fleur Blanche","67004":"花蓓蓓·Fleur Blanche","67104":"花叶蒂·Fleur Blanche","71001":"花洁夫人·Taille Mini","71101":"南瓜精·Taille Mini","71002":"南瓜怪人·Taille Maxi","71102":"南瓜精·Taille Maxi","71003":"南瓜怪人·Taille Ultra","71103":"南瓜精·Taille Ultra","66601":"南瓜怪人·Motif Archipel","66602":"碧粉蝶·Motif Continent","66603":"碧粉蝶·Motif Monarchie","66604":"碧粉蝶·Motif Fantaisie","66605":"碧粉蝶·Motif Verdure","66606":"碧粉蝶·Motif Sécheresse","66607":"碧粉蝶·Motif Blizzard","66608":"碧粉蝶·Motif Jungle","66609":"碧粉蝶·Motif Rivage","66610":"碧粉蝶·Motif Métropole","66611":"碧粉蝶·Motif Cyclone","66612":"碧粉蝶·Motif Soleil Levant","66613":"碧粉蝶·Motif Poké Ball","66614":"碧粉蝶·Motif Banquise","66615":"碧粉蝶·Motif Delta","66616":"碧粉蝶·Motif Sable","66617":"碧粉蝶·Motif Mangrove","66618":"碧粉蝶·Motif Zénith","66619":"碧粉蝶·Motif Glace","67601":"碧粉蝶·Coupe Cœur","67602":"多丽米亚·Coupe Étoile","67603":"多丽米亚·Coupe Diamant","67604":"多丽米亚·Coupe Demoiselle","67605":"多丽米亚·Coupe Madame","67606":"多丽米亚·Coupe Monsieur","67607":"多丽米亚·Coupe Reine","67608":"多丽米亚·Coupe Kabuki","67609":"多丽米亚·Coupe Pharaon","17201":"多丽米亚·Troizépi","42101":"皮丘·Temps Ensoleillé","55001":"樱花儿·Motif Bleu","55501":"勇士鲈鱼·Mode Transe","68101":"达摩狒狒·Forme Assaut","35102":"漂浮泡泡·Forme Eau de Pluie","35103":"漂浮泡泡·Forme Blizzard","38601":"漂浮泡泡·Forme Attaque","38602":"代欧奇希斯·Forme Défense","38603":"代欧奇希斯·Forme Vitesse","41201":"代欧奇希斯·Cape Sable","41202":"结草儿·Cape Déchet","41301":"结草儿·Cape Sable","41302":"结草贵妇·Cape Déchet","42201":"结草贵妇·Mer Orient","42301":"无壳海牛·Mer Orient","47901":"海牛兽·","48701":"洛托姆·Forme Originelle","49201":"骑拉帝纳·Forme Céleste","49301":"谢米·Kyurem Noir","64601":"阿尔宙斯·Kyurem Noir","64602":"酋雷姆·Kyurem Blanc","64101":"酋雷姆·Forme Totémique","64201":"龙卷云·Forme Totémique","64501":"雷电云·Forme Totémique","64801":"土地云·Forme Danse","58501":"美洛耶塔·","58601":"四季鹿·","64901":"芽吹鹿·","72001":"盖诺赛克特·Hoopa Déchaîné","52101":"胡帕·Femelle","59201":"轰隆雉鸡·Femelle","59301":"轻飘飘·Femelle","66801":"胖嘟嘟·Femelle"};
+  function nm(id) {
+    id = Number(id) || 0;
+    try {
+      var API = getAPI(), F = API && API.FORMS;
+      if (F && F.isForm && F.isForm(id)) {
+        var base = F.baseOf(id), slug = F.slugOf ? F.slugOf(id) : '';
+        var bn = NAMES[base - 1] || ('No.' + base);
+        if (slug === 'kyurem-black') return '暗黑酋雷姆';
+        if (slug === 'kyurem-white') return '焰白酋雷姆';
+        if (/primal/.test(slug)) return '原始' + bn;
+        if (/-mega/.test(slug) || /^mega/.test(slug)) {
+          var n = '超级' + bn;
+          if (/-x$/.test(slug)) n += 'X';
+          if (/-y$/.test(slug)) n += 'Y';
+          return n;
+        }
+        var lab = F.label ? F.label(id) : '';
+        return bn + (lab ? '·' + lab : '');
+      }
+    } catch (e) { }
+    return BOSS_CN[id] || FORM_CN[id] || NAMES[id - 1] || ('No.' + id);
+  }
+  // 在游戏冻结 API 之前捕获它
+  try {
+    var _freeze = Object.freeze;
+    Object.freeze = function (o) {
+      try {
+        if (o && typeof o === 'object' && o.Adventure && o.Game && o.POKEDEX && !window.__pcAPI) {
+          window.__pcAPI = o;
+        }
+      } catch (e) { }
+      return _freeze.apply(Object, arguments);
+    };
+  } catch (e) { }
+  function getAPI() { return window.__pcAPI || null; }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  var TASTE_CN = { atk: '攻击', def: '防御', spa: '特攻', spd: '特防', spe: '速度', all: '全能力' };
+  function tasteName(t) { return TASTE_CN[t] || t || '未知'; }
+  function fmtPct(v) { return (Math.max(0, Math.min(1, Number(v) || 0)) * 100).toFixed(1); }
+  function getBloc() {
+    try { var API = getAPI(); return API && API.BlocBoss ? API.BlocBoss : null; } catch (e) { return null; }
+  }
+  function pickToday() {
+    var B = getBloc(); if (!B) return null;
+    try {
+      var t = B.today && B.today();
+      if (t && t.day && t.boss && t.taste) return { day: String(t.day), boss: Number(t.boss), taste: String(t.taste) };
+    } catch (e) { }
+    return null;
+  }
+  function getToday() {
+    return new Promise(function (resolve, reject) {
+      var B = getBloc();
+      if (!B) return reject(new Error('还没捕获到游戏接口，请刷新页面后再试'));
+      var t = pickToday();
+      if (t) return resolve(t);
+      if (typeof B.loadDay === 'function') {
+        state.status = '读取今日首领…'; render();
+        Promise.resolve(B.loadDay()).then(function () {
+          var x = pickToday();
+          if (x) resolve(x);
+          else reject(new Error('暂时读不到今日首领和口味，请稍后重试'));
+        }, function (e) {
+          reject(new Error('读取今日首领失败：' + String((e && e.message) || e)));
+        });
+        return;
+      }
+      reject(new Error('暂时读不到今日首领和口味，请稍后重试'));
+    });
+  }
+  var CSS = [
+    '#pcbloc{position:fixed;z-index:2147483647;top:70px;right:16px;width:380px;max-width:calc(100vw - 32px);font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;background:rgba(18,22,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}',
+    '#pcbloc .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;background:rgba(255,255,255,.06);cursor:move;user-select:none}',
+    '#pcbloc .hd b{flex:1;font-size:12px;font-weight:700;color:#fff}',
+    '#pcbloc .mini{padding:1px 7px;border:1px solid rgba(255,255,255,.18);border-radius:5px;background:rgba(255,255,255,.05);color:#cfd8e6;cursor:pointer;font:inherit;font-size:12px}',
+    '#pcbloc .bd{padding:8px 10px 4px;max-height:calc(100vh - 160px);overflow:auto}',
+    '#pcbloc .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}',
+    '#pcbloc .row>span{color:#95a3ba;flex:0 0 auto}',
+    '#pcbloc .row>b{color:#ffd479;font-weight:600;text-align:right}',
+    '#pcbloc .run{display:block;width:100%;margin:8px 0 4px;padding:6px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-weight:600}',
+    '#pcbloc .run[disabled]{opacity:.5;cursor:default}',
+    '#pcbloc .run.apply{margin-top:4px;background:#2a8f62}',
+    '#pcbloc .sec{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);color:#9fd0ff;font-weight:700}',
+    '#pcbloc .team{margin-top:3px;color:#e9eef5}',
+    '#pcbloc .team div{padding:2px 0}',
+    '#pcbloc .team b{color:#ffd479;font-weight:600}',
+    '#pcbloc .err{color:#ff8c8c;padding:4px 0}',
+    '#pcbloc .note{color:#9fb0c8;font-size:12px;padding:4px 0}',
+    '#pcbloc .good{color:#7fe0a0}',
+    '#pcbloc .bad{color:#ffd479}',
+    '#pcbloc details{margin-top:6px;color:#b9c6d8;font-size:12px}',
+    '#pcbloc details summary{cursor:pointer;color:#9fb0c8}',
+    '#pcbloc details div{padding:2px 0}',
+    '#pcbloc .ft{padding:5px 10px;border-top:1px solid rgba(255,255,255,.08);color:#95a3ba;font-size:12px}',
+    '#pcbloc .ft .need{margin-top:4px;color:#ffd479;font-weight:700;background:rgba(255,212,121,.13);border:1px solid rgba(255,212,121,.4);border-radius:5px;padding:3px 6px;text-align:center}',
+    '#pcbloc.embed{position:static;z-index:auto;width:auto;max-width:none;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}',
+    '#pcbloc.embed .hd{display:none}',
+    '#pcbloc.embed .bd{max-height:none;overflow:visible;padding:0}',
+    '#pcbloc.min .bd,#pcbloc.min .ft{display:none}'
+  ];
+  var EMBED = !!window.__pcltBlocEmbed;
+  var state = {
+    panel: null, body: null, min: false, busy: false, applying: false, status: '',
+    error: '', notice: '', today: null, result: null
+  };
+  function syncToday() {
+    var t = pickToday();
+    if (t) state.today = t;
+  }
+  function planText(p, maxStep) {
+    if (!p) return '未设置队伍';
+    return '阶段 ' + esc(String(p.step)) + (maxStep != null ? ' / ' + esc(String(maxStep)) : '') +
+      ' · 剩余HP ' + esc(fmtPct(p.pct)) + '%';
+  }
+  function rewardText(p) {
+    if (!p) return '—';
+    var s = String(p.got || 0) + ' 个';
+    if (p.rb) s += ' + 彩虹 ' + String(p.rb) + ' 个';
+    return s;
+  }
+  function improveText(best, other) {
+    if (!best || !other) return '—';
+    if (best.step > other.step) return '+' + String(best.step - other.step) + ' 阶段';
+    if (best.step === other.step && best.pct < other.pct) {
+      return '同阶段，剩余HP低 ' + ((other.pct - best.pct) * 100).toFixed(1) + '%';
+    }
+    if (best.step === other.step) return '同阶段，未提升';
+    return '低于对比队伍';
+  }
+  function render() {
+    if (!state.body) return;
+    if (!state.today) syncToday();
+    var h = [];
+    if (state.today) {
+      h.push('<div class="row"><span>首领</span><b>' + esc(nm(state.today.boss)) + '</b></div>');
+      h.push('<div class="row"><span>强化</span><b>' + esc(tasteName(state.today.taste)) + '</b></div>');
+    } else {
+      h.push('<div class="note">点击「推荐队伍」读取今日首领和口味并开始模拟。</div>');
+    }
+    h.push('<button class="run" id="pcbloc-run"' + (state.busy || state.applying ? ' disabled' : '') + '>' +
+      (state.busy ? '模拟中…' : '推荐队伍') + '</button>');
+    if (state.busy) h.push('<div class="note">' + esc(state.status || '准备中…') + '</div>');
+    if (state.applying) h.push('<div class="note">' + esc(state.status || '正在一键上阵…') + '</div>');
+    if (state.error) h.push('<div class="err">' + esc(state.error) + '</div>');
+    if (state.result) {
+      var r = state.result;
+      h.push('<div class="sec">队伍模拟对比</div>');
+      h.push('<div class="row"><span>当前队伍</span><b>' + esc(planText(r.current && r.current.plan, r.maxStep)) + '</b></div>');
+      h.push('<div class="row"><span>一键优化（游戏内）</span><b>' + esc(planText(r.game && r.game.plan, r.maxStep)) + '</b></div>');
+      h.push('<div class="row"><span>搜索推荐</span><b class="good">' + esc(planText(r.best && r.best.plan, r.maxStep)) + '</b></div>');
+      h.push('<div class="sec">推荐队伍（按出阵顺序）</div>');
+      h.push('<div class="team">');
+      (r.best.team || []).forEach(function (m, i) {
+        h.push('<div>' + (i + 1) + '. <b>' + esc(nm(m.id)) + '</b>' + (m.shiny ? ' ✨' : '') +
+          ' · Lv.' + esc(String(m.level)) + ' · 阶' + esc(String(m.rank || 0)) + '</div>');
+      });
+      h.push('</div>');
+      h.push('<button class="run apply" id="pcbloc-apply"' +
+        (state.busy || state.applying ? ' disabled' : '') + '>' +
+        (state.applying ? '上阵中…' : '一键上阵') + '</button>');
+      if (state.notice) h.push('<div class="note" style="color:#7fe0a0">' + esc(state.notice) + '</div>');
+      h.push('<details open><summary>对比队伍</summary>');
+      if (r.current && r.current.team && r.current.team.length) {
+        h.push('<div>当前：' + esc(r.current.team.map(function (m) { return nm(m.id) + (m.shiny ? '✨' : ''); }).join('、')) + '</div>');
+      } else {
+        h.push('<div>当前：未设置</div>');
+      }
+      if (r.game && r.game.team && r.game.team.length) {
+        h.push('<div>一键优化（游戏内）：' + esc(r.game.team.map(function (m) { return nm(m.id) + (m.shiny ? '✨' : ''); }).join('、')) + '</div>');
+      }
+      h.push('</details>');
+    }
+    state.body.innerHTML = h.join('');
+    var run = state.body.querySelector('#pcbloc-run');
+    if (run) run.onclick = runBloc;
+    var apply = state.body.querySelector('#pcbloc-apply');
+    if (apply) apply.onclick = applyBlocTeam;
+  }
+  async function applyBlocTeam() {
+    if (state.busy || state.applying || !state.result || !state.result.best) return;
+    var API = getAPI();
+    if (!API || !API.Game) {
+      state.error = '还没捕获到游戏接口，请刷新页面后再试';
+      state.notice = '';
+      render();
+      return;
+    }
+    function q(sel, root) { try { return (root || document).querySelector(sel); } catch (e) { return null; } }
+    function qa(sel, root) { try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); } catch (e) { return []; } }
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    function waitFor(fn, ms) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        (function tick() {
+          var v = null;
+          try { v = fn(); } catch (e) { }
+          if (v) return resolve(v);
+          if (Date.now() - t0 >= (ms || 2000)) return resolve(null);
+          setTimeout(tick, 30);
+        })();
+      });
+    }
+    function setField(el, v) {
+      if (!el) return;
+      try {
+        var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        d.set.call(el, v);
+      } catch (e) { el.value = v; }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function center(el) {
+      var r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }
+    function tap(el) {
+      if (!el) return;
+      var c = center(el);
+      var base = {
+        bubbles: true, cancelable: true, composed: true, pointerId: 7,
+        pointerType: 'mouse', isPrimary: true, button: 0, clientX: c.x, clientY: c.y
+      };
+      var down = Object.assign({ buttons: 1 }, base);
+      var up = Object.assign({ buttons: 0 }, base);
+      el.dispatchEvent(new PointerEvent('pointerdown', down));
+      el.dispatchEvent(new PointerEvent('pointerup', up));
+    }
+    function interfaceError() {
+      state.error = '请进入宝可方块首领选择队伍界面';
+      state.notice = '';
+      render();
+    }
+    function blocEditorOpen() {
+      var modal = q('#evt-pick.open');
+      if (!modal || !modal.querySelector('#evt-team')) return false;
+      var page = null;
+      try {
+        if (API.Screens && API.Screens.raid && typeof API.Screens.raid.page === 'function') page = API.Screens.raid.page();
+      } catch (e) { }
+      if (page && page !== 'bloc') return false;
+      if (q('#screen-raid.active #bloc-root')) return true;
+      var head = modal.querySelector('#evt-pick-head');
+      var ht = head ? (head.textContent || '') : '';
+      return /Boss des Pokéblocs|Pokéblocs|宝可方块|方块首领/i.test(ht);
+    }
+    if (!blocEditorOpen()) {
+      interfaceError();
+      return;
+    }
+    var G = API.Game, S = G.S;
+    if (!S || !Array.isArray(S.mons)) {
+      state.error = '读不到游戏存档';
+      state.notice = '';
+      render();
+      return;
+    }
+    var result = state.result;
+    var teamSize = Number(result.teamSize) || 10;
+    if (state.today && result.day && result.boss && result.taste &&
+        (state.today.day !== result.day || Number(state.today.boss) !== Number(result.boss) || state.today.taste !== result.taste)) {
+      state.error = '宝可方块首领或口味已变化，请重新模拟';
+      state.notice = '';
+      render();
+      return;
+    }
+    var uids = ((result.best && result.best.team) || []).map(function (m) { return m.uid; }).filter(Boolean);
+    if (uids.length !== teamSize) {
+      state.error = '推荐队伍数据不完整';
+      state.notice = '';
+      render();
+      return;
+    }
+    var by = {};
+    S.mons.forEach(function (m) { if (m && m.uid) by[m.uid] = m; });
+    if (uids.some(function (u) { return !by[u]; })) {
+      state.error = '推荐队伍中有宝可梦已不在当前 PC 中';
+      state.notice = '';
+      render();
+      return;
+    }
+    var keys = {};
+    for (const u of uids) {
+      const m = by[u];
+      const key = m.id + ':' + (m.shiny ? 's' : 'n');
+      if (keys[key]) {
+        state.error = '推荐队伍不符合每个种类普通/异色各一只的限制';
+        state.notice = '';
+        render();
+        return;
+      }
+      keys[key] = 1;
+    }
+    var BB = API.BlocBoss;
+    if (BB && typeof BB.allowed === 'function') {
+      for (const u of uids) {
+        let ok = false;
+        try { ok = !!BB.allowed(by[u]); } catch (e) { }
+        if (!ok) {
+          state.error = '推荐队伍中有宝可梦当前不能用于宝可方块首领';
+          state.notice = '';
+          render();
+          return;
+        }
+      }
+    }
+    if (G.teamApart) {
+      for (let a = 0; a < uids.length; a++) for (let b = 0; b < a; b++) {
+        let apart = false;
+        try { apart = !!G.teamApart(by[uids[a]], by[uids[b]]); } catch (e) { }
+        if (apart) {
+          state.error = '推荐队伍包含不能同时上场的传说宝可梦';
+          state.notice = '';
+          render();
+          return;
+        }
+      }
+    }
+    function teamNow() {
+      var t = S.eventTeams && S.eventTeams.bloc;
+      return Array.isArray(t) ? t.slice() : [];
+    }
+    function slotEl(uid) {
+      return qa('#evt-team .slot').find(function (s) { return s.getAttribute('data-uid') === uid; }) || null;
+    }
+    function cellEl(uid) {
+      return qa('#evt-pc .pc-cell').find(function (c) { return c.getAttribute('data-uid') === uid; }) || null;
+    }
+    async function closeFilters() {
+      if (q('#evt-shiny.on')) {
+        var sh = q('#evt-shiny');
+        if (sh) sh.click();
+        await sleep(40);
+      }
+      for (var i = 0; i < 12; i++) {
+        var all = q('#evt-active [data-clear="all"]');
+        if (all) { all.click(); await sleep(40); continue; }
+        var pills = qa('#evt-active [data-clear]');
+        if (pills.length) { pills[0].click(); await sleep(40); continue; }
+        break;
+      }
+      var search = q('#evt-search');
+      if (search) setField(search, '');
+    }
+    function gameNames(id) {
+      var out = [];
+      function add(v) {
+        if (v == null) return;
+        v = String(v).trim();
+        if (v && out.indexOf(v) < 0) out.push(v);
+      }
+      var dex = API.POKEDEX;
+      function speciesName(x) {
+        if (!dex) return null;
+        if (Array.isArray(dex)) {
+          for (var i = 0; i < dex.length; i++) if (Number(dex[i] && dex[i].id) === Number(x)) return dex[i].name || null;
+          return null;
+        }
+        var row = dex[x];
+        return row && row.name ? row.name : null;
+      }
+      add(speciesName(id));
+      add(nm(id));
+      try {
+        if (API.FORMS && API.FORMS.isForm && API.FORMS.isForm(id)) {
+          var base = API.FORMS.baseOf(id);
+          if (base && base !== id) {
+            add(speciesName(base));
+            add(nm(base));
+            var lab = API.FORMS.label ? API.FORMS.label(id) : '';
+            if (lab) {
+              var bn = speciesName(base) || nm(base);
+              add(bn + '·' + lab);
+              add(bn + ' ' + lab);
+              add(lab);
+            }
+          }
+        }
+      } catch (e) { }
+      return out;
+    }
+    async function findCell(uid) {
+      var cell = cellEl(uid);
+      if (cell) return cell;
+      var m = by[uid];
+      var names = gameNames(m.id);
+      var search = q('#evt-search');
+      for (const name of names) {
+        if (!search) break;
+        setField(search, name);
+        await sleep(90);
+        cell = await waitFor(function () { return cellEl(uid); }, 1600);
+        if (cell) return cell;
+      }
+      if (search) { setField(search, ''); await sleep(90); }
+      cell = cellEl(uid);
+      if (cell) return cell;
+      var grid = q('#evt-pc');
+      if (!grid) return null;
+      var sc = grid;
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      sc = sc || document.scrollingElement;
+      if (!sc) return null;
+      var y0 = sc.scrollTop;
+      for (var i = 0; i < 60 && !cell; i++) {
+        sc.scrollTop = y0 + i * Math.max(200, sc.clientHeight * 0.7);
+        await sleep(110);
+        cell = cellEl(uid);
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) break;
+      }
+      return cell;
+    }
+    async function takeOut(uid) {
+      var s = slotEl(uid);
+      if (!s) throw new Error(nm(by[uid].id) + ' 不在当前队伍槽位里');
+      s.scrollIntoView({ block: 'center' });
+      await sleep(40);
+      tap(s);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) < 0; }, 2200);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 从队伍里移出失败');
+    }
+    async function putIn(uid) {
+      var cell = await findCell(uid);
+      if (!cell) throw new Error(nm(by[uid].id) + ' 在队伍编辑界面的 PC 中找不到');
+      cell.scrollIntoView({ block: 'center' });
+      await sleep(70);
+      cell = cellEl(uid) || cell;
+      tap(cell);
+      var ok = await waitFor(function () { return teamNow().indexOf(uid) >= 0; }, 2600);
+      await sleep(60);
+      if (!ok) throw new Error(nm(by[uid].id) + ' 没有进入队伍');
+    }
+    async function clearTeam() {
+      var guard = 0;
+      while (teamNow().length && guard++ < 10) {
+        await takeOut(teamNow()[0]);
+      }
+      if (teamNow().length) throw new Error('清空当前队伍失败');
+    }
+    async function setTeamOrder(list) {
+      await clearTeam();
+      var got = [];
+      for (const uid of list) {
+        await putIn(uid);
+        got = teamNow();
+      }
+      var now = teamNow();
+      if (now.length !== list.length || now.some(function (u, i) { return u !== list[i]; })) {
+        throw new Error('队伍编辑界面设置的顺序与推荐不一致');
+      }
+    }
+    state.applying = true;
+    state.error = '';
+    state.notice = '正在通过宝可方块首领队伍编辑界面点击上阵…';
+    render();
+    var oldPE = state.panel ? state.panel.style.pointerEvents : '';
+    if (state.panel) state.panel.style.pointerEvents = 'none';
+    var prev = teamNow();
+    var want = uids.slice();
+    var restored = false;
+    try {
+      await closeFilters();
+      if (prev.length !== want.length || prev.some(function (u, i) { return u !== want[i]; })) {
+        try {
+          await setTeamOrder(want);
+        } catch (e) {
+          try {
+            await closeFilters();
+            await setTeamOrder(prev);
+            restored = true;
+          } catch (e2) { }
+          throw e;
+        }
+      }
+      if (state.result) {
+        state.result.current = {
+          team: state.result.best.team.slice(),
+          plan: state.result.best.plan,
+          source: 'current'
+        };
+      }
+      state.notice = '';
+      state.error = '';
+    } catch (e) {
+      state.notice = '';
+      state.error = '上阵失败：' + String((e && e.message) || e) +
+        (restored ? '；已恢复原队伍。' : '；请在游戏里检查队伍。');
+      try { var search = q('#evt-search'); if (search) setField(search, ''); } catch (e2) { }
+    } finally {
+      if (state.panel) state.panel.style.pointerEvents = oldPE || '';
+      state.applying = false;
+      render();
+    }
+  }
+  function runBloc() {
+    if (state.busy || state.applying) return;
+    state.busy = true;
+    state.error = '';
+    state.notice = '';
+    state.result = null;
+    state.status = '读取今日首领…';
+    render();
+    getToday().then(function (td) {
+      state.today = td;
+      state.status = '';
+      render();
+      return window.__pcltSim.request('bloc', { day: td.day, boss: td.boss, taste: td.taste }, {
+        onProgress: function (m) {
+          if (m && m.label) { state.status = m.label; render(); }
+        }
+      });
+    }).then(function (res) {
+      state.busy = false;
+      state.result = res && res.error ? null : res;
+      state.error = res && res.error ? String(res.error) : '';
+      if (state.result && state.result.boss) {
+        state.today = { day: state.result.day, boss: state.result.boss, taste: state.result.taste };
+      }
+      state.status = '';
+      render();
+    }, function (err) {
+      state.busy = false;
+      state.result = null;
+      state.error = String((err && err.message) || err);
+      state.status = '';
+      render();
+    });
+  }
+  function mount(host) {
+    var existing = document.getElementById('pcbloc');
+    if (existing) {
+      if (host && existing.parentNode !== host) host.appendChild(existing);
+      state.panel = existing;
+      if (host) {
+        existing.classList.add('embed');
+        existing.style.display = '';
+      }
+      state.body = existing.querySelector('.bd');
+      syncToday();
+      render();
+      return;
+    }
+    var st = document.createElement('style');
+    st.textContent = CSS.join('\n');
+    document.head.appendChild(st);
+    var box = document.createElement('div');
+    box.id = 'pcbloc';
+    box.innerHTML =
+      '<div class="hd"><b>宝可方块首领 · 队伍模拟</b>' +
+      '<button class="mini" data-act="refresh" title="重新读取今日首领">刷新</button>' +
+      '<button class="mini" data-act="min" title="最小化 / 展开">—</button></div>' +
+      '<div class="bd"></div>' +
+      '<div class="ft"><div>宝可方块首领 ·模拟会按队伍顺序重放宝可方块首领的战斗 ·结果仅供参考。</div>' +
+      '<div class="need">一键上阵需打开宝可方块首领队伍编辑界面</div></div>';
+    if (host) {
+      box.classList.add('embed');
+      host.appendChild(box);
+    } else {
+      document.body.appendChild(box);
+    }
+    state.panel = box;
+    // The game's EventTeam editor is appended to <body> with its own high
+    // z-index. Keep this panel after it, so one-click apply stays clickable.
+    try {
+      var raiseObserver = new MutationObserver(function () {
+        try {
+          var editor = document.querySelector('#evt-pick.open');
+          if (!editor || !state.panel) return;
+          if (state.panel.parentNode !== document.body || editor.parentNode !== document.body) return;
+          if (typeof state.panel.compareDocumentPosition === 'function' &&
+              (state.panel.compareDocumentPosition(editor) & 4)) {
+            document.body.appendChild(state.panel);
+          }
+        } catch (e) { }
+      });
+      raiseObserver.observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class']
+      });
+    } catch (e) { }
+    state.body = box.querySelector('.bd');
+    box.querySelector('[data-act="refresh"]').addEventListener('click', function () {
+      state.result = null;
+      state.error = '';
+      state.notice = '';
+      state.status = '';
+      state.today = null;
+      syncToday();
+      render();
+    });
+    var minBtn = box.querySelector('[data-act="min"]');
+    minBtn.addEventListener('click', function () {
+      state.min = !state.min;
+      box.classList.toggle('min', state.min);
+      minBtn.textContent = state.min ? '＋' : '—';
+    });
+    var hd = box.querySelector('.hd');
+    var drag = null;
+    hd.addEventListener('pointerdown', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+      var r = box.getBoundingClientRect();
+      drag = { x: ev.clientX - r.left, y: ev.clientY - r.top };
+      box.style.right = 'auto';
+      box.style.bottom = 'auto';
+      box.style.left = r.left + 'px';
+      box.style.top = r.top + 'px';
+      try { hd.setPointerCapture(ev.pointerId); } catch (e) { }
+      ev.preventDefault();
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      box.style.left = Math.max(0, ev.clientX - drag.x) + 'px';
+      box.style.top = Math.max(0, ev.clientY - drag.y) + 'px';
+    });
+    window.addEventListener('pointerup', function () { drag = null; });
+    window.addEventListener('focus', function () { if (!state.busy) { syncToday(); render(); } });
+    syncToday();
+    render();
+  }
+  function showBloc(host) {
+    if (!host) return;
+    mount(host);
+    if (state.panel) {
+      state.panel.classList.add('embed');
+      if (state.panel.parentNode !== host) host.appendChild(state.panel);
+      state.panel.style.display = '';
+    }
+    syncToday();
+    render();
+  }
+  function hideBloc() {
+    if (state.panel) state.panel.style.display = 'none';
+  }
+  function refreshBloc() {
+    if (!state.busy && !state.applying) { syncToday(); render(); }
+  }
+  window.__pcBloc = { show: showBloc, hide: hideBloc, refresh: refreshBloc };
+  if (!EMBED) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { mount(); }, { once: true });
+    } else {
+      mount();
+    }
+  }
 })();
