@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.3.1
+// @version      2.3.2
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测
@@ -45,14 +45,15 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.3.1';
+  var VERSION = '2.3.2';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
     '',
-    '【2.3.1 更新说明】',
+    '【2.3.2 更新说明】',
     '1. 添加预测彩虹方块糖果的功能，选择期望口味预测所需彩虹方块糖果数量。多丽米亚可直接选择形态预测所需数量。',
     '2. 优化 Mega 石部分宝可梦的提示。',
+    '3. 已匹配更新后的超级 BOSS 和定点仪式 Mega 石的预测。',
     '',
     '【2.2.2 更新说明】',
     '1. 野生闪光预测改为默认关闭，需要手动开启。',
@@ -63,6 +64,7 @@
     '6. 修复手机端点击「更新说明」无反应的问题。'
   ].join('\n');
   var SAVE_KEY = 'gachamon-save-v1';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
   var SEEDNUM = [24348, 41597, 15337, 49222];
 
   // ============ 数据 ============
@@ -412,26 +414,50 @@
   }
 
   function nextSpot(e, save) {
-    var start = Number((((save.mega || {}).q || {})[e.gem]) || 0);
+    var gem = e.gem;
+    var start = Number((((save.mega || {}).q || {})[gem]) || 0);
+    var qdRaw = ((save.mega || {}).qd || {})[gem];
+    var ownedAny = hasGem('g', gem, save) || hasGem('s', gem, save);
+    var qd = qdRaw != null && isFinite(+qdRaw) ? Number(qdRaw) : (ownedAny ? 0 : Math.max(0, Math.floor(start)));
     for (var c = start; c < start + 20000; c++) {
-      if (roll('spot:' + e.gem, c, 0) >= 0.01) continue;
-      var shiny = hasGem('g', e.gem, save) ? true : hasGem('s', e.gem, save) ? false : roll('spot:' + e.gem, c, 1) < 0.1;
-      if (hasGem(shiny ? 's' : 'g', e.gem, save)) continue;
-      var qb = Number((((save.mega || {}).qb || {})[e.gem]) || 0);
+      // 定点仪式保底：30 次后每次 +0.5%
+      var chance = Math.min(1, 0.01 + Math.max(0, qd + 1 - 30) * 0.005);
+      if (roll('spot:' + gem, c, 0) >= chance) { qd++; continue; }
+      var shiny = hasGem('g', gem, save) ? true : hasGem('s', gem, save) ? false : roll('spot:' + gem, c, 1) < 0.1;
+      if (hasGem(shiny ? 's' : 'g', gem, save)) continue;
+      var qb = Number((((save.mega || {}).qb || {})[gem]) || 0);
       var battles = Number((save.stats || {}).battles || 0);
-      return { dist: c - start, gem: e.gem, shiny: shiny, waitBattles: Math.max(0, qb + 15 - battles) };
+      return { dist: c - start, gem: gem, shiny: shiny, waitBattles: Math.max(0, qb + 15 - battles) };
     }
     return null;
   }
 
   function nextBoss(e, save) {
-    var start = Number((((save.mega || {}).r || {})[e.key]) || 0);
-    var rate = e.gem != null ? e.gem : .03;
+    var key = e.key;
+    var start = Number((((save.mega || {}).r || {})[key]) || 0);
+    var dry = (((save.mega || {}).dry || {})[key]) || null;
+    var n = dry ? (Number(dry.n) || 0) : start;
+    var sDry = dry ? (Number(dry.s) || 0) : Math.floor(start * 0.1);
+    var ownN = hasGem('g', key, save), ownS = hasGem('s', key, save);
+    if (ownN && ownS) return null;
     for (var c = start; c < start + 20000; c++) {
-      var bs = !!e.shiny || roll('mraid:' + e.key, c, 0) < 0.1;
-      if (roll('mraid:' + e.key, c, 1) >= rate) continue;
-      if (hasGem(bs ? 's' : 'g', e.key, save)) continue;
-      return { dist: c - start, gem: e.key, shiny: bs };
+      // 找到普通石之后，Boss 必定异色
+      var bs = ownN || !!e.shiny || roll('mraid:' + key, c, 0) < 0.1;
+      var chance;
+      if (e.gem != null) {
+        chance = e.gem;
+      } else {
+        var me = (bs ? sDry : n) + 1;
+        var from = bs ? 5 : 30, step = 0.01;
+        chance = Math.min(1, 0.03 + Math.max(0, me - from) * step);
+      }
+      var hit = roll('mraid:' + key, c, 1) < chance;
+      var owned = bs ? ownS : ownN;
+      if (hit && !owned) return { dist: c - start, gem: key, shiny: bs };
+      if (!owned) {
+        if (hit) { if (bs) sDry = 0; else n = 0; }
+        else { if (bs) sDry++; else n++; }
+      }
     }
     return null;
   }
@@ -755,6 +781,8 @@
     '#pclt-mg .hd .m-refresh{margin-left:auto;background:#b5761f;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}',
     '#pclt-mg .hd .hdr-r{margin-left:6px}',
     '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer;touch-action:manipulation;padding:2px 4px}',
+    '#pclt-mg .hdr-r .upd-link{color:#8ff0a8;text-decoration:none;font-weight:600;margin-right:4px;padding:2px 4px;border:1px solid rgba(143,240,168,.5);border-radius:4px}',
+    '#pclt-mg .hdr-r .upd-link:hover{text-decoration:underline}',
     '#pclt-mg .hdr-r .chg-link:hover{text-decoration:underline}',
     '#pclt-mg .chg{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(18,22,30,.98);z-index:5;display:flex;flex-direction:column}',
     '#pclt-mg .chg-h{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.06);font-size:12px;color:#ffe08a}',
@@ -1729,21 +1757,58 @@
 
   var gameHashTimer = null;
 
+  function verNewer(remote, local) {
+    var a = String(remote || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+    var b = String(local || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = a[i] || 0, y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
+  var latestVer = '';
+  function checkLatestVersion() {
+    try {
+      fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (t) {
+          if (!t) return;
+          var m = t.match(/@version\s+([\d.]+)/);
+          if (!m) return;
+          latestVer = m[1];
+          var el = document.getElementById('pclt-mg-upd');
+          if (!el) return;
+          if (verNewer(latestVer, VERSION)) {
+            el.href = UPDATE_URL;
+            el.style.display = 'inline';
+            el.innerHTML = '发现新版 v' + esc(latestVer);
+          } else {
+            el.style.display = 'none';
+          }
+        })
+        .catch(function () { });
+    } catch (e) { }
+  }
+
   function checkGameHash() {
     var urls = ['/boot.js', '/'];
     function apply(html) {
       var m = html.match(/app\.[0-9a-z]{6,}\.js/);
       if (!m) return false;
       var h = m[0];
-      var shortH = h.replace('app.', '').replace('.js', '');
-      var prev = null;
-      try { prev = localStorage.getItem('pclt-mg-gamehash'); } catch (e) { }
-      try { localStorage.setItem('pclt-mg-gamehash', h); } catch (e) { }
-      var meta = document.getElementById('pclt-mg-gh');
-      if (meta) meta.textContent = '游戏数据：' + h + (prev && prev !== h ? ' · 检测到更新' : ' · 已校验');
-      if (prev && prev !== h) {
-        setTimeout(function () { checkGameData(location.origin + '/' + h); }, 600);
+      var res = null;
+      try { res = JSON.parse(localStorage.getItem(DIFF_KEY) || 'null'); } catch (e) { }
+      // 已有当前版本的校验结果就直接显示，否则重新检查
+      if (res && res.hash === h && res.at && res.ver === CHECK_VER) {
+        renderCheckResult(res.bad || [], res.at);
+        try { localStorage.setItem('pclt-mg-gamehash', h); } catch (e) { }
+        return true;
       }
+      var el = document.getElementById('pclt-mg-diff');
+      if (el) el.textContent = '数据校验：正在检查…';
+      setTimeout(function () { checkGameData(location.origin + '/bundle/' + h, h); }, 300);
       return true;
     }
     function tryUrl(i) {
@@ -1765,15 +1830,16 @@
   var DATA_MARKERS = [
     { name: '固定随机序列', list: ['24348,41597,15337,49222'] },
     { name: '闪光率', list: ['SHINY_RATE:1/2048'] },
-    { name: 'Mega 掉落', list: ['GEM:.03', 'EVENT:.075'] },
+    { name: 'Mega 掉落', list: ['GEM:.03', 'EVENT:.075', 'PITY:{FROM:30,STEP:.01,SHINY_FROM:5,SHINY_STEP:.01}', 'FROM:30,STEP:.005'] },
     { name: '天气抽取', list: ['CHANCE:.54'] },
     { name: '刺刺耳', list: ['SPIKY_PICHU:{egg:172,form:17201,parents:[25,26],rate:.01}'] },
-    { name: '特殊途径', list: ['MEGA_STONES:{KEYS:["aerodactylite","steelixite","sablenite"],RATE:.1}', 'floor:165,shiny:200', 'Dl=3300'] },
+    { name: '特殊途径', list: ['MEGA_STONES:{KEYS:["aerodactylite","steelixite","sablenite"],RATE:.1}', 'floor:165,shiny:200', '3300'] },
     { name: '昼夜时段', list: ['{key:"morning",from:8'] }
   ];
 
   var dataCheckBusy = false;
   var DIFF_KEY = 'pclt-mg-datacheck';
+  var CHECK_VER = 3;
 
   function fmtCheckTime(ts) {
     try {
@@ -1807,7 +1873,7 @@
 
 
 
-  function checkGameData(url) {
+  function checkGameData(url, hash) {
     if (dataCheckBusy) return;
     dataCheckBusy = true;
     var el = document.getElementById('pclt-mg-diff');
@@ -1818,7 +1884,7 @@
         .then(function (txt) {
           dataCheckBusy = false;
           if (!txt) {
-            if (el) el.textContent = '数据校验：下载失败（稍后重试）';
+            if (el) el.textContent = '数据校验：下载失败（稍后刷新重试）';
             return;
           }
           var bad = [];
@@ -1827,13 +1893,14 @@
             if (!ok) bad.push(m.name);
           });
           var now = Date.now();
-          try { localStorage.setItem(DIFF_KEY, JSON.stringify({ bad: bad, at: now })); } catch (e) { }
+          try { localStorage.setItem(DIFF_KEY, JSON.stringify({ bad: bad, at: now, hash: hash || '', ver: CHECK_VER })); } catch (e) { }
+          try { if (hash) localStorage.setItem('pclt-mg-gamehash', hash); } catch (e) { }
           renderCheckResult(bad, now);
 
         })
         .catch(function () {
           dataCheckBusy = false;
-          if (el) el.textContent = '数据校验：下载失败（稍后重试）';
+          if (el) el.textContent = '数据校验：下载失败（稍后刷新重试）';
         });
     } catch (e) {
       dataCheckBusy = false;
@@ -1896,7 +1963,7 @@
     box = document.createElement('div');
     box.id = 'pclt-mg';
     box.innerHTML =
-      '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><span class="chg-link" role="button">更新说明</span> v' + VERSION + '</span><button class="m-close">×</button></div>' +
+      '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><a class="upd-link" id="pclt-mg-upd" target="_blank" rel="noopener" style="display:none"></a><span class="chg-link" role="button">更新说明</span> v' + VERSION + '</span><button class="m-close">×</button></div>' +
       '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-tab" data-tab="taste">方块糖果</button></div>' +
       '<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '') +
         '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>' +
@@ -1959,6 +2026,7 @@
     tabBtn.style.display = 'block';
 
     checkGameHash();
+    checkLatestVersion();
     if (!gameHashTimer) gameHashTimer = setInterval(checkGameHash, 30 * 60 * 1000);
 
 
