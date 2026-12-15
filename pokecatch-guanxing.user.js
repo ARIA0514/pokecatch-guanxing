@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Poke'Catch 观星
 // @namespace    local.pokecatch.guanxing
-// @version      2.3.3
+// @version      2.4
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险战利品预览、野生闪光预测、刺刺耳皮丘预测、彩虹方块糖果预测
@@ -45,16 +45,17 @@
   var tabName = 'mega';
   var slotIdx = 0;
 
-  var VERSION = '2.3.3';
+  var VERSION = '2.4';
   var CHANGELOG = [
     '本脚本为非官方工具，出于个人兴趣制作并免费分享。',
     '使用中遇到问题，欢迎在 B 站私信「云潭影」。',
     '',
-    '【2.3.3 更新说明】',
+    '【2.4 更新说明】',
     '1. 添加预测彩虹方块糖果的功能，选择期望口味预测所需彩虹方块糖果数量。多丽米亚可直接选择形态预测所需数量。',
     '2. 优化 Mega 石部分宝可梦的提示。',
     '3. 已匹配更新后的超级 BOSS 和定点仪式 Mega 石的预测。',
     '4. 修复传说超级团战（如原始盖欧卡）中点击进化石反复跳转的问题。',
+    '5. 添加朋友狩猎预测明日出现宝可梦（测试中）。',
     '',
     '【2.2.2 更新说明】',
     '1. 野生闪光预测改为默认关闭，需要手动开启。',
@@ -765,6 +766,12 @@
     '#pclt-mg .ta-res.none{background:rgba(255,255,255,.06);color:#9aa4b2}',
     '#pclt-mg .ta-res b{color:#fff3d6}',
     '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:11px;line-height:1.6}',
+    '#pclt-mg .fs-day{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.12)}',
+    '#pclt-mg .fs-h{font-size:12px;color:#ffd479;margin-bottom:4px}',
+    '#pclt-mg .fs-grp{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:baseline}',
+    '#pclt-mg .fs-grp b{color:#9aa4b2;font-weight:600;min-width:42px;font-size:11px}',
+    '#pclt-mg .fs-mon{color:#e9eef5;font-size:11px;margin-right:4px}',
+    '#pclt-mg .fs-note{margin-top:4px;color:#7d8798;font-size:10px}',
     '#pclt-mg .g-here{font-style:normal;font-size:10px;margin-right:2px}',
     '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}',
@@ -972,7 +979,7 @@
         slotIdx = Number(selEl0.value) || 0;
         render();
       };
-      setFoot('当前未派出探险队');
+      setFoot('地下探险 · 当前未派出探险队');
       return;
     }
 
@@ -1247,8 +1254,137 @@
     return false;
   }
 
+  // ===== 朋友狩猎 =====
+  var FS_OFFLINE = {"grass":{"base":[44,274,286,673],"day":[46,47,114,273,331,332,465,556],"night":[191,285,357,459,460,585,586],"rain":[1,2,3,511,650,651,652,708],"sun":[43,540,541,710],"storm":[548,597,598,672]},"fire":{"base":[5,6,38,58,668],"day":[37,126,228,229,636,637],"night":[4,77,78,218,219,653,654,655],"rain":[662,663],"sun":[513,667],"storm":[322,323,607,608]},"water":{"base":[87,91,131,656,689],"day":[7,8,9,60,61,98,99,363,364,418,419,657,658],"night":[129,130,183,184,194,195],"rain":[223,224,283,284,400,422,423,515,580,581],"sun":[535,536,537,688],"storm":[86,90,222,341,342]},"bug":{"base":[49,127,205,213],"day":[12,46,47,48,415,416,636,637,666],"night":[13,14,15,204,214,451,452],"rain":[10,11,165,166,167,168,265,266,268,269,283,284,313,543,544,545,557,558,595,596],"sun":[267,314,540,541],"storm":[290,291,664,665]},"electric":{"base":[25,82,101,694],"day":[81,125,522,523],"night":[100],"rain":[403,404,405,587,595,596],"sun":[417,702],"storm":[309,310,618]},"rock":{"base":[95,112,213,689],"day":[111,524,525],"night":[246,247,248],"rain":[219,557,558],"sun":[299,688],"storm":[222]},"fairy":{"base":[35,39,209,210],"day":[682,684],"night":[183,184,303],"sun":[702],"storm":[280,281,282,669,670]},"ground":{"base":[27,28,95,112,444,445,553],"day":[105,111,220,221,328,329,473,622,623],"night":[50,51,194,195,246,247,248,423],"rain":[443,529,530],"sun":[104,231,232,536,537,551,552],"storm":[290,291,322,323,618,660]},"ghost":{"base":[356,426,442],"day":[355,622,623],"night":[302,353,354],"rain":[708],"sun":[710],"storm":[425,607,608]},"flying":{"base":[83,178,227,426,661,662,663],"day":[12,16,17,21,22,415,416,561,666],"night":[84,85,163,164,177,357,519,520,521],"rain":[165,166,225,580,581,587],"sun":[130,267,701],"storm":[284,425,527,627,628,629,630,714,715]},"ice":{"base":[87,91,131],"day":[220,221,363,364,473],"night":[215,459,460],"rain":[225],"sun":[361,362,712,713],"storm":[613,614]},"fighting":{"base":[56,57,67,286],"day":[66,453,454,539],"night":[214,538],"rain":[619,620,674,675],"sun":[307,308,701],"storm":[296,297]},"psychic":{"base":[63,64,96,97,178],"day":[202,325,326,437,561],"night":[177,203,574,575,576],"rain":[374,375,376,517,577,578,579],"sun":[307,308,436],"storm":[280,281,282,527,677,678,686,687]},"poison":{"base":[44,49,89],"day":[48,317,452,453,454],"night":[13,14,15,451],"rain":[1,2,3,88,167,168,543,544,545],"sun":[43,568,569],"storm":[316,336]},"dragon":{"base":[148,149,372,373,444,445],"day":[147,621],"night":[371,704,705,706],"rain":[443,610,611,612],"storm":[714,715]},"normal":{"base":[39,83,508,661,662,668,694],"day":[16,17,21,22,128,133,216,217,352],"night":[84,85,163,164,203,399,400,519,520,521,585,586],"rain":[113,190,235,293,294,295,424,506,507],"sun":[132,206,531,667],"storm":[572,627,628,659,660]},"steel":{"base":[82,205,227,600,601],"day":[81,437],"night":[303,624,625],"rain":[374,375,376,530],"sun":[436,599],"storm":[597,598]},"dark":{"base":[262,274,442,553],"day":[228,229,261,452],"night":[215,302,624,625],"rain":[332,342,509,510],"sun":[359,551,552],"storm":[629,630,686,687]}};
+  var FS_TYPES = ['grass','fire','water','bug','electric','rock','fairy','ground','ghost','flying','ice','fighting','psychic','poison','dragon','normal','steel','dark'];
+  var FS_TYPE_CN = { grass:'草', fire:'火', water:'水', bug:'虫', electric:'电', rock:'岩石', fairy:'妖精', ground:'地面', ghost:'幽灵', flying:'飞行', ice:'冰', fighting:'格斗', psychic:'超能', poison:'毒', dragon:'龙', normal:'一般', steel:'钢', dark:'恶' };
+  var FS_COND = { base:'无要求', day:'白天', night:'夜晚', storm:'雷暴', sun:'大晴天', rain:'下雨' };
+  var FS_ORDER = ['base','day','night','storm','sun','rain'];
+  var FS_CACHE_KEY = 'pclt-fsafari-cache';
+
+  function fsDayIndex() {
+    try {
+      var fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+      var p = {};
+      fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 86400000);
+    } catch (e) {
+      var d = new Date();
+      return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    }
+  }
+  function fsTypeOf(day) { return FS_TYPES[((day % 18) + 18) % 18]; }
+  function fsDateLabel(off) {
+    var d = new Date(Date.now() + off * 86400000);
+    return (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function fsReadCache() { try { return JSON.parse(localStorage.getItem(FS_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function fsSaveCache(c) { try { localStorage.setItem(FS_CACHE_KEY, JSON.stringify(c)); } catch (e) { } }
+
+  function fsReadZone() {
+    var boxes = [].slice.call(document.querySelectorAll('.zone-box'));
+    var box = null;
+    for (var i = 0; i < boxes.length; i++) {
+      var h = boxes[i].querySelector('.zone-head');
+      if (h && h.textContent.indexOf('此处出没') >= 0 && h.textContent.indexOf('朋友狩猎') >= 0) { box = boxes[i]; break; }
+    }
+    if (!box) return null;
+    var zone = box.querySelector('.zone-scroll') || box;
+    var groups = [], cur = { cond: 'base', cells: [] };
+    [].slice.call(zone.children).forEach(function (ch) {
+      if (ch.classList && ch.classList.contains('zone-cond')) {
+        if (cur.cells.length) groups.push(cur);
+        var tag = ch.querySelector('[data-cond]');
+        var cond = tag ? String(tag.dataset.cond || '') : '';
+        var txt = (tag ? tag.textContent : ch.textContent) || '';
+        if (!FS_COND[cond]) {
+          if (/白天/.test(txt)) cond = 'day';
+          else if (/夜晚/.test(txt)) cond = 'night';
+          else if (/大晴天/.test(txt)) cond = 'sun';
+          else if (/下雨/.test(txt)) cond = 'rain';
+          else if (/雷暴/.test(txt)) cond = 'storm';
+          else cond = cond || 'base';
+        }
+        cur = { cond: cond, cells: [] };
+        return;
+      }
+      if (ch.classList && ch.classList.contains('zone-grid')) {
+        [].slice.call(ch.querySelectorAll('.zone-cell')).forEach(function (cell) {
+          var id = Number(cell.dataset.id) || 0;
+          var title = cell.getAttribute('title') || '';
+          var name = title.split('·')[0].trim();
+          cur.cells.push({ id: id, name: name });
+        });
+      }
+    });
+    if (cur.cells.length) groups.push(cur);
+    var type = '';
+    var cand = document.querySelectorAll('.ty[data-type]');
+    for (var ci = 0; ci < cand.length; ci++) {
+      var par = cand[ci].parentElement;
+      if (par && /朋友狩猎|Safari des Amis/.test(par.textContent || '')) { type = String(cand[ci].dataset.type || ''); break; }
+    }
+    if (!type) {
+      var tEl = document.querySelector('span.ty[data-type]');
+      if (tEl) type = String(tEl.dataset.type || '');
+    }
+    return { type: type, groups: groups };
+  }
+
+  function fsOfflineGroups(t) {
+    var o = FS_OFFLINE[t];
+    if (!o) return [];
+    var out = [];
+    FS_ORDER.forEach(function (k) {
+      var ids = o[k];
+      if (ids && ids.length) {
+        out.push({ cond: k, cells: ids.map(function (id) { return { id: id, name: monName(id) }; }) });
+      }
+    });
+    return out;
+  }
+
+  function renderFriendSafari() {
+    var cache = fsReadCache();
+    var zone = fsReadZone();
+    if (zone && zone.groups.length) {
+      var zt = zone.type || fsTypeOf(fsDayIndex());
+      if (FS_TYPE_CN[zt]) { cache[zt] = { groups: zone.groups, at: Date.now() }; fsSaveCache(cache); }
+    }
+    var html = '';
+    [0, 1].forEach(function (off) {
+      var d = fsDayIndex() + off;
+      var t = fsTypeOf(d);
+      var h = '<div class="fs-day"><div class="fs-h">' + ['今日', '明日'][off] +
+        '（' + fsDateLabel(off) + '）· ' + (FS_TYPE_CN[t] || t) + '系</div>';
+      var data = cache[t];
+      var groups, src;
+      if (off === 0 && data && data.groups && data.groups.length) {
+        groups = data.groups; src = 'page';
+      } else if (data && data.groups && data.groups.length) {
+        groups = data.groups; src = 'cache';
+      } else {
+        groups = fsOfflineGroups(t); src = 'offline';
+      }
+      if (groups.length) {
+        groups.forEach(function (g) {
+          h += '<div class="fs-grp"><b>' + (FS_COND[g.cond] || g.cond) + '</b>' +
+            g.cells.map(function (c) { return '<span class="fs-mon">' + esc(c.name || monName(c.id)) + '</span>'; }).join('') + '</div>';
+        });
+        h += '<div class="fs-note">来源：' + (src === 'page' ? '游戏页面实时读取' : src === 'cache' ? '上次记录' : '数据推算') + '</div>';
+      } else {
+        h += '<div class="fs-note">暂无数据</div>';
+      }
+      h += '</div>';
+      html += h;
+    });
+    listEl.innerHTML = html;
+    setFoot('朋友狩猎 · 明日数据为推算得出，仅供参考');
+    setStatus('');
+  }
+
   function renderTaste(save) {
-    setFoot('根据你所选择的期望口味，预测所需彩虹方块的数量');
+    setFoot('方块糖果 · 根据你所选择的期望口味，预测所需彩虹方块的数量');
     var mon = null;
     if (tasteUid) {
       for (var i = 0; i < (save.mons || []).length; i++) {
@@ -1398,8 +1534,8 @@
             '<button class="sh-yes">确定</button><button class="sh-no">取消</button></div>'
           : '');
       bindToggle();
-      setFoot('');
-      setStatus('已关闭');
+      setFoot('野生闪光 · 已关闭');
+      setStatus('');
       return;
     }
     shinyConfirm = false;
@@ -1435,8 +1571,8 @@
     h.push(block(rOn, '已使用星桃果', '（' + (active ? '剩 ' + leftTxt : '未生效') + '）', active, 'sh-big'));
     listEl.innerHTML = bar + h.join('');
     bindToggle();
-    setFoot('');
-    setStatus('只算普通野生遭遇');
+    setFoot('野生闪光 · 只算普通野生遭遇');
+    setStatus('');
   }
 
   // ===== 刺刺耳皮丘 =====
@@ -1496,7 +1632,7 @@
       listEl.innerHTML = '<div class="ul-sec">状态</div>' +
         '<div class="sh-big" style="color:#ffd479">你已拥有刺刺耳皮丘！</div>' +
         '<div class="ul-items">该形态只能获得一只</div>';
-      setFoot('刺刺耳皮丘 · 已获得');
+      setFoot('刺刺耳 · 已获得');
       return;
     }
 
@@ -1555,7 +1691,7 @@
     }
 
     listEl.innerHTML = h.join('');
-    setFoot('刺刺耳皮丘 · 按寄养屋当前阵容推算');
+    setFoot('刺刺耳 · 按寄养屋当前阵容推算');
   }
 
   function setStatus(t) {
@@ -1580,6 +1716,9 @@
     if (save && save.trainer && tabName === 'taste') {
       SEED = save.trainer.since + ':' + save.trainer.id;
       return renderTaste(save);
+    }
+    if (tabName === 'fs') {
+      return renderFriendSafari();
     }
     return renderMega();
   }
@@ -1756,7 +1895,7 @@
     var ph = phaseCN[nowPhase()] || '';
     var wx = curWeather();
     var wxCN = wx ? (' · ' + (WEATHER_CN[wx] || wx)) : '';
-    setFoot('进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
+    setFoot('Mega 石 · 进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
     defaultStatus();
   }
 
@@ -1996,7 +2135,7 @@
     box.id = 'pclt-mg';
     box.innerHTML =
       '<div class="hd"><b>Poke\'Catch 观星</b><button class="m-refresh">刷新</button><span class="hdr-r"><a class="upd-link" id="pclt-mg-upd" target="_blank" rel="noopener" style="display:none"></a><span class="chg-link" role="button">更新说明</span> v' + VERSION + '</span><button class="m-close">×</button></div>' +
-      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-tab" data-tab="taste">方块糖果</button></div>' +
+      '<div class="bar"><button class="m-tab" data-tab="mega">Mega 石</button><button class="m-tab" data-tab="under">地下探险</button><button class="m-tab" data-tab="shiny">野生闪光</button><button class="m-tab" data-tab="spiky">刺刺耳</button><button class="m-tab" data-tab="taste">方块糖果</button><button class="m-tab" data-tab="fs">朋友狩猎</button></div>' +
       '<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '') +
         '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>' +
         '</div></div>' +
