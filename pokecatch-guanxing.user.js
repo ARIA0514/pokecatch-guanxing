@@ -2583,6 +2583,8 @@
           if (typeof box.compareDocumentPosition === 'function' &&
               (box.compareDocumentPosition(editor) & 4)) {
             document.body.appendChild(box);
+            var tip = document.getElementById('pclt-mg-tip');
+            if (tip && tip.style.display === 'block') document.body.appendChild(tip);
           }
         } catch (e) { }
       });
@@ -2606,10 +2608,13 @@
       infoTip.innerHTML = '';
       infoTipTarget = null;
     }
-    function showInfoTip(el) {
-      if (!infoTip || !el) return;
-      infoTipTarget = el;
-      infoTip.innerHTML = underValueTipHtml();
+  function showInfoTip(el) {
+    if (!infoTip || !el) return;
+    infoTipTarget = el;
+    if (infoTip.parentNode !== document.body || document.body.lastElementChild !== infoTip) {
+      document.body.appendChild(infoTip);
+    }
+    infoTip.innerHTML = underValueTipHtml();
       infoTip.style.display = 'block';
       var r = el.getBoundingClientRect();
       var tw = infoTip.offsetWidth, th = infoTip.offsetHeight;
