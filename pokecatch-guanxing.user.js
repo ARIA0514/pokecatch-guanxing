@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.43
+// @version      3.44
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -27,6 +27,36 @@ try{
  try{wrappedFreeze.__pcltEarlyApiHook=true;}catch(e){}
  Object.freeze=wrappedFreeze;
  window.__pcltEarlyApiHook=wrappedFreeze;
+}catch(e){}
+})();
+(function(){
+'use strict';
+try{
+ if(window.__pcltPageBridgeInstalled)return;
+ window.__pcltPageBridgeInstalled=true;
+ var EV='pclt-api-captured-v1';
+ try{document.addEventListener(EV,function(ev){try{if(!window.__pcAPI&&ev&&ev.detail)window.__pcAPI=ev.detail;}catch(e){}});}catch(e){}
+ function pcltPageApiHook(){
+  try{
+   function ok(o){return !!(o&&typeof o==='object'&&o.Adventure&&o.Game&&o.POKEDEX);}
+   if(ok(window.__pcAPI)){try{document.dispatchEvent(new CustomEvent(EV,{detail:window.__pcAPI,bubbles:true}));}catch(e){} return;}
+   var orig=Object.freeze;
+   if(typeof orig!=='function'||orig.__pcltPageHook)return;
+   var wrapped=function(o){
+    try{if(ok(o)&&!window.__pcAPI){window.__pcAPI=o;try{document.dispatchEvent(new CustomEvent(EV,{detail:o,bubbles:true}));}catch(e){}}}catch(e){}
+    return orig.apply(this,arguments);
+   };
+   try{wrapped.__pcltPageHook=true;}catch(e){}
+   Object.freeze=wrapped;
+  }catch(e){}
+ }
+ var code='('+pcltPageApiHook.toString()+')();';
+ function tryInject(){
+  try{var host=document.head||document.documentElement;if(!host)return false;var sc=document.createElement('script');sc.textContent=code;host.appendChild(sc);if(sc.parentNode)sc.parentNode.removeChild(sc);return true;}catch(e){return false;}
+ }
+ if(!tryInject()){
+  try{var mo=new MutationObserver(function(){if(tryInject())mo.disconnect();});mo.observe(document,{childList:true,subtree:true});setTimeout(function(){tryInject();try{mo.disconnect();}catch(e){}},0);}catch(e){}
+ }
 }catch(e){}
 })();
 (function () {
@@ -92,7 +122,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', objective: 'floors', result: null, resultBay: -1, resultObjective: '', results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', helpOpen: false, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道' };
-var VERSION = '3.43';
+var VERSION = '3.44';
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
