@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.62
+// @version      3.63
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -122,6 +122,21 @@ var SAVE_KEY = 'gachamon-save-v1';
 var RANK = { headless: 1, 'page-iframe': 2, 'x-frame': 3, 'page-gm': 3, 'x-gm': 3, 'page-unsafe': 4, 'page-inline': 5, page: 5 };
 var diag = { world: 'unknown', hook: 0, unsafe: 'idle', gmelem: 'idle', iframe: 'idle', engine: 'idle', engineMsg: '', source: '', seen: 0, rejected: 0, exec: '', cspMsg: '', engMs: 0, topEval: '', injectedAt: (typeof document !== 'undefined' && document.readyState) || 'unknown', ts: Date.now() };
 try { window.__pcltDiag = diag; window.__pcltApiLive = true; } catch (e) { }
+/* 三态：可读且有值 ✓、读了但没有 ✗、读的动作本身抛异常 ?（跨世界被拦时走 ?，绝不能算成 ✓） */
+function mflag(v) { try { if (v === 'X') return '\uff1f'; return v ? '\u2713' : '\u2717'; } catch (e) { return '\uff1f'; } }
+/* 逐成员探测可读性：iOS content 世界里，页面世界对象的成员可能被包装层挡住（typeof 取不到 function），
+   此时 engOk 会判失败，但引擎其实建起来了——必须把这个区别打印出来，否则自测会说谎 */
+function memberProbe(o) {
+  var g = function (f) { try { return !!f(); } catch (e) { return 'X'; } };
+  var t = function (f) { try { return typeof f(); } catch (e) { return 'X'; } };
+  var tf = function (v) { return v === 'X' ? '\uff1f' : v; };
+  return 'Game' + mflag(g(function () { return o && o.Game; })) +
+    ' POKEDEX' + mflag(g(function () { return o && o.POKEDEX; })) +
+    ' CONFIG' + mflag(g(function () { return o && o.CONFIG && o.CONFIG.SAVE_KEY; })) +
+    ' statsOf:' + tf(t(function () { return o && o.Game && o.Game.statsOf; })) +
+    ' FORMS:' + tf(t(function () { return o && o.FORMS && o.FORMS.isForm; })) +
+    ' Adventure' + mflag(g(function () { return o && o.Adventure; }));
+}
 function engOk(o) { try { return !!(o && typeof o === 'object' && o.Game && (o.CONFIG || o.POKEDEX || typeof o.Game.statsOf === 'function')); } catch (e) { return false; } }
 function okApi(o, source) {
   try {
@@ -352,23 +367,23 @@ function tryEngine() {
   }).then(function (h) {
     diag.engMs = Date.now() - t0;
     if (h && h.then) return h;
-    if (h && okApi(h.api)) {
-      try { window.__pcltHeadless = h; } catch (e) { }
-      adopt(h.api, 'headless');
-      diag.engine = 'ok';
-      startHeadlessSync();
-      return null;
+    if (h && h.api && engOk(h.api)) {
+      if (adopt(h.api, 'headless')) { try { window.__pcltHeadless = h; } catch (e) { } diag.engine = 'ok'; startHeadlessSync(); return null; }
+      if (hasApi()) { diag.engine = 'skip'; diag.engineMsg = '构建期间活接口先到，副本未采纳'; return null; }
+      diag.engine = 'reject'; diag.engineMsg = '写入后回读不通(坑位被别的写法占着)'; return null;
     }
-    if (h) { diag.engine = 'empty'; diag.exec = diag.exec || 'top'; }
+    if (h && h.api) { diag.engine = 'reject'; diag.engineMsg = '副本成员 ' + memberProbe(h.api); return null; }
+    if (h) { diag.engine = 'empty'; diag.exec = diag.exec || 'unknown'; }
     return null;
   }).then(function (h2) {
     if (h2 === null || h2 === undefined) return;
-    if (h2 && h2.api && okApi(h2.api)) {
-      try { window.__pcltHeadless = h2; } catch (e) { }
-      adopt(h2.api, 'headless');
-      diag.engine = 'ok';
-      startHeadlessSync();
-    } else if (!diag.engine || diag.engine === 'busy') diag.engine = 'empty';
+    if (h2 && h2.api && engOk(h2.api)) {
+      if (adopt(h2.api, 'headless')) { try { window.__pcltHeadless = h2; } catch (e) { } diag.engine = 'ok'; startHeadlessSync(); return; }
+      if (hasApi()) { diag.engine = 'skip'; diag.engineMsg = '构建期间活接口先到，副本未采纳'; return; }
+      diag.engine = 'reject'; diag.engineMsg = '写入后回读不通(坑位被别的写法占着)'; return;
+    }
+    if (h2 && h2.api) { diag.engine = 'reject'; diag.engineMsg = '副本成员 ' + memberProbe(h2.api); return; }
+    if (!diag.engine || diag.engine === 'busy') diag.engine = 'empty';
   }).catch(function (e) {
     diag.engMs = Date.now() - t0;
     var msg = String((e && e.message) || e || '').slice(0, 64);
@@ -379,7 +394,7 @@ function tryEngine() {
 }
 var SRC_CN = { headless: '本地引擎副本', 'page-iframe': '桥接帧（页面世界）', 'page-gm': 'GM 特权注入', 'page-unsafe': 'unsafeWindow', 'page-inline': '页面内联钩子', page: '页面直取' };
 var IF_CN = { idle: '未尝试', pending: '加载中', written: '已写入', busy: '重试中', stalled: '重试无新进展', ok: '钩子已挂', api: '已取到接口', skip: '无需', blocked: '跨帧读取被拒', 'write-fail': '写入失败', 'load-fail': '资源加载失败', nodoc: '无文档', err: '异常', fail: '失败', timeout: '超时' };
-var EN_CN = { idle: '未启用', busy: '构建中', ok: '可用', skip: '无需', nosave: '无存档', nosrc: '无引擎代码', 'no-fetch': '无 fetch', 'eval-fail': '引擎代码被拦截', 'net-fail': '拉取失败', empty: '构建为空', err: '异常' };
+var EN_CN = { idle: '未启用', reject: '副本建成但不可用', busy: '构建中', ok: '可用', skip: '无需', nosave: '无存档', nosrc: '无引擎代码', 'no-fetch': '无 fetch', 'eval-fail': '引擎代码被拦截', 'net-fail': '拉取失败', empty: '构建为空', err: '异常' };
 function cn(m, k) { return m[k] || k; }
 /* 世界合判：帧内握手(最硬) > 特权窗口同体/分离 > Firefox 沙箱 API > defaultView 直判；判据随值一起给出 */
 function worldSig() {
@@ -466,7 +481,7 @@ function agoBrief(t) {
 function saveSizeBucket(n) { return n < 2e4 ? '不到 2 万' : n < 6e4 ? '2～6 万' : n < 12e4 ? '6～12 万' : n < 22e4 ? '12～22 万' : n < 4e5 ? '22～40 万' : '40 万以上'; }
 function selfTest() {
   var L = [], A = null; try { A = window.__pcAPI || null; } catch (e) { }
-  var VER = '3.62'; try { if (typeof VERSION !== 'undefined') VER = VERSION; } catch (e) { }
+  var VER = '3.63'; try { if (typeof VERSION !== 'undefined') VER = VERSION; } catch (e) { }
   var score = -1; try { score = (typeof diag.score === 'number' ? diag.score : window.__pcltApiScore); } catch (e) { }
   if (typeof score !== 'number' || !(score >= 0)) score = -1;
   var wsg = worldSig(), pwc = wsg.t, pw = wsg.why;
@@ -485,7 +500,7 @@ function selfTest() {
       else li += ' ｜ 成员 Game' + yn(A.Game) + ' S' + yn(A.Game && A.Game.S) + ' statsOf' + yn(A.Game && typeof A.Game.statsOf === 'function') + ' FORMS' + yn(A.FORMS && typeof A.FORMS.isForm === 'function') + ' SAVE_KEY' + yn(A.CONFIG && A.CONFIG.SAVE_KEY);
     } catch (e) { li += ' ｜ 成员读取失败'; }
   } else {
-    li += '未捕获 ｜ 世界 ' + pwc + '（' + pw + '） ｜ ';
+    li += (A ? '成员对象在但来源未登记（被释放或被别的写法覆盖）' : '未捕获') + ' ｜ 世界 ' + pwc + '（' + pw + '） ｜ ';
     var ch = [];
     if (ty('unsafeWindow') !== 'undefined') ch.push('unsafeWindow');
     if (ty('GM_addElement') !== 'undefined') ch.push('GM_addElement');
@@ -505,6 +520,15 @@ function selfTest() {
   }
   /* 第 4 行：本地引擎 + CSP 实况 */
   var le = '本地引擎: ' + cn(EN_CN, diag.engine) + (diag.engMs ? ' ' + diag.engMs + 'ms' : '') + (diag.engineMsg ? ' ｜ ' + diag.engineMsg : '') + ' ｜ 顶层eval ' + (diag.topEval || '未测') + (diag.exec ? ' 引擎位置 ' + diag.exec : '');
+  /* 末尾追加模拟 Worker 通道：直连探测结果 + 真实模拟走过的那条路 */
+  var WK_CN = { ok: '可用', blocked: '被拦', timeout: '无响应', noworker: '无Worker', busy: '探测中' };
+  try {
+    if (!window.__pcltWk || (window.__pcltWk.st === 'busy' && Date.now() - (window.__pcltWk.at || 0) > 6000)) wkProbe();
+    var wkd = window.__pcltWk || { st: 'busy' };
+    var wkr = window.__pcltWorkerReal || null;
+    le += ' ｜ 模拟Worker 直连' + (WK_CN[wkd.st] || wkd.st) + (wkd.msg ? '(' + wkd.msg + ')' : '') +
+      ' ｜ 实际走' + (wkr ? (wkr.path || '未知') + (wkr.msg ? '(' + wkr.msg + ')' : '') : '未启动过');
+  } catch (e) { le += ' ｜ 模拟Worker 探测失败'; }
   /* 第 5 行：存档（长度分档 + 键名变形） */
   var sv = ''; try { sv = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { sv = ''; }
   var k1 = '', packed = 'unknown', lsErr = '';
@@ -526,12 +550,19 @@ function selfTest() {
   var lrun = '运行: ' + (ghc || '包名未取到') + ' ｜ 注入 ' + diag.injectedAt + ' ｜ 已运行 ' + Math.round((Date.now() - diag.ts) / 1000) + 's' + (ab.length ? ' ｜ 异常: ' + ab.join('，') : '');
   /* 第 1 行：结论（放最前，便于直接看判定） */
   var tip = '';
-  if (A && diag.source) tip = '已抓到接口（' + (window.__pcltApiLive ? '活对象，功能全开' : '本地引擎副本，只读') + '），自测页可关。';
+  if (A && diag.source) tip = '已抓到接口（' + (window.__pcltApiLive ? '活对象，功能全开' : '本地引擎副本，只读') + '），' +
+    ((window.__pcltWk && window.__pcltWk.st === 'ok') || (window.__pcltWorkerReal && window.__pcltWorkerReal.path) ? '自测页可关。'
+      : '但模拟还要 Worker 通道，本层直连' + ((window.__pcltWk && (WK_CN[window.__pcltWk.st] || window.__pcltWk.st)) || '未探') + '，若模拟仍不可用就是这一关，看第 4 行。');
   else if (seen === 0 && pwc === '页面主世界' && gran === 'yes') tip = '卡点：脚本在页面主世界、游戏也已经跑起来（存档在），却一次冻结都没等到 → 注入比游戏晚，或钩子被后来的写法盖掉。把执行时机改成 document-start / 页面加载前，或换 Alook、量子动力这类可注入主世界的工具。';
   else if (seen === 0 && pwc === '页面主世界') tip = '卡点：脚本在页面主世界，但游戏还没跑到那次冻结（本机还没留下存档迹象）→ 等游戏进到主界面后再点「立即重试」。';
-  else if (seen === 0 && pwc === '隔离世界' && gran === 'yes') tip = '卡点：脚本被放进隔离世界，而游戏早已跑起来（存档在）→ 我们是“看不见”冻结，不是来晚了。换支持主世界注入或 unsafeWindow 的工具（iOS 可试 Scripting App 的 page 世界、Alook）。';
-  else if (seen === 0 && pwc === '隔离世界') tip = '卡点：脚本在隔离世界且还没等到冻结 → 先等游戏进主界面；若仍为 0 次，换支持主世界注入或 unsafeWindow 的工具。';
+  else if (seen === 0 && pwc === '隔离世界' && gran === 'yes') tip = '卡点：脚本被放进隔离世界，而游戏早已跑起来（存档在）→ 我们是“看不见”冻结，不是来晚了。换支持主世界注入或 unsafeWindow 的工具（iOS 可试 Scripting App 的 page 世界、Alook）。' + (diag.engine === 'reject' ? '（本地引擎副本同样不可用：' + (diag.engineMsg || '') + '）' : '');
+  else if (seen === 0 && pwc === '隔离世界') tip = '卡点：脚本在隔离世界且还没等到冻结 → 先等游戏进主界面；若仍为 0 次，换支持主世界注入或 unsafeWindow 的工具。' + (diag.engine === 'reject' ? '（本地引擎副本同样不可用：' + (diag.engineMsg || '') + '）' : '');
   else if (seen === 0 && gran === 'yes') tip = '卡点：游戏已跑起来但我们看不见任何冻结，且世界判据不足 → 看「桥接帧」行是否回读，并按「接口」行的通道决定换工具。';
+  else if (diag.engine === 'reject') tip = (diag.exec === 'top'
+    ? '卡点：本地引擎就在我们自己的世界里构建，副本成员却不全 → 不是跨世界问题，是引擎构建本身不完整（包体解析或 loadGame 版本不符）；'
+    : diag.exec === 'frame'
+      ? '卡点：副本建在无 CSP 帧里、成员在我们世界读不到（跨世界限制）→ 页面接口与引擎副本同时失效，只有把脚本注入页面主世界的工具能用；'
+      : '卡点：本地引擎建出了副本但成员不可用，引擎位置未标明 → 看「本地引擎」行末尾的引擎位置；') + (diag.engineMsg || '') + '。';
   else if (seen > 0 && !A) tip = '卡点：等到了冻结，但对象没通过严格校验（半成品或跨世界取不到成员）→ 看「接口」行的成员与校验分。';
   else if (diag.topEval === 'blocked' && diag.engine !== 'ok') tip = '卡点：CSP 拦住引擎执行且无 CSP 帧没建起来 → 看「桥接帧」和「本地引擎」两行。';
   else if (!sv) tip = '卡点：读不到存档，本地引擎无法建立副本 → 关掉无痕模式/阻止所有Cookie，并在游戏里先手动存一次。';
@@ -539,6 +570,34 @@ function selfTest() {
   L.push('结论: ' + tip, li, lf, le, lsv, lenv, lrun);
   return L.join('\n');
 }
+/* 模拟还有第二关：站点 CSP 的 worker-src 会拦 blob Worker，接口到手也不等于模拟能跑。
+   这里单独探一次直连通道（空转 worker，收到消息或报错后立刻自毁），结果进「本地引擎」行末尾。 */
+function wkProbe() {
+  try {
+    var cur = window.__pcltWk;
+    if (cur && (cur.st === 'ok' || cur.st === 'busy')) return;
+    window.__pcltWk = { st: 'busy', at: Date.now() };
+    try {
+      var u = URL.createObjectURL(new Blob(['self.postMessage(1);'], { type: 'text/javascript' }));
+      var wo = new Worker(u);
+      wo.onmessage = function () {
+        try { window.__pcltWk = { st: 'ok', at: Date.now() }; } catch (e) { }
+        try { wo.terminate(); URL.revokeObjectURL(u); } catch (e) { }
+      };
+      wo.onerror = function (ev) {
+        try { window.__pcltWk = { st: 'blocked', msg: String((ev && (ev.message || ev.type)) || '').slice(0, 40), at: Date.now() }; } catch (e) { }
+        try { wo.terminate(); URL.revokeObjectURL(u); } catch (e) { }
+      };
+      setTimeout(function () {
+        try { if (window.__pcltWk && window.__pcltWk.st === 'busy') window.__pcltWk = { st: 'timeout', at: Date.now() }; } catch (e) { }
+        try { wo.terminate(); } catch (e) { }
+      }, 1500);
+    } catch (e0) {
+      try { window.__pcltWk = { st: 'noworker', msg: String((e0 && e0.message) || e0 || '').slice(0, 40), at: Date.now() }; } catch (e) { }
+    }
+  } catch (e) { }
+}
+try { window.__pcltWkProbe = wkProbe; setTimeout(wkProbe, 4000); } catch (e) { }
 try { window.__pcltIosTest = selfTest; } catch (e) { }
 try {
   document.addEventListener('click', function (e) {
@@ -649,7 +708,7 @@ try {
   else { try { alert('图标与面板都没能挂上：' + (err || '未知原因')); } catch (x) { } }
   };
   host.appendChild(a);
-  try { console.warn('[电电的龙 3.62] 入口图标未出现，已启用文字入口。环境：top=' + (function () { try { return window.top === window.self; } catch (e) { return 'x'; } })() + ' UA=' + navigator.userAgent); } catch (e) { }
+  try { console.warn('[电电的龙 3.63] 入口图标未出现，已启用文字入口。环境：top=' + (function () { try { return window.top === window.self; } catch (e) { return 'x'; } })() + ' UA=' + navigator.userAgent); } catch (e) { }
   } catch (e) { }
 }
 setTimeout(pcltFallbackTab, 4000);
@@ -722,7 +781,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道' };
-var VERSION = '3.62';
+var VERSION = '3.63';
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -7934,10 +7993,14 @@ catch (e) { clearTimeout(ct); delete pcltBridge.map[wid]; shim._dead = true; rej
 });
 }
 function startPcltWorker(src) {
-return createBridgeWorker(src).catch(function (err) {
+function rec(p, m) { try { window.__pcltWorkerReal = { path: p, msg: (m || '').slice(0, 40), at: Date.now() }; } catch (e) { } }
+return createBridgeWorker(src).then(function (w) { rec('帧内桥接'); return w; }, function (err) {
+var em = String((err && err.message) || err || '');
 try {
-return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-} catch (e2) { throw err; }
+var w2 = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+rec('直连blob', '桥接失败:' + em);
+return w2;
+} catch (e2) { rec('都不通', em + ' / ' + String((e2 && e2.message) || e2)); throw err; }
 });
 }
 function startSlot(slot) {
