@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.61
+// @version      3.62
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -12,10 +12,11 @@
 // @match        https://pokecatch-online.netlify.app/*
 // @match        https://*.pokecatch-online.netlify.app/*
 // @run-at       document-start
-// @inject-into page
+// @inject-into auto
 // @noframes
 // @grant        none
 // ==/UserScript==
+/* 3.62 把 @inject-into 从 page 改回 auto：iOS Userscripts 的 page 模式是把脚本当页面脚本插进去，而本站 CSP 的 script-src 只有 self/白名单/几个 sha256，没有 unsafe-inline 与 blob:，注入会被 "Refused to execute a script" 整段挡掉（表现为图标和面板一起消失，连文字兜底入口都不会出现，因为那些代码根本没跑）。auto 的语义是先试 page、被 CSP 拒时自动退回 content 世界，Userscripts 官方 FAQ 给的解法也正是 auto / content。*/
 /* 3.60 只跳过脚本自建的桥接帧（同源 /boot.js、/favicon.ico）：X浏览器 5.7 重构脚本框架后会把脚本注入子框架，
    若在桥接帧里再跑一遍会重复建图标、层层建帧把页面拖垮。这里只按帧身份跳过，不做「非顶层一律不跑」，
    以免个别浏览器把脚本放进子框架时把功能整个误杀 */
@@ -389,10 +390,10 @@ function worldSig() {
   try { uw = (typeof unsafeWindow === 'undefined' || !unsafeWindow) ? '' : (unsafeWindow === window ? 'same' : 'priv'); } catch (e) { uw = ''; }
   var w = '', why = '';
   if (fr) { w = fr; why = dv !== '?' && fr !== dv ? '帧内握手(与直判不符)' : '帧内握手'; }
-  else if (uw === 'same') { w = 'main'; why = '特权窗口同体'; }
   else if (ff) { w = 'iso'; why = 'Firefox沙箱API'; }
   else if (uw === 'priv') { w = 'iso'; why = '特权窗口分离'; }
-  else if (dv !== '?') { w = dv; why = 'defaultView直判'; }
+  else if (dv !== '?') { w = dv; why = dv === 'main' && uw === 'same' ? 'defaultView直判+特权同体' : 'defaultView直判'; }
+  else if (uw === 'same') { w = 'main'; why = '特权窗口同体'; }
   else why = '无可用判据';
   return { v: w, t: w === 'main' ? '页面主世界' : w === 'iso' ? '隔离世界' : '未判定', why: why };
 }
@@ -465,7 +466,7 @@ function agoBrief(t) {
 function saveSizeBucket(n) { return n < 2e4 ? '不到 2 万' : n < 6e4 ? '2～6 万' : n < 12e4 ? '6～12 万' : n < 22e4 ? '12～22 万' : n < 4e5 ? '22～40 万' : '40 万以上'; }
 function selfTest() {
   var L = [], A = null; try { A = window.__pcAPI || null; } catch (e) { }
-  var VER = '3.61'; try { if (typeof VERSION !== 'undefined') VER = VERSION; } catch (e) { }
+  var VER = '3.62'; try { if (typeof VERSION !== 'undefined') VER = VERSION; } catch (e) { }
   var score = -1; try { score = (typeof diag.score === 'number' ? diag.score : window.__pcltApiScore); } catch (e) { }
   if (typeof score !== 'number' || !(score >= 0)) score = -1;
   var wsg = worldSig(), pwc = wsg.t, pw = wsg.why;
@@ -648,7 +649,7 @@ try {
   else { try { alert('图标与面板都没能挂上：' + (err || '未知原因')); } catch (x) { } }
   };
   host.appendChild(a);
-  try { console.warn('[电电的龙 3.61] 入口图标未出现，已启用文字入口。环境：top=' + (function () { try { return window.top === window.self; } catch (e) { return 'x'; } })() + ' UA=' + navigator.userAgent); } catch (e) { }
+  try { console.warn('[电电的龙 3.62] 入口图标未出现，已启用文字入口。环境：top=' + (function () { try { return window.top === window.self; } catch (e) { return 'x'; } })() + ' UA=' + navigator.userAgent); } catch (e) { }
   } catch (e) { }
 }
 setTimeout(pcltFallbackTab, 4000);
@@ -721,7 +722,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道' };
-var VERSION = '3.61';
+var VERSION = '3.62';
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
