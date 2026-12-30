@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.75
+// @version      3.76
 // @updateURL    https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
 // @downloadURL  https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -918,7 +918,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.75'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.76'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -1730,7 +1730,7 @@ var CSS = [
 "#pclt-mg #pclt-mg-raid #pcra .rb-bd{margin:0 0 5px;padding:5px 8px 6px;border:1px solid rgba(104,163,204,.27);border-radius:8px;background:linear-gradient(100deg,rgba(45,84,121,.22),rgba(36,59,85,.12))} #pclt-mg #pclt-mg-raid #pcra .rb-bd-sum{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:#a7cbe2;font-size:9.5px;font-weight:650;line-height:1.5} #pclt-mg #pclt-mg-raid #pcra .rb-bd-sum b{color:#ffd778;font-size:13px;font-weight:800;letter-spacing:.15px} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px;margin-top:1px;color:#829db6;font-size:8.5px;line-height:1.55} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq span{white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq b{color:#bfd2e4;font-weight:750} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq .dot b{color:#ffb86c} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq .para b{color:#c7a8ff} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq i{font-style:normal;color:#617b93} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px;margin-top:2px;color:#8aa4bd;font-size:8.5px;line-height:1.5} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus b{font-weight:800} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-dot{color:#ffb86c} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-dot b{color:#ffd08a} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-para{color:#c7a8ff} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-net{margin-left:auto;color:#9db5cc;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-net b{color:#ffe08a;font-size:9.5px} #pclt-mg #pclt-mg-raid #pcra .rb-lend{display:inline-flex;align-items:center;width:auto;height:15px;padding:0 4px;margin-left:3px;border:1px solid #9a72c4;border-radius:4px;background:rgba(111,67,150,.28);color:#e5cfff;font-size:9px;font-weight:750;line-height:1;vertical-align:1px;cursor:help;user-select:none} #pclt-mg #pclt-mg-raid #pcra .rb-lendnote{margin-left:5px;color:#cdb5e3;font-size:9px;font-weight:600} #pclt-mg #pclt-mg-raid #pcra .rb-mline .rb-lendinc{color:#cdb5e3;font-size:7.8px;font-weight:650;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-lendinc{color:#cdb5e3;font-size:8px;font-weight:650;white-space:nowrap}"
 ].join('');
 var box, tabBtn, listEl, footEl, statusEl;
-var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '';
+var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
 function defaultStatus() {
 if (!statusEl) return;
 statusEl.textContent = '';
@@ -1895,9 +1895,9 @@ if (cu && cache.user && String(cu) !== String(cache.user)) return res;
 } catch (e2) { }
 try {
 var at = Number(cache.at) || 0;
-if (at > 0 && typeof pcltDayKey === 'function') {
+if (at > 0 && typeof window.__pcltDayKey === 'function') {
 var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
-if (day && day !== pcltDayKey()) return res;
+if (day && day !== window.__pcltDayKey()) return res;
 }
 } catch (e3) { }
 var G = A && A.Game, DEX = (G && G.DEX) || {}, copies = {};
