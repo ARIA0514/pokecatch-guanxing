@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.76
-// @updateURL    https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
-// @downloadURL  https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
+// @version      3.77
+// @updateURL    https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
+// @downloadURL  https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
 // @match        https://pokecatch-online.app/*
 // @match        https://*.pokecatch-online.app/*
@@ -20,6 +20,7 @@
 // @connect      fastly.jsdelivr.net
 // @connect      gcore.jsdelivr.net
 // @connect      cdn.jsdelivr.net
+// @connect      purge.jsdelivr.net
 // @connect      raw.githubusercontent.com
 // ==/UserScript==
 /* 3.62 把 @inject-into 从 page 改回 auto：iOS Userscripts 的 page 模式是把脚本当页面脚本插进去，而本站 CSP 的 script-src 只有 self/白名单/几个 sha256，没有 unsafe-inline 与 blob:，注入会被 "Refused to execute a script" 整段挡掉（表现为图标和面板一起消失，连文字兜底入口都不会出现，因为那些代码根本没跑）。auto 的语义是先试 page、被 CSP 拒时自动退回 content 世界，Userscripts 官方 FAQ 给的解法也正是 auto / content。*/
@@ -918,7 +919,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.76'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.77'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -968,12 +969,13 @@ var CHANGELOG = [
 ].join('\n');
 var SAVE_KEY = 'gachamon-save-v1';
 var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
-var UPDATE_MIRROR_URL = 'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
+var UPDATE_MIRROR_URL = 'https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
+var UPDATE_PURGE_URL = 'https://purge.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
 var UPDATE_CHECK_URLS = [
+UPDATE_MIRROR_URL,
+UPDATE_URL,
 'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
-'https://gcore.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
-'https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
-UPDATE_URL
+'https://gcore.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js'
 ];
 var SEEDNUM = [24348, 41597, 15337, 49222];
 var DROP_ENCOUNTERS = {
@@ -5019,13 +5021,16 @@ return false;
 }
 var latestVer = '';
 var UPD_KEY = 'pclt-mg-upd-ver';
-function showUpdateBadge(v) {
+var UPD_URL_KEY = 'pclt-mg-upd-url';
+var UPD_PURGE_KEY = 'pclt-mg-upd-purge';
+var UPD_PURGE_GAP = 10 * 60 * 1000;
+function showUpdateBadge(v, url) {
 var el = document.getElementById('pclt-mg-upd');
 var bar = document.getElementById('pclt-mg-updbar');
 if (!el || !bar) return;
 if (v && verNewer(v, VERSION)) {
 latestVer = v;
-el.href = UPDATE_MIRROR_URL;
+el.href = url || UPDATE_URL;
 el.innerHTML = '发现新版 v' + esc(v);
 bar.style.display = 'flex';
 } else {
@@ -5035,7 +5040,8 @@ bar.style.display = 'none';
 function applyStoredUpdate() {
 try {
 var v = localStorage.getItem(UPD_KEY) || '';
-if (v && verNewer(v, VERSION)) showUpdateBadge(v);
+var u = localStorage.getItem(UPD_URL_KEY) || '';
+if (v && verNewer(v, VERSION)) showUpdateBadge(v, u || UPDATE_URL);
 } catch (e) { }
 }
 function fetchUpdateText(url, ms) {
@@ -5064,39 +5070,68 @@ fetch(full, opt)
 } catch (e) { finish(''); }
 });
 }
-function fetchUpdateVersion(url, ms) {
+function fetchUpdateResult(url, ms) {
 return fetchUpdateText(url, ms).then(function (t) {
 var m = t && t.match(/@version\s+([\d.]+)/);
-return m ? m[1] : '';
+return m ? { ver: m[1], url: url } : null;
+});
+}
+function pickBestUpdate(list) {
+var best = null;
+for (var i = 0; i < list.length; i++) {
+var r = list[i]; if (!r || !r.ver) continue;
+if (!best || verNewer(r.ver, best.ver)) best = r;
+}
+return best;
+}
+function updatePurgeAllowed(manual) {
+if (manual) return true;
+try { var at = Number(localStorage.getItem(UPD_PURGE_KEY)) || 0; if (at && Date.now() - at < UPD_PURGE_GAP) return false; } catch (e) { }
+return true;
+}
+function purgeUpdateMirror(ms) {
+return fetchUpdateText(UPDATE_PURGE_URL, ms || 3000).then(function (t) {
+try { localStorage.setItem(UPD_PURGE_KEY, String(Date.now())); } catch (e) { }
+return !!t;
 });
 }
 function checkUpdateVersion(manual) {
-if (!manual) {
-return new Promise(function (resolve) {
-var i = 0;
-function next() {
-if (i >= UPDATE_CHECK_URLS.length) { resolve(''); return; }
-fetchUpdateVersion(UPDATE_CHECK_URLS[i++], 7000).then(function (v) { if (v) resolve(v); else next(); });
-}
-next();
-});
-}
-var jobs = UPDATE_CHECK_URLS.map(function (u) { return fetchUpdateVersion(u, 6000); });
+var jobs = UPDATE_CHECK_URLS.map(function (u) { return fetchUpdateResult(u, 6000); });
 return Promise.all(jobs).then(function (list) {
-var best = '';
-list.forEach(function (v) { if (v && (!best || verNewer(v, best))) best = v; });
-return best;
+var best = pickBestUpdate(list);
+var rawHit = false, cdnVerified = false;
+list.forEach(function (r) { if (r && r.url === UPDATE_URL) rawHit = true; });
+var updateFound = !!(best && verNewer(best.ver, VERSION));
+var cdnMatches = !!(best && list[0] && list[0].ver === best.ver);
+function finish() {
+var b = pickBestUpdate(list);
+if (!b) return null;
+return { ver: b.ver, url: b.url, fresh: rawHit || cdnVerified };
+}
+var needPurge = false;
+if (updatePurgeAllowed(manual)) {
+if (!rawHit) needPurge = !(cdnMatches && updateFound);
+else if (updateFound && !cdnMatches) needPurge = true;
+}
+if (!needPurge) return finish();
+return purgeUpdateMirror(3000).then(function (purged) {
+return fetchUpdateResult(UPDATE_MIRROR_URL, 6000).then(function (fresh) {
+if (fresh) { list[0] = fresh; if (purged) cdnVerified = true; }
+return finish();
+});
+});
 });
 }
 function checkLatestVersion(cb, manual) {
-checkUpdateVersion(!!manual).then(function (v) {
-if (v) {
+checkUpdateVersion(!!manual).then(function (res) {
+var v = res && res.ver || '';
+if (v && (res.fresh || verNewer(v, VERSION))) {
 latestVer = v;
 if (verNewer(latestVer, VERSION)) {
-try { localStorage.setItem(UPD_KEY, latestVer); } catch (e) { }
-showUpdateBadge(latestVer);
+try { localStorage.setItem(UPD_KEY, latestVer); localStorage.setItem(UPD_URL_KEY, res.url || UPDATE_URL); } catch (e) { }
+showUpdateBadge(latestVer, res.url);
 } else {
-try { localStorage.removeItem(UPD_KEY); } catch (e) { }
+try { localStorage.removeItem(UPD_KEY); localStorage.removeItem(UPD_URL_KEY); } catch (e) { }
 showUpdateBadge('');
 }
 cb && cb({ ok: true, ver: v });
@@ -5738,7 +5773,7 @@ checkLatestVersion(function (res) {
 chgCheckBtn.disabled = false; chgCheckBtn.textContent = '检查更新';
 if (!res || !res.ok || !res.ver) {
 chgCheckMsg.className = 'chg-updb-msg err';
-chgCheckMsg.innerHTML = '检查失败（可能被页面联网限制），可<a class="chg-upd-open" href="' + UPDATE_MIRROR_URL + '" target="_blank" rel="noopener">打开更新页</a>查看最新版';
+chgCheckMsg.innerHTML = '检查失败（可能被页面联网限制），可<a class="chg-upd-open" href="' + UPDATE_URL + '" target="_blank" rel="noopener">打开 GitHub 更新页</a>查看最新版';
 return;
 }
 if (verNewer(res.ver, VERSION)) { chgCheckMsg.className = 'chg-updb-msg ok'; chgCheckMsg.textContent = '发现新版本 v' + res.ver + '，关闭更新说明后点顶部绿色提示更新'; }
