@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.77
-// @updateURL    https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
+// @version      3.78
+// @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
+// @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
 // @match        https://pokecatch-online.app/*
 // @match        https://*.pokecatch-online.app/*
@@ -22,19 +22,17 @@
 // @connect      cdn.jsdelivr.net
 // @connect      purge.jsdelivr.net
 // @connect      raw.githubusercontent.com
+// @connect      ghproxy.net
+// @connect      gh-proxy.com
 // ==/UserScript==
-/* 3.62 把 @inject-into 从 page 改回 auto：iOS Userscripts 的 page 模式是把脚本当页面脚本插进去，而本站 CSP 的 script-src 只有 self/白名单/几个 sha256，没有 unsafe-inline 与 blob:，注入会被 "Refused to execute a script" 整段挡掉（表现为图标和面板一起消失，连文字兜底入口都不会出现，因为那些代码根本没跑）。auto 的语义是先试 page、被 CSP 拒时自动退回 content 世界，Userscripts 官方 FAQ 给的解法也正是 auto / content。*/
-/* 3.60 只跳过脚本自建的桥接帧（同源 /boot.js、/favicon.ico）：X浏览器 5.7 重构脚本框架后会把脚本注入子框架，
-   若在桥接帧里再跑一遍会重复建图标、层层建帧把页面拖垮。这里只按帧身份跳过，不做「非顶层一律不跑」，
-   以免个别浏览器把脚本放进子框架时把功能整个误杀 */
 if (function () {
 try { if (window.top === window.self) return false; } catch (e) { return false; }
 try { return /^pclt-bridge-frame$/.test(String(window.name || '')) || /\/(boot|index)\.js$|\/favicon\.ico$/i.test(location.pathname || ''); } catch (e) { return false; }
 }()) throw new Error('pclt-bridge-frame-skip');
-/* 3.60 统一严格校验：游戏接口只在 __seal() 那一次冻结里出现，抓到「半成品」会被永久占坑，
-   之后所有依赖 statsOf / FORMS 的功能静默变空（这正是部分 iOS 用户「面板有、数据空」的形态）。
-   所以判定不只看属性存在，还要看能用：四项特征至少中两项。所有捕获通道共用这一个判定，
-   并且用特征评分而不是硬要求，避免游戏改名把正常接口误杀 */
+
+
+
+
 (function () {
 'use strict';
 try {
@@ -113,14 +111,14 @@ try{
  }
 }catch(e){}
 })();
-/* ================= 3.60 接口捕获兜底（站点 CSP / 隔离世界 / 注入过晚） =================
-   游戏接口对象只在 __seal() 里被 Object.freeze 一次，且从不挂到任何全局上，
-   所以「捕获 Object.freeze」是唯一拿它的办法。下面三条链路按代价从低到高补齐：
-   A. 管理器特权通道：unsafeWindow 直接挂钩子；GM_addElement 注入页面世界脚本（可绕 CSP）
-   B. 同源无 CSP 桥接帧：把 iframe 指到 /boot.js（该资源不带 CSP 头）再 document.write，
-      在页面世界里给 top 的 Object.freeze 挂钩子，并用 CustomEvent 把对象交回本世界
-   C. 无头引擎副本：抓 /boot.js 里的 app.*.js，用脚本自带的模拟引擎在本世界重建一份接口
-   ================================================================================================================================== */
+
+
+
+
+
+
+
+
 (function () {
 'use strict';
 try { if (window.top !== window.self) return; } catch (e) { return; }
@@ -130,10 +128,10 @@ var SAVE_KEY = 'gachamon-save-v1';
 var RANK = { headless: 1, 'page-iframe': 2, 'x-frame': 3, 'page-gm': 3, 'x-gm': 3, 'page-unsafe': 4, 'page-inline': 5, page: 5 };
 var diag = { world: 'unknown', hook: 0, unsafe: 'idle', gmelem: 'idle', day: '', iframe: 'idle', engine: 'idle', engineMsg: '', source: '', seen: 0, rejected: 0, exec: '', cspMsg: '', engMs: 0, topEval: '', injectedAt: (typeof document !== 'undefined' && document.readyState) || 'unknown', ts: Date.now() };
 try { window.__pcltDiag = diag; window.__pcltApiLive = true; } catch (e) { }
-/* 三态：可读且有值 ✓、读了但没有 ✗、读的动作本身抛异常 ?（跨世界被拦时走 ?，绝不能算成 ✓） */
+
 function mflag(v) { try { if (v === 'X') return '\uff1f'; return v ? '\u2713' : '\u2717'; } catch (e) { return '\uff1f'; } }
-/* 逐成员探测可读性：iOS content 世界里，页面世界对象的成员可能被包装层挡住（typeof 取不到 function），
-   此时 engOk 会判失败，但引擎其实建起来了——必须把这个区别打印出来，否则自测会说谎 */
+
+
 function memberProbe(o) {
   var g = function (f) { try { return !!f(); } catch (e) { return 'X'; } };
   var t = function (f) { try { return typeof f(); } catch (e) { return 'X'; } };
@@ -153,8 +151,8 @@ function okApi(o, source) {
     var live = false;
     try { live = window.__pcltStrict ? window.__pcltStrict(o) : !!(o && typeof o === 'object' && o.Adventure && o.Game && o.POKEDEX); } catch (e1) { live = false; }
     if (!live) return false;
-    /* iOS content 世界里页面对象的函数成员可能被包装层挡住（typeof 取不到 function），
-       这种接口不能占坑：交给本地引擎副本，副本里的函数由帧内 eval 桥调用。 */
+
+
     try { var wt = o && o.WorldTrade; if (wt && typeof wt.delayMin !== 'function') return false; } catch (e2) { return false; }
     return true;
   } catch (e) { return false; }
@@ -287,13 +285,13 @@ function watchFrame(ifr) {
   }, 500);
   try { window.__pcltBridgeStop = function () { clearInterval(id); }; } catch (e) { }
 }
-/* 3.68 副本日文件：糖果工厂、宝可方块首领、当日团体战的「今日」数据不在存档里，而在游戏联网拉回后写进
-   localStorage 的 pokecatch.dayfile（形如 {v:1, day:"YYYY-MM-DD", candy:{day,type}, bloc:{day,boss,taste},
-   raids:{...}}，日期按 Europe/Paris 日界）。而无头副本的假 localStorage 只种了存档一个键，于是 iOS
-   Userscripts 这类只能拿到副本的环境里 CandyRun.today()/BlocBoss.today()/DayFile.raidDays() 永远是空——
-   页面自己明明有这个键（自测不报 dayfile 缺失），副本却没拿到。游戏侧 Cloud.candy.day() 的实现是
-   「DayFile.on() 就只读日文件，否则才走 RPC」，所以把同一个键种进副本即可，不需要联网也不需要登录。
-   这里只种 pokecatch.dayfile：不种 pokecatch-cloud-*，免得副本误判已登录而触发上行链路。 */
+
+
+
+
+
+
+
 function pcltDayKey() {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return ''; }
 }
@@ -312,10 +310,10 @@ function pcltDaySeed() {
 function pcltDayUrl(text) {
   try { var m = String(text || '').match(/DAY_FILE:\s*\{[^{}]{0,240}?URL:\s*"[^"]{6,300}"/); if (!m) return ''; var u = String(m[0].match(/URL:\s*"([^"]+)"/)[1] || ''); return /\.json$|\/$/.test(u) ? u : u + '/'; } catch (e) { return ''; }
 }
-/* 页面键落后或缺失时按游戏同一口径补拉当日公开对象（同一个 URL、同一个 dayKey、无凭据、只走 GET）。
-   必须 await：游戏里 qt=JSON.parse(localStorage.getItem("pokecatch.dayfile")) 只在模块初始化那一刻解析
-   一次，副本建好之后再往假存储补键 DayFile 也不会重读，所以补拉要赶在 buildHeadless 之前落地。
-   不写回页面 localStorage，游戏自己那条记录不动。 */
+
+
+
+
 function pcltDayHeal(text) {
   return new Promise(function (res) {
     var done = false;
@@ -388,8 +386,8 @@ function buildHeadless(text, saveStr, seed) {
     var r = f(text, saveStr, seed || null);
     if (r && r.api) { diag.exec = 'top'; return r; }
   } catch (e) { topErr = String((e && e.message) || e).slice(0, 96); }
-  /* 顶层被站点 CSP 的 script-src 拦住时（iOS 把脚本注进页面世界、X浏览器回退路径都会这样），
-     改在自建同源帧里构建：该帧的文档是我们 document.write 出来的，不带 CSP */
+
+
   return new Promise(function (res) {
     engineWin(function (w) {
       if (!w) { diag.exec = 'frame-none'; diag.engineMsg = topErr; res(null); return; }
@@ -401,9 +399,9 @@ function buildHeadless(text, saveStr, seed) {
           diag.exec = 'frame'; diag.cspMsg = topErr;
           res({
             api: r2.api,
-            /* iOS content 世界里跨世界调用帧内函数成员可能被挡（typeof 取不到 / 调用抛错），
-               所以帧内构建的副本统一走同源帧内执行桥（复用已经建出引擎的 iframe Function）：
-               reload 与交换预演都只在帧内执行，只把字符串/JSON 结果带回主世界。 */
+
+
+
             reload: function (s, seed) {
               try {
                 var fnR = new FC('s', 'sj', 'try{var R=window.__pcltEngineState;if(!R||!R.reload)return "false";var seed=sj?JSON.parse(sj):null;return String(R.reload(s,seed));}catch(e){return "false";}');
@@ -463,7 +461,7 @@ function tryEngine() {
     }
     if (h && h.api) { diag.engine = 'reject'; diag.engineMsg = '副本成员 ' + memberProbe(h.api); return null; }
     if (h) { diag.engine = 'empty'; diag.exec = diag.exec || 'unknown'; return null; }
-    /* 顶层被拦且无 CSP 帧也没产出副本：必须落到明确状态，否则自测一直显示“构建中” */
+
     if (diag.engine === 'busy') {
       diag.engine = (diag.exec === 'frame-none' || diag.exec === 'frame-fail') ? 'eval-fail' : 'empty';
       diag.engineMsg = (diag.engineMsg ? String(diag.engineMsg).slice(0, 40) + ' / ' : '') + '顶层与无 CSP 帧都没产出副本';
@@ -491,7 +489,7 @@ var SRC_CN = { headless: '本地引擎副本', 'page-iframe': '桥接帧（页�
 var IF_CN = { idle: '未尝试', pending: '加载中', written: '已写入', busy: '重试中', stalled: '重试无新进展', ok: '钩子已挂', api: '已取到接口', skip: '无需', blocked: '跨帧读取被拒', 'write-fail': '写入失败', 'load-fail': '资源加载失败', nodoc: '无文档', err: '异常', fail: '失败', timeout: '超时' };
 var EN_CN = { idle: '未启用', reject: '副本建成但不可用', busy: '构建中', ok: '可用', skip: '无需', nosave: '无存档', nosrc: '无引擎代码', 'no-fetch': '无 fetch', 'eval-fail': '引擎代码被拦截', 'net-fail': '拉取失败', empty: '构建为空', err: '异常' };
 function cn(m, k) { return m[k] || k; }
-/* 世界合判：帧内握手(最硬) > 特权窗口同体/分离 > Firefox 沙箱 API > defaultView 直判；判据随值一起给出 */
+
 function worldSig() {
   var fr = '', dv = '?', ff = false, uw = '';
   try { fr = diag.world === 'main' ? 'main' : diag.world === 'isolated' ? 'iso' : ''; } catch (e) { }
@@ -507,7 +505,7 @@ function worldSig() {
   else why = '无可用判据';
   return { v: w, t: w === 'main' ? '页面主世界' : w === 'iso' ? '隔离世界' : '未判定', why: why };
 }
-/* 游戏是否已经跑起来：用跨世界都可见的 localStorage 迹象，不用页面全局（隔离世界看不到） */
+
 function gameRan() {
   try { return (localStorage.getItem('pokecatch.dayfile') || localStorage.getItem(SAVE_KEY)) ? 'yes' : 'no'; } catch (e) { return 'err'; }
 }
@@ -541,7 +539,7 @@ function recheck() {
   try {
     var o = window.__pcAPI;
     if (!o || !isPartialApi(o)) return;
-    if (Date.now() - diag.ts > 25000) return;   /* 超过 25 秒仍只能拿到半成品就留着用，有总比没有强 */
+    if (Date.now() - diag.ts > 25000) return;                                   
     window.__pcltApiPartial = o;
     window.__pcAPI = null;
     try { window.__pcltApiLive = false; } catch (e) { }
@@ -589,7 +587,7 @@ function selfTest() {
   var seen = 0; try { seen = window.__pcltFreezeSeen || 0; } catch (e) { }
   var hookLive = 'no';
   try { hookLive = window.__pcltHookAlive ? window.__pcltHookAlive() : (Object.freeze && Object.freeze.__pcltHookV2 ? 'yes' : 'no'); } catch (e) { hookLive = 'err'; }
-  /* 第 2 行：接口来源 + 成员完整性（抓到了但残废，只能靠这里分辨） */
+
   var li = '接口: ';
   if (A && diag.source) {
     li += cn(SRC_CN, diag.source) + (window.__pcltApiLive ? '（活对象）' : '（副本）');
@@ -607,7 +605,7 @@ function selfTest() {
     li += (ch.length ? '通道 ' + ch.join('/') : '无页面通道') + ' ｜ 校验 ' + (score < 0 ? '未评' : score + '/4') + ' ｜ 半成品被拒 ' + (diag.rejected || 0) + ' 次';
     try { var q = window.__pcltApiPartial; if (q) li += ' ｜ 半成品成员 Game' + yn(q.Game) + ' S' + yn(q.Game && q.Game.S) + ' statsOf' + yn(q.Game && typeof q.Game.statsOf === 'function'); } catch (e) { }
   }
-  /* 第 3 行：桥接帧 + 冻结时机 */
+
   var lf;
   if (A && diag.source && diag.source !== 'page-iframe') {
     lf = '桥接帧: 未启用（接口已由' + cn(SRC_CN, diag.source) + '到手，帧内诊断未读取）';
@@ -616,20 +614,20 @@ function selfTest() {
     lf += ' ｜ 见到冻结 ' + seen + ' 次 本层钩子 ' + hookLive;
     if (!seen) lf += ' ｜ 游戏' + (gran === 'yes' ? '已运行（存档在）却一次冻结都没看见' : gran === 'no' ? '还没留下存档迹象' : '迹象读不到（无痕/阻止Cookie）');
   }
-  /* 第 4 行：本地引擎 + CSP 实况 */
+
   var le = '本地引擎: ' + cn(EN_CN, diag.engine) + (diag.engMs ? ' ' + diag.engMs + 'ms' : '') + (diag.engineMsg ? ' ｜ ' + diag.engineMsg : '') + ' ｜ 顶层eval ' + (diag.topEval || '未测') + (diag.exec ? ' 引擎位置 ' + diag.exec : '');
-  /* 无 CSP 帧可能既不触发 load 也不触发 error，promise 永不落地；显示层把这种悬挂点出来 */
+
   try {
     if (diag.engine === 'busy' && diag.engT0 && Date.now() - diag.engT0 > 25000) {
       le = le.replace('本地引擎: 构建中', '本地引擎: 构建中·帧已 ' + Math.round((Date.now() - diag.engT0) / 1000) + 's 未回话（帧没加载完或没执行）');
     }
   } catch (e) { }
-  /* 末尾追加模拟 Worker 通道：直连探测 + 无 CSP 帧探测 + 真实模拟跑通过的那条路 */
+
   var WK_CN = { ok: '可用', blocked: '被拦', timeout: '无响应', noworker: '无Worker', busy: '探测中', 'no-frame': '还没建桥接帧', 'eval-fail': '帧不可执行', 'throw': '构造抛错', 'no-probe': '未探(主模块未加载)' };
   var wkd = null, wkf = null, wkr = null, wkGood = false, wkPend = false;
   try {
     if (!window.__pcltWk || window.__pcltWk.st === 'timeout' || (window.__pcltWk.st === 'busy' && Date.now() - (window.__pcltWk.at || 0) > 6000)) wkProbe();
-    /* 帧内：没探过、正在探但卡住、上一轮是 no-frame/timeout/throw/eval-fail 的，都允许再探一次（no-frame 不算终态） */
+
     try {
       var wf = window.__pcltWkFrame, wfs = wf && wf.st;
       var again = !wfs || wfs === 'no-frame' || wfs === 'timeout' || wfs === 'throw' || wfs === 'eval-fail' || (wfs === 'busy' && Date.now() - (wf.at || 0) > 6000);
@@ -645,13 +643,13 @@ function selfTest() {
     le += ' ｜ 模拟Worker 直连' + (WK_CN[wkd.st] || wkd.st) + (wkd.msg ? '(' + wkd.msg + ')' : '') +
       ' ｜ 帧内' + (WK_CN[wkf.st] || wkf.st) + (wkf.msg ? '(' + wkf.msg + ')' : '') + ' ｜ 实际走' + wkrTxt + ' ｜ 沙盒' + wksb;
   } catch (e) { le += ' ｜ 模拟Worker 探测失败'; }
-  /* 第 5 行：存档（长度分档 + 键名变形） */
+
   var sv = ''; try { sv = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { sv = ''; }
   var k1 = '', packed = 'unknown';
   if (sv) { try { var o0 = JSON.parse(sv); k1 = Object.keys(o0 || {}).slice(0, 6).join(','); packed = (!o0.mons && o0.mz) ? 'YES(packed)' : (o0.mons ? 'no(plain)' : 'unknown'); } catch (e) { packed = 'parse-fail'; } }
   var lsv = !sv ? '存档: 读不到（无痕模式 / 阻止所有Cookie / 尚未写入）' : '存档: ' + saveSizeBucket(sv.length) + ' 字符 ｜ 首键 ' + k1 + ' ｜ packed 降级 ' + packed;
     try { if (diag.source === 'headless' && diag.day && !DAY_CN_OK[diag.day]) lsv += ' ｜ 副本日文件 ' + (DAY_CN[diag.day] || diag.day); } catch (e) { }
-  /* 第 6/7 行：环境（版本+脱敏设备）；运行（包名+注入时机，异常段只在这里展开） */
+
   var ab = [];
   try { if (localStorage.getItem(SAVE_KEY + '.unreadable')) ab.push('存档被游戏判定读坏(已另存unreadable)'); } catch (e) { }
   try {
@@ -661,17 +659,17 @@ function selfTest() {
     } catch (e) { }
   var ghc = ''; try { ghc = localStorage.getItem('pclt-mg-gamehash') || ''; } catch (eg) { }
   var dcs = null;
-  try { dcs = JSON.parse(localStorage.getItem('pclt-mg-datacheck') || 'null'); } catch (eh) { }   /* 字面量键：跨 IIFE 取不到 DIFF_KEY */
+  try { dcs = JSON.parse(localStorage.getItem('pclt-mg-datacheck') || 'null'); } catch (eh) { }                                 
   var gate = window.__pcltCheckGate || null;
-  var gateOk = !!(dcs && gate && dcs.ver === gate.ver && dcs.mk === gate.mk);   /* 只在落后/没跑过时进异常，一致时不占字 */
+  var gateOk = !!(dcs && gate && dcs.ver === gate.ver && dcs.mk === gate.mk);                            
   if (dcs && dcs.bad && dcs.bad.length) ab.push('上次校验(' + agoBrief(dcs.at) + ')失效: ' + dcs.bad.join('、'));
   if (!gateOk) ab.push('校验表' + (dcs ? '落后（缓存 ' + (dcs.mk || '无指纹') + '，本机 ' + (gate ? gate.mk : '未加载') + '）' : '还没跑过'));
   var lenv = '环境: 脚本 ' + VER + ' ｜ ' + uaBrief();
   var lrun = '运行: ' + (ghc || '包名未取到') + ' ｜ 注入 ' + diag.injectedAt + ' ｜ 已运行 ' + Math.round((Date.now() - diag.ts) / 1000) + 's' + (ab.length ? ' ｜ 异常: ' + ab.join('，') : '');
-  /* 第 1 行：结论（放最前，便于直接看判定） */
+
   var tip = '';
-  /* wkGood 只在“真的通了”时成立：直连探到消息 / 帧内探到消息 / 真实模拟里 worker 报过 ready。
-     只创建成功不算（CSP 拦 blob Worker 时构造函数不抛错，是异步 onerror 才死） */
+
+
   var wkCn = function (o) { return o ? (WK_CN[o.st] || o.st) : '未探'; };
   if (A && diag.source) tip = '已抓到接口（' + (window.__pcltApiLive ? '活对象，功能全开' : '本地引擎副本，只读') + '），' +
     (wkGood ? 'Worker 通道已通，自测页可关。'
@@ -695,8 +693,8 @@ function selfTest() {
   L.push('结论: ' + tip, li, lf, le, lsv, lenv, lrun);
   return L.join('\n');
 }
-/* 模拟还有第二关：站点 CSP 的 worker-src 会拦 blob Worker，接口到手也不等于模拟能跑。
-   这里单独探一次直连通道（空转 worker，收到消息或报错后立刻自毁），结果进「本地引擎」行末尾。 */
+
+
 function wkProbe() {
   try {
     var cur = window.__pcltWk;
@@ -722,14 +720,14 @@ function wkProbe() {
     }
   } catch (e) { }
 }
-/* 帧内通道结果由无 CSP 帧自己 postMessage 回来（跨世界也能收到，且只传字符串） */
+
 try {
   window.addEventListener('message', function (ev) {
     var d = ev && ev.data;
     if (!d || !d.__pcltWkProbe || d.__pcltWkProbe === 'start') return;
     try {
       var prev = window.__pcltWkFrame;
-      /* 已经探到可用就不许再被后到的超时/报错降级，否则真能用的通道会被说成不通 */
+
       if (prev && prev.st === 'ok' && d.__pcltWkProbe !== 'ok') return;
       window.__pcltWkFrame = { st: d.__pcltWkProbe, msg: String(d.msg || '').slice(0, 40), at: Date.now() };
     } catch (e) { }
@@ -801,8 +799,8 @@ try {
 
 (function () {
 'use strict';
-/* 3.60 提前登记挂载：个别浏览器（X浏览器 5.7 重构后的脚本框架）注入时机与执行世界都变了，
-   只要入口图标没出来就继续补挂，避免因为一句顶层异常导致整个面板消失 */
+
+
 try {
 var pcltBootN = 0;
 var pcltBoot = function () {
@@ -816,8 +814,8 @@ if (!document.getElementById('pclt-mg-tab') && pcltBootN++ < 8) setTimeout(pcltB
 setTimeout(pcltBoot, 60);
 try { window.addEventListener('load', function () { setTimeout(pcltBoot, 300); }); } catch (e) { }
 
-/* 3.60 图标看门狗：如果真图标始终没出来，改用不依赖面板样式的纯文字入口顶上去（点它仍然打开面板），
-   同时在控制台留痕，便于区分「脚本根本没被浏览器执行」和「执行了但图标挂载失败」*/
+
+
 var pcltFbState = 0;
 function pcltFallbackTab() {
 try {
@@ -919,7 +917,7 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.77'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.78'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -971,12 +969,17 @@ var SAVE_KEY = 'gachamon-save-v1';
 var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
 var UPDATE_MIRROR_URL = 'https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
 var UPDATE_PURGE_URL = 'https://purge.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
+var UPDATE_PROXY_URLS = [
+'https://ghproxy.net/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js'
+];
 var UPDATE_CHECK_URLS = [
 UPDATE_MIRROR_URL,
-UPDATE_URL,
+UPDATE_URL
+].concat(UPDATE_PROXY_URLS).concat([
 'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
 'https://gcore.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js'
-];
+]);
 var SEEDNUM = [24348, 41597, 15337, 49222];
 var DROP_ENCOUNTERS = {
 houndoominite: [
@@ -1755,13 +1758,13 @@ try {
 var s = readSave();
 if (!s || !s.adv) return false;
 var a = s.adv;
-if (a.event || a.tower) return true;          // 活动 / 团战 / 糖果工厂 / 对战塔
+if (a.event || a.tower) return true;                                 
 var z = a.zone;
 if (!z) return false;
-if (LEGEND_RAID_ZONES.indexOf(+z.id) >= 0) return true;   // 传说超级团战（原始盖欧卡等）
+if (LEGEND_RAID_ZONES.indexOf(+z.id) >= 0) return true;                    
 if (z.elite || z.mcap) return true;
-if (+z.id === 493 || z.wb || z.mega) return true;  // 世界 Boss / 超级团战
-return false;                                 // 其他传说区域允许跳转
+if (+z.id === 493 || z.wb || z.mega) return true;                   
+return false;                                              
 } catch (e) { return false; }
 }
 function openMap(region, chapter, teamText, noticeTab) {
@@ -2793,7 +2796,7 @@ function syncDetailMon(save) {
 var m = detectDetailMon(save);
 if (!m) return false;
 if (m.uid !== tasteUid) {
-tasteUid = m.uid; tasteSig = '';        // 保留已选口味，只重算
+tasteUid = m.uid; tasteSig = '';                     
 if (tabName === 'taste') render();
 return true;
 }
@@ -3592,7 +3595,7 @@ for (var i = 0; i < C.length; i++) { if (raw ? (rg && ST.regionOf(i).key !== rg)
 return { known: seen > 0, ok: seen === 0 };
 } catch (e) { return { known: false, ok: true }; }
 }
-/* ===== 3.72 Mega 石方格图鉴 + 特殊相遇 ===== */
+
 function megaAllEntries(save) {
   var groups = buildGroups(save), entries = [];
   var charNames = { 'charizardite-x': '喷火龙X', 'charizardite-y': '喷火龙Y' };
@@ -3638,7 +3641,7 @@ function megaEntryNow(e) {
   }
   if (r.bossKey) { dynamic = true; if (!megaBossNow(r.bossKey, slot)) ok = false; }
   if (r.fam) { var fs = megaFamState(r, 0); if (fs && fs.known) { dynamic = true; if (!fs.ok) ok = false; } }
-  if (!dynamic) return true; /* 无天气/昼夜限制 = 随时可刷 */
+  if (!dynamic) return true;                      
   return ok;
 }
 function megaDetailMissingNeed(e, shiny) {
@@ -3814,7 +3817,7 @@ function megaEntryInfo(e, save) {
   var stTxt = done ? '已获得' : (o.g ? '已得普通' : (o.s ? '已得异色' : '未获得'));
   return { owned: o, done: done, next: n, txt: txt, tcls: cls, badge: badge, bcls: bcls, stTxt: stTxt };
 }
-/* ===== 宝可梦图标缓存 / Mega 图标定位 ===== */
+
 var PCLT_MON_ICON_IDS = [70031,70061,70062,70091,70151,70181,70651,70801,70941,71151,71271,71301,71421,71811,72081,72121,72141,72291,72481,72541,72571,72601,72821,73021,73031,73061,73081,73101,73191,73231,73341,73541,73591,73621,73731,73761,74281,74451,74481,74601,74751,75311,479,47901,47902,47903,47904,47905,610,490,636,442,718];
 var PCLT_MON_ICON_URL = {};
 var PCLT_MON_ICON_STARTED = false;
@@ -4158,7 +4161,7 @@ function renderMega(keepStatus) {
   if (!keepStatus) defaultStatus();
 }
 
-/* ===== 特殊相遇 ===== */
+
 var SPECIAL_ROTOM_IDS = [479, 47901, 47902, 47903, 47904, 47905];
 var SPECIAL_ROTOM_META = {
   479: { key: 'rotom-tv', name: '基础洛托姆', place: '老宅电视' },
@@ -5099,18 +5102,18 @@ function checkUpdateVersion(manual) {
 var jobs = UPDATE_CHECK_URLS.map(function (u) { return fetchUpdateResult(u, 6000); });
 return Promise.all(jobs).then(function (list) {
 var best = pickBestUpdate(list);
-var rawHit = false, cdnVerified = false;
-list.forEach(function (r) { if (r && r.url === UPDATE_URL) rawHit = true; });
+var freshHit = false, cdnVerified = false;
+list.forEach(function (r) { if (r && (r.url === UPDATE_URL || UPDATE_PROXY_URLS.indexOf(r.url) >= 0)) freshHit = true; });
 var updateFound = !!(best && verNewer(best.ver, VERSION));
 var cdnMatches = !!(best && list[0] && list[0].ver === best.ver);
 function finish() {
 var b = pickBestUpdate(list);
 if (!b) return null;
-return { ver: b.ver, url: b.url, fresh: rawHit || cdnVerified };
+return { ver: b.ver, url: b.url, fresh: freshHit || cdnVerified };
 }
 var needPurge = false;
 if (updatePurgeAllowed(manual)) {
-if (!rawHit) needPurge = !(cdnMatches && updateFound);
+if (!freshHit) needPurge = !(cdnMatches && updateFound);
 else if (updateFound && !cdnMatches) needPurge = true;
 }
 if (!needPurge) return finish();
@@ -5865,7 +5868,7 @@ else if (el.dataset.nohot) on = false;
 else if (el.dataset.boss) on = megaBossNow(el.dataset.boss, t);
 else {
 var w = el.dataset.when || el.dataset.time;
-if (!w && !el.dataset.wx) on = true;   // 无天气/昼夜限制
+if (!w && !el.dataset.wx) on = true;              
 else if (w === 'day' || w === 'night') on = (w === 'day') === (h >= 8 && h < 20);
 else if (w && el.dataset.wx) on = wxAt(el.dataset.wx, t) === w;
 }
@@ -5930,7 +5933,7 @@ if (e.target.closest && e.target.closest('.chg-link')) return false;
 var mobile = !!(window.matchMedia && window.matchMedia('(max-width:900px)').matches);
 if (mobile && !pcltMobilePanelDragOn()) return false;
 if (mobile && e.target.closest && e.target.closest('a,input,select,textarea')) return false;
-// Preserve the old coarse-pointer lock for Loop Chapters on PC-sized touch devices.
+
 if (!mobile && box.classList.contains('lc-mode') && window.matchMedia && window.matchMedia('(max-width:900px),(pointer:coarse)').matches) return false;
 return true;
 }
@@ -6009,7 +6012,7 @@ box.style.display = 'none';
 tabBtn.style.display = 'block';
 }
 } catch (e) { }
-/* 3.60 入口自愈：注入时机变化 / 页面重建顶层节点后，把图标和面板重新挂回去 */
+
 try {
 var pcltHealPending = false;
 var pcltHeal = function () {
@@ -6272,7 +6275,7 @@ for (var i = 0; i < rev.length; i++) {
 var n = rev[i][2] || editorTextNorm(rev[i][0]);
 if (n && rawText.slice(-n.length) === n) { found = { name: rev[i][0], id: rev[i][1], len: n.length }; break; }
 }
-// macOS/Safari 或游戏改文本时，按名字匹配可能失败；优先用 .evt-leg 的精灵 data-id 兜底
+
 var domId = editorSpriteId(head);
 var bossId = found ? found.id : domId;
 if (!bossId) return null;
@@ -6315,8 +6318,8 @@ return { bossId: bossId, name: foundName || nm(bossId), label: label, tier: tier
 function editorTarget(ed) {
 var t = { id: ed.bossId, level: ed.level, boss: true };
 var tt = ed.tier, tag = '';
-if (tt === 6) { tt = 5; tag = '异色'; }      // Chroma uses elite 5 in the actual battle state
-else if (tt === 7) { tt = 1; tag = '捕获'; } // Mega capture uses elite 1 in the actual battle state
+if (tt === 6) { tt = 5; tag = '异色'; }                                                       
+else if (tt === 7) { tt = 1; tag = '捕获'; }                                                        
 else if (tt) { tag = '精英 ' + tt; }
 if (tt) { t.rank = tt; t.elite = tt; }
 t.tag = tag;
@@ -6434,7 +6437,7 @@ all = all.filter(function (m) { return m && m.id; });
 var scored = [];
 var rankStat = 1.15;
 try { rankStat = (API.CONFIG.UNDERGROUND && API.CONFIG.UNDERGROUND.RANK_STAT) || 1.15; } catch (e) { }
-var SURV_CAP = 40; // BOSS 打不出伤害时 counterParts 的生存会按 maxHp 放大，封顶避免免疫型低阶宝可梦分数爆炸
+var SURV_CAP = 40;                                                            
 all.forEach(function (m) {
 try {
 var mm = m;
@@ -7973,7 +7976,7 @@ if (!state.busy && !state.applying) { syncToday(); primeBlocToday(); render(); }
 window.__pcBloc = { show: showBloc, hide: hideBloc, refresh: refreshBloc };
 })();
 
-// Built-in trade preview (migrated from the standalone userscript; read-only).
+
 (function () { 'use strict'; if (window.__pcltTradePreview) return; window.__pcltTradePreview = { version: '1.0.0' }; try { if (window.__pcltHookFreeze) { window.__pcltHookFreeze(Object, 'page'); } else { var _freeze = Object.freeze; Object.freeze = function (o) { try { if (!window.__pcAPI && o && typeof o === 'object' && o.Adventure && o.Game && o.POKEDEX) { if (window.__pcltSetApi) window.__pcltSetApi(o, 'page'); else window.__pcAPI = o; } } catch (e) { } return _freeze.apply(Object, arguments); }; } } catch (e) { } var panel = null, timer = null, pickedClearTimer = 0; var picked = { offer: null, target: null, hover: null, lastTarget: null, targetFirst: false, hoverOffer: null }; function cancelPickedClear() { if (pickedClearTimer) { clearTimeout(pickedClearTimer); pickedClearTimer = 0; } } function clearPickedSelection() { cancelPickedClear(); picked.offer = null; picked.target = null; picked.hover = null; picked.targetFirst = false; picked.hoverOffer = null; } function schedulePickedClear() { if (pickedClearTimer) return; pickedClearTimer = setTimeout(function () { pickedClearTimer = 0; var tradeStillOpen = !!document.querySelector('#screen-trade.active') || !!document.querySelector('#modal-root.open .ot-dlg') || !!document.querySelector('.mvd-root.ot-dr'); var pickerOpen = !!document.querySelector('#modal-root .ot-pickdlg'); var confirmOpen = !!document.querySelector('#modal-root .ot-dlg:not(.ot-pickdlg)'); var detailOpen = !!document.querySelector('.mvd-root.ot-dr'); if (tradeStillOpen && (pickerOpen || confirmOpen || detailOpen)) return; clearPickedSelection(); try { render(); } catch (e) { } }, 1200); } var TIER = ['常见', '少见', '稀有']; var DEMAND = ['没人想要', '需求低', '有需求', '需求高']; var STYLE_ID = 'pclt-trade-style'; function api() { return window.__pcAPI || null; } function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); } function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); } function pct(n) { return (Math.round(n * 1000) / 10).toFixed(1).replace(/\.0$/, '') + '%'; } function speciesName(id, fallback) { try { if (window.__pcltMonName) { var cn = window.__pcltMonName(Number(id)); if (cn != null && String(cn) !== '') return String(cn); } } catch (e) { } return fallback || ('#' + id); } function fmtRange(lo, hi) { var a = Math.max(1, Math.round(lo)), b = Math.max(a + 1, Math.round(hi)); if (b < 60) return a + '–' + b + '分钟'; return Math.round(a) + '–' + Math.round(b) + '分钟'; } function fmtCountdown(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); if (s >= 3600) return Math.floor(s / 3600) + '小时' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + '分'; if (s >= 60) return Math.floor(s / 60) + '分' + String(s % 60).padStart(2, '0') + '秒'; return s + '秒'; } function addStyle() { if (document.getElementById(STYLE_ID)) return; var st = document.createElement('style'); st.id = STYLE_ID; st.textContent = [ '#pctp-panel{display:none!important}', '#pclt-trade-panel{position:fixed;top:86px;right:16px;width:342px;z-index:2147483002;color:#e8eef7;background:linear-gradient(165deg,#112437 0%,#0d1928 48%,#101823 100%);border:1px solid #2d4a62;border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);font:12px/1.55 system-ui,"Microsoft YaHei",sans-serif;overflow-x:hidden;overflow-y:auto;max-height:calc(100vh - 104px);scrollbar-width:thin;scrollbar-color:#355c70 transparent;display:none;user-select:text}', '#pclt-trade-panel *{box-sizing:border-box}', '#pclt-trade-panel .pctp-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:13px 14px 11px;background:linear-gradient(90deg,#17334b,#122438);border-bottom:1px solid rgba(123,192,231,.18)}', '#pclt-trade-panel .pctp-logo{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#82e2ef;background:rgba(75,183,211,.14);border:1px solid rgba(119,221,236,.38)}', '#pclt-trade-panel .pctp-ttl{flex:1;min-width:0}', '#pclt-trade-panel .pctp-kicker{font-size:10px;letter-spacing:1.1px;color:#73c9d7;font-weight:700}', '#pclt-trade-panel h2{margin:1px 0 0;font-size:16px;line-height:1.35;font-weight:800;color:#f4f8ff;letter-spacing:.3px}', '#pclt-trade-panel .pctp-tag{padding:2px 7px;border-radius:999px;border:1px solid rgba(126,206,195,.34);background:rgba(66,164,145,.13);color:#8fe0cf;font-size:10px;white-space:nowrap}', '#pclt-trade-panel .pctp-inner{padding:12px 14px 13px}', '#pclt-trade-panel .pctp-route{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:8px;border-radius:9px;background:rgba(6,15,26,.48);border:1px solid rgba(132,170,204,.15)}', '#pclt-trade-panel .pctp-mon{flex:1;min-width:0;font-weight:700;color:#ffe08a;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', '#pclt-trade-panel .pctp-arrow{color:#66cce3;font-size:15px;font-weight:800;flex:0 0 auto}', '#pclt-trade-panel .pctp-mon small{display:block;font-weight:400;color:#8396ac;font-size:10px;line-height:1.35}', '#pclt-trade-panel .pctp-hero-big.pctp-prob{font-size:23px}', '#pclt-trade-panel .pctp-shiny{display:inline-block;color:#ffd479;margin-left:3px}', '#pclt-trade-panel .pctp-banner{display:inline-flex;align-items:center;gap:5px;margin-bottom:8px;padding:2px 7px;border-radius:5px;background:rgba(91,187,222,.12);border:1px solid rgba(105,195,228,.25);font-size:10px;color:#8fd5ec;font-weight:600}', '#pclt-trade-panel .pctp-hero{padding:10px 11px 9px;margin-bottom:9px;border-radius:11px;border:1px solid #35586d;background:linear-gradient(135deg,rgba(40,107,125,.37),rgba(21,46,64,.42))}', '#pclt-trade-panel .pctp-hero.warn{border-color:#8d6434;background:linear-gradient(135deg,rgba(120,74,29,.36),rgba(53,35,21,.44))}', '#pclt-trade-panel .pctp-hero.good{border-color:#2d7b70;background:linear-gradient(135deg,rgba(24,119,105,.36),rgba(19,56,57,.42))}', '#pclt-trade-panel .pctp-hero.bad{border-color:#7b4250;background:linear-gradient(135deg,rgba(111,45,59,.34),rgba(54,25,36,.42))}', '#pclt-trade-panel .pctp-hero-top{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}', '#pclt-trade-panel .pctp-hero-label{font-size:10px;color:#9dbbce;letter-spacing:.3px}', '#pclt-trade-panel .pctp-hero-big{font-size:26px;line-height:1.15;font-weight:850;letter-spacing:-.3px;color:#8cebd8;font-variant-numeric:tabular-nums}', '#pclt-trade-panel .pctp-hero-big.warn{color:#ffd081}', '#pclt-trade-panel .pctp-hero-big.bad{color:#ff9aa3}', '#pclt-trade-panel .pctp-hero-state{font-size:11px;font-weight:700;color:#cddae8;margin-left:auto}', '#pclt-trade-panel .pctp-hero-sub{margin-top:3px;color:#a9bfd2;font-size:11px}', '#pclt-trade-panel .pctp-meter{height:5px;border-radius:99px;background:rgba(0,0,0,.34);overflow:hidden;margin-top:7px}', '#pclt-trade-panel .pctp-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#36a6b9,#7de5ce)}', '#pclt-trade-panel .pctp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}', '#pclt-trade-panel .pctp-cell{padding:7px 9px;border-radius:9px;background:rgba(7,16,28,.5);border:1px solid rgba(119,153,184,.14);min-width:0}', '#pclt-trade-panel .pctp-cell small{display:block;color:#8098ad;font-size:10px;line-height:1.4}', '#pclt-trade-panel .pctp-cell b{display:block;color:#e5edf7;font-size:13px;margin-top:1px;font-weight:700}', '#pclt-trade-panel .pctp-bars{display:inline-flex;gap:2px;vertical-align:2px;margin-left:5px}', '#pclt-trade-panel .pctp-bars i{width:4px;height:9px;border-radius:1px;background:#2f3f50;display:block}', '#pclt-trade-panel .pctp-bars i.on{background:#70dda8}', '#pclt-trade-panel .pctp-note{padding:8px 9px;border-radius:8px;background:rgba(255,210,120,.065);border-left:2px solid rgba(255,210,120,.6);color:#b9c9d9;font-size:10.5px;line-height:1.7;margin-top:8px}', '#pclt-trade-panel .pctp-note b{color:#ffe0a1}', '#pclt-trade-panel .pctp-sec-h{display:flex;justify-content:space-between;align-items:center;margin:12px 0 5px;color:#80cbd9;font-size:10px;font-weight:700;letter-spacing:.5px}', '#pclt-trade-panel .pctp-sec-h span{font-weight:400;color:#70899f}', '#pclt-trade-panel .pctp-wish{display:flex;align-items:center;gap:7px;padding:5px 7px;margin-top:4px;border-radius:7px;background:rgba(127,101,185,.09);border:1px solid rgba(168,141,217,.15);font-size:10px;color:#aebed2}', '#pclt-trade-panel .pctp-wish b{flex:0 0 auto;color:#e4d7fb;font-size:11px;font-weight:700}', '#pclt-trade-panel .pctp-wish span{flex:1;color:#91a9be}', '#pclt-trade-panel .pctp-wish em{font-style:normal;color:#c8b2f2;font-weight:700}', '#pclt-trade-panel .pctp-empty{padding:11px 11px 10px;border-radius:10px;background:rgba(8,18,31,.46);border:1px dashed rgba(124,168,204,.26);color:#9db2c7;font-size:11px;line-height:1.8}', '#pclt-trade-panel .pctp-empty b{color:#dceaf5}', '#pclt-trade-panel .pctp-foot{margin-top:9px;padding-top:7px;border-top:1px dashed rgba(128,165,199,.16);color:#6f899f;font-size:9.5px;line-height:1.65}', '@media(max-width:1080px){#pclt-trade-panel{top:auto;bottom:10px;right:8px;left:auto;width:min(342px,calc(100vw - 16px));max-height:56vh;overflow:auto}}' , '#pclt-trade-panel{position:static;top:auto;right:auto;bottom:auto;left:auto;width:auto;max-height:none;z-index:auto;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible;display:block;padding:0 10px 8px;color:#e8eef7;font:inherit;user-select:text}', '#pclt-trade-panel .pctp-head{position:static;border:1px solid #2b4a62;border-radius:10px;padding:9px 11px 8px;margin:2px 0 9px;background:linear-gradient(90deg,rgba(24,57,81,.88),rgba(18,39,59,.82))}', '#pclt-trade-panel .pctp-inner{padding:0}', '#pclt-trade-panel .pctp-logo{width:29px;height:29px;font-size:18px;border-radius:8px}', '#pclt-trade-panel .pctp-kicker{font-size:9.5px}', '#pclt-trade-panel h2{font-size:15px}', '#pclt-trade-panel .pctp-tag{font-size:9.5px}', '#pclt-trade-panel .pctp-sec-h .pctp-sh{display:inline-flex;align-items:center;color:#80cbd9;font-weight:700;letter-spacing:.5px}', '#pclt-trade-panel .pctp-sec-h .pctp-q{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border:1px solid #7fa9e8;border-radius:50%;color:#9fc4ff;font-size:10px;font-weight:700;line-height:1;cursor:help;vertical-align:1px}' , '#pclt-trade-panel .pctp-sec-h .pctp-sh .ul-info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border:1px solid #7fa9e8;border-radius:50%;color:#9fc4ff;font:700 11px/1 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:0;cursor:help;vertical-align:1px;outline:none;user-select:none;background:none}', '#pclt-trade-panel .pctp-offer+.pctp-offer{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(128,165,199,.2)}', '#pclt-trade-panel .pctp-offers-label{margin:12px 0 8px;padding-top:10px;border-top:1px dashed rgba(128,165,199,.24);color:#8fbad6;font-size:10px;font-weight:700;letter-spacing:.4px}', '#pclt-trade-panel .pctp-verify-bad{margin:0 0 8px;padding:7px 9px;border:1px solid rgba(255,140,110,.38);border-left:3px solid #ff8f76;border-radius:8px;background:rgba(255,100,80,.09);color:#ffc2b0;font-size:11px;line-height:1.65}' ].join('\n'); document.head.appendChild(st); } function getState() { try { return (api().Game.S || {}); } catch (e) { return {}; } } function getConfig() { try { return (api().CONFIG && api().CONFIG.WORLD_TRADE) || {}; } catch (e) { return {}; } }
 var pctpSpeedCache = {}, pctpBridgePingOk = 0;
 function pctpDirectWorldTrade(WT) {
@@ -10158,8 +10161,8 @@ catch (e) { clearTimeout(ct); delete pcltBridge.map[wid]; shim._dead = true; rej
 });
 });
 }
-/* 探一次无 CSP 帧里能不能建 blob Worker：桥接帧是 document.write 出来的、不带站点 CSP，
-   所以直连被拦时这条路往往还活着，必须单独探，不能只报直连结果 */
+
+
 try {
   window.__pcltWkFrameProbe = function () {
     try {
@@ -10175,7 +10178,7 @@ try {
     }
   };
 } catch (e) { }
-/* 启动后补探一次：只在桥接帧已经存在时才动，不为了探测去建帧（移动端不想多一个隐藏 iframe 和一次 /boot.js） */
+
 try { setTimeout(function () { try { if (pcltBridge.win && pcltBridge.win.document && window.__pcltWkFrameProbe) window.__pcltWkFrameProbe(); } catch (e) { } }, 8000); } catch (e) { }
 function startPcltWorker(src) {
 function rec(p, m, st) { try { window.__pcltWorkerReal = { path: p, msg: String(m || '').slice(0, 40), st: st || 'created', at: Date.now() }; } catch (e) { } }
