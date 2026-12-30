@@ -20,10 +20,17 @@
 // @connect      fastly.jsdelivr.net
 // @connect      gcore.jsdelivr.net
 // @connect      cdn.jsdelivr.net
+// @connect      testingcf.jsdelivr.net
 // @connect      purge.jsdelivr.net
 // @connect      raw.githubusercontent.com
 // @connect      ghproxy.net
 // @connect      gh-proxy.com
+// @connect      hk.gh-proxy.com
+// @connect      edgeone.gh-proxy.com
+// @connect      cdn.gh-proxy.com
+// @connect      gh-proxy.org
+// @connect      gh.monlor.com
+// @connect      ghproxy.imciel.com
 // ==/UserScript==
 if (function () {
 try { if (window.top === window.self) return false; } catch (e) { return false; }
@@ -968,15 +975,23 @@ var CHANGELOG = [
 var SAVE_KEY = 'gachamon-save-v1';
 var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
 var UPDATE_MIRROR_URL = 'https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
+var UPDATE_MIRROR_ALT_URL = 'https://testingcf.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
 var UPDATE_PURGE_URL = 'https://purge.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
 var UPDATE_PROXY_URLS = [
-'https://ghproxy.net/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
-'https://gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js'
+'https://hk.gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://edgeone.gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://cdn.gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://gh-proxy.org/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://gh.monlor.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://ghproxy.imciel.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://gh-proxy.com/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js',
+'https://ghproxy.net/https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js'
 ];
 var UPDATE_CHECK_URLS = [
 UPDATE_MIRROR_URL,
 UPDATE_URL
 ].concat(UPDATE_PROXY_URLS).concat([
+UPDATE_MIRROR_ALT_URL,
 'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
 'https://gcore.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js'
 ]);
@@ -5098,12 +5113,37 @@ try { localStorage.setItem(UPD_PURGE_KEY, String(Date.now())); } catch (e) { }
 return !!t;
 });
 }
+function isFreshUpdateSource(url) {
+return url === UPDATE_URL || UPDATE_PROXY_URLS.indexOf(url) >= 0;
+}
 function checkUpdateVersion(manual) {
-var jobs = UPDATE_CHECK_URLS.map(function (u) { return fetchUpdateResult(u, 6000); });
-return Promise.all(jobs).then(function (list) {
+return new Promise(function (resolveOuter) {
+var urls = UPDATE_CHECK_URLS;
+var list = new Array(urls.length);
+var done = 0, settled = false, graceTimer = null;
+function finishOuter(res) {
+if (settled) return;
+settled = true;
+if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+resolveOuter(res);
+}
+function bestFreshResult() {
+var best = null;
+for (var i = 0; i < list.length; i++) {
+var r = list[i];
+if (!r || !isFreshUpdateSource(urls[i]) || verNewer(VERSION, r.ver)) continue;
+if (!best || verNewer(r.ver, best.ver)) best = r;
+}
+return best;
+}
+function complete() {
+if (settled) return;
 var best = pickBestUpdate(list);
 var freshHit = false, cdnVerified = false;
-list.forEach(function (r) { if (r && (r.url === UPDATE_URL || UPDATE_PROXY_URLS.indexOf(r.url) >= 0)) freshHit = true; });
+for (var i = 0; i < list.length; i++) {
+var r = list[i];
+if (r && isFreshUpdateSource(urls[i]) && !verNewer(VERSION, r.ver)) freshHit = true;
+}
 var updateFound = !!(best && verNewer(best.ver, VERSION));
 var cdnMatches = !!(best && list[0] && list[0].ver === best.ver);
 function finish() {
@@ -5111,17 +5151,46 @@ var b = pickBestUpdate(list);
 if (!b) return null;
 return { ver: b.ver, url: b.url, fresh: freshHit || cdnVerified };
 }
+if (freshHit && updateFound) { finishOuter(finish()); return; }
 var needPurge = false;
 if (updatePurgeAllowed(manual)) {
 if (!freshHit) needPurge = !(cdnMatches && updateFound);
 else if (updateFound && !cdnMatches) needPurge = true;
 }
-if (!needPurge) return finish();
-return purgeUpdateMirror(3000).then(function (purged) {
-return fetchUpdateResult(UPDATE_MIRROR_URL, 6000).then(function (fresh) {
-if (fresh) { list[0] = fresh; if (purged) cdnVerified = true; }
-return finish();
+if (!needPurge) { finishOuter(finish()); return; }
+purgeUpdateMirror(3000).then(function (purged) {
+return Promise.all([
+fetchUpdateResult(UPDATE_MIRROR_URL, 10000),
+fetchUpdateResult(UPDATE_MIRROR_ALT_URL, 10000)
+]).then(function (freshList) {
+var bm = pickBestUpdate(freshList);
+if (bm) { list[0] = bm; if (purged) cdnVerified = true; }
+finishOuter(finish());
 });
+});
+}
+function onOne(i, r) {
+if (settled) return;
+list[i] = r;
+done++;
+if (r && isFreshUpdateSource(urls[i]) && !verNewer(VERSION, r.ver)) {
+if (verNewer(r.ver, VERSION)) {
+finishOuter({ ver: r.ver, url: r.url, fresh: true });
+return;
+}
+if (!graceTimer) {
+graceTimer = setTimeout(function () {
+if (settled) return;
+var fb = bestFreshResult();
+if (fb) finishOuter({ ver: fb.ver, url: fb.url, fresh: true });
+else complete();
+}, 2000);
+}
+}
+if (done === urls.length) complete();
+}
+urls.forEach(function (u, i) {
+fetchUpdateResult(u, 9000).then(function (r) { onOne(i, r); }, function () { onOne(i, null); });
 });
 });
 }
@@ -5776,7 +5845,7 @@ checkLatestVersion(function (res) {
 chgCheckBtn.disabled = false; chgCheckBtn.textContent = '检查更新';
 if (!res || !res.ok || !res.ver) {
 chgCheckMsg.className = 'chg-updb-msg err';
-chgCheckMsg.innerHTML = '检查失败（可能被页面联网限制），可<a class="chg-upd-open" href="' + UPDATE_URL + '" target="_blank" rel="noopener">打开 GitHub 更新页</a>查看最新版';
+chgCheckMsg.innerHTML = '检查失败（可能被页面联网限制），可<a class="chg-upd-open" href="' + UPDATE_PROXY_URLS[0] + '" target="_blank" rel="noopener">打开镜像更新页</a>查看最新版';
 return;
 }
 if (verNewer(res.ver, VERSION)) { chgCheckMsg.className = 'chg-updb-msg ok'; chgCheckMsg.textContent = '发现新版本 v' + res.ver + '，关闭更新说明后点顶部绿色提示更新'; }
