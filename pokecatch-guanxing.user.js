@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.71
-// @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
-// @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
+// @version      3.75
+// @updateURL    https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
+// @downloadURL  https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
 // @match        https://pokecatch-online.app/*
 // @match        https://*.pokecatch-online.app/*
@@ -14,7 +14,13 @@
 // @run-at       document-start
 // @inject-into auto
 // @noframes
-// @grant        none
+// @grant        GM_xmlhttpRequest
+// @grant        GM.xmlHttpRequest
+// @grant        unsafeWindow
+// @connect      fastly.jsdelivr.net
+// @connect      gcore.jsdelivr.net
+// @connect      cdn.jsdelivr.net
+// @connect      raw.githubusercontent.com
 // ==/UserScript==
 /* 3.62 把 @inject-into 从 page 改回 auto：iOS Userscripts 的 page 模式是把脚本当页面脚本插进去，而本站 CSP 的 script-src 只有 self/白名单/几个 sha256，没有 unsafe-inline 与 blob:，注入会被 "Refused to execute a script" 整段挡掉（表现为图标和面板一起消失，连文字兜底入口都不会出现，因为那些代码根本没跑）。auto 的语义是先试 page、被 CSP 拒时自动退回 content 世界，Userscripts 官方 FAQ 给的解法也正是 auto / content。*/
 /* 3.60 只跳过脚本自建的桥接帧（同源 /boot.js、/favicon.ico）：X浏览器 5.7 重构脚本框架后会把脚本注入子框架，
@@ -640,9 +646,8 @@ function selfTest() {
   } catch (e) { le += ' ｜ 模拟Worker 探测失败'; }
   /* 第 5 行：存档（长度分档 + 键名变形） */
   var sv = ''; try { sv = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { sv = ''; }
-  var k1 = '', packed = 'unknown', lsErr = '';
-  if (!sv) lsErr = 'ERR';
-  else { try { var o0 = JSON.parse(sv); k1 = Object.keys(o0 || {}).slice(0, 6).join(','); packed = (!o0.mons && o0.mz) ? 'YES(packed)' : (o0.mons ? 'no(plain)' : 'unknown'); } catch (e) { packed = 'parse-fail'; } }
+  var k1 = '', packed = 'unknown';
+  if (sv) { try { var o0 = JSON.parse(sv); k1 = Object.keys(o0 || {}).slice(0, 6).join(','); packed = (!o0.mons && o0.mz) ? 'YES(packed)' : (o0.mons ? 'no(plain)' : 'unknown'); } catch (e) { packed = 'parse-fail'; } }
   var lsv = !sv ? '存档: 读不到（无痕模式 / 阻止所有Cookie / 尚未写入）' : '存档: ' + saveSizeBucket(sv.length) + ' 字符 ｜ 首键 ' + k1 + ' ｜ packed 降级 ' + packed;
     try { if (diag.source === 'headless' && diag.day && !DAY_CN_OK[diag.day]) lsv += ' ｜ 副本日文件 ' + (DAY_CN[diag.day] || diag.day); } catch (e) { }
   /* 第 6/7 行：环境（版本+脱敏设备）；运行（包名+注入时机，异常段只在这里展开） */
@@ -866,7 +871,7 @@ var ITEM_CN = {
 };
 try { localStorage.removeItem('pclt-fsafari-cache'); } catch (e) { }
 var FOSSIL_CN = {
-140: '菊石兽', 142: '化石翼龙', 138: '菊石兽', 139: '多刺菊石兽',
+140: '化石盔', 142: '化石翼龙', 138: '菊石兽', 139: '多刺菊石兽',
 345: '触手百合', 346: '摇篮百合', 347: '太古羽虫', 348: '太古盔甲',
 408: '头盖龙', 409: '战槌龙', 410: '盾甲龙', 411: '护城龙',
 564: '原盖海龟', 565: '肋骨海龟', 566: '始祖小鸟', 567: '始祖大鸟',
@@ -913,11 +918,16 @@ var lastGroupTab = { predict: 'mega', team: 'super', other: 'tools' };
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.71'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.75'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
 "@@DATA_CHECK@@",
+"【3.74 更新说明】",
+"1.「预测」新增「特殊相遇」。",
+"2.调整了「Mega石」页面的整体UI。",
+"3.「野生闪光」新增地下通道化石闪光预测。",
+"",
 "【3.71 更新说明】",
 "1.现在地下通道的一键上阵会同时按你选择的模拟起始层数同步到游戏了。",
 "2.优化了下一次「火爆」市场出现的提示。",
@@ -954,20 +964,17 @@ var CHANGELOG = [
 "2.补充了部分文本说明。",
 "3.地下探险与团战模拟计入好友宝可梦（测试中）。",
 "4.添加在好友租借界面，可以直观地看到好友使用的糖果方块加成的显示。",
-"",
-"【3.37 更新说明】",
-"1.修复团战模拟无法识别到异色盖诺赛克特卡带形态的问题。",
-"",
-"【3.36 更新说明】",
-"1.修复团战模拟法无识别到超级传说团体战普通难度，同时会推荐多只传说宝可梦的问题。",
-"2.优化了培育屋提示。",
-"",
-"【3.33 更新说明】",
-"1.重新适配了手机端，手机端可在其他——设置选项里开启是否可拖动面板。",
 ""
 ].join('\n');
 var SAVE_KEY = 'gachamon-save-v1';
 var UPDATE_URL = 'https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js';
+var UPDATE_MIRROR_URL = 'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js';
+var UPDATE_CHECK_URLS = [
+'https://fastly.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
+'https://gcore.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
+'https://cdn.jsdelivr.net/gh/ARIA0514/pokecatch-guanxing@main/pokecatch-guanxing.user.js',
+UPDATE_URL
+];
 var SEEDNUM = [24348, 41597, 15337, 49222];
 var DROP_ENCOUNTERS = {
 houndoominite: [
@@ -997,6 +1004,36 @@ var MEGA_KEYS = ['venusaurite', 'charizardite-x', 'charizardite-y', 'blastoisini
 'sharpedonite', 'cameruptite', 'altarianite', 'banettite', 'absolite', 'glalitite',
 'salamencite', 'metagrossite', 'lopunnite', 'garchompite', 'lucarionite', 'abomasite',
 'galladite', 'audinite'];
+var MEGA_PIN_KEY = 'pclt-mg-pin-v1';
+var MEGA_PINS = (function () {
+  try {
+    var arr = JSON.parse(localStorage.getItem(MEGA_PIN_KEY) || '[]');
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length; i++) if (typeof arr[i] === 'string' && MEGA_KEYS.indexOf(arr[i]) >= 0 && out.indexOf(arr[i]) < 0) out.push(arr[i]);
+    return out;
+  } catch (e) { return []; }
+})();
+function megaPinned(key) { return MEGA_PINS.indexOf(key) >= 0; }
+function megaPinToggle(key) {
+  if (!key || MEGA_KEYS.indexOf(key) < 0) return;
+  var i = MEGA_PINS.indexOf(key);
+  if (i >= 0) MEGA_PINS.splice(i, 1); else MEGA_PINS.push(key);
+  try { localStorage.setItem(MEGA_PIN_KEY, JSON.stringify(MEGA_PINS)); } catch (e) { }
+}
+var MEGA_SPRITE_ID = {
+venusaurite: 70031, 'charizardite-x': 70061, 'charizardite-y': 70062, blastoisinite: 70091,
+beedrillite: 70151, pidgeotite: 70181, alakazite: 70651, slowbronite: 70801,
+gengarite: 70941, kangaskhanite: 71151, pinsirite: 71271, gyaradosite: 71301,
+aerodactylite: 71421, ampharosite: 71811, steelixite: 72081, scizorite: 72121,
+heracronite: 72141, houndoominite: 72291, tyranitarite: 72481, sceptilite: 72541,
+blazikenite: 72571, swampertite: 72601, gardevoirite: 72821, sablenite: 73021,
+mawilite: 73031, aggronite: 73061, medichamite: 73081, manectite: 73101,
+sharpedonite: 73191, cameruptite: 73231, altarianite: 73341, banettite: 73541,
+absolite: 73591, glalitite: 73621, salamencite: 73731, metagrossite: 73761,
+lopunnite: 74281, garchompite: 74451, lucarionite: 74481, abomasite: 74601,
+galladite: 74751, audinite: 75311
+};
 var DROPS = [
 { gem: "venusaurite", fam: [1, 2, 3], rate: .01, at: ["kanto:Forêt de Jade"] },
 { gem: ["charizardite-x", "charizardite-y"], tag: "charizardite", fam: [4, 5, 6], rate: .01, when: "night", at: ["kanto:Route 3", "kanto:Route 9"] },
@@ -1084,7 +1121,7 @@ var PLACE_CN = {
 "Forêt de Jade": "常磐森林", "Route 1": "1号道路", "Route 2": "2号道路",
 "Route 3": "3号道路", "Route 9": "9号道路", "Route 12-13": "12/13号道路",
 "Pont Pépite": "金黄大桥", "Tour Pokémon": "宝可梦塔",
-"Parc Naturel": "自然公园", "Parc Safari": "狩猎区", "Route 33": "33号道路",
+"Parc Naturel": "自然公园", "Route 33": "33号道路",
 "Route 42": "42号道路", "Lac Colère": "愤怒之湖", "Phare d'Oliville": "浅葱灯塔",
 "Route 101": "101号道路", "Route 104": "104号道路", "Route 110": "110号道路",
 "Route 112": "112号道路", "Route 114": "114号道路", "Route 119": "119号道路",
@@ -1290,7 +1327,6 @@ if (!on && start !== null) { out.push([start, h]); start = null; }
 if (start !== null) out.push([start, 24]);
 return out;
 }
-var lastRowEl = null;
 function clearWarn() {
 if (!statusEl) return;
 statusEl.classList.remove('warn');
@@ -1298,10 +1334,6 @@ clearTimeout(warnStatus._t);
 }
 function sayWarn(t) {
 say(t);
-warnStatus();
-}
-function sayLongWarn(t) {
-sayLong(t);
 warnStatus();
 }
 function warnStatus() {
@@ -1460,6 +1492,8 @@ var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') + e.at.map(pla
 var ch = CH_NAME[e.reg + '|' + e.chapter];
 groups[0].rows.push({
 label: NAMES[e.key] || e.key, cond: cond,
+gemKey: e.key,
+tileCond: (e.when ? (WEATHER_CN[e.when] || e.when) + ' · ' : '') + e.at.map(placeName).join('/'),
 owned: o, unit: '场', next: (o.g && o.s) ? null : nextBoss(e, save),
 region: e.reg || null, chapter: ch != null ? ch : null,
 bossKey: e.key, when: e.when
@@ -1504,19 +1538,29 @@ var gemSuffix = '';
 if (keys.length > 1) {
 var nv = (o.g && o.s) ? null : nextWild(e, save);
 gemSuffix = nv && nv.gem ? (/[-_]x$/i.test(nv.gem) ? 'X' : /[-_]y$/i.test(nv.gem) ? 'Y' : '') : '';
-groups[1].rows.push({
+var multiRow = {
 key: gkey, anywhere: isAny,
 label: keys.map(function (k) { return NAMES[k] || k; }).join('/'),
+gemKeys: keys, gemKey: gkey,
+tileCond: (e.when ? (WEATHER_CN[e.when] || e.when) + ' · ' : '') + (isAny ? '任意地点' : ((alts[0] && alts[0].label) || '任意地点')),
 cond: cond, owned: o, unit: '只', when: e.when, alts: alts,
 multiGem: true, gemSuffix: gemSuffix, fam: e.fam, famName: MON_CN[e.fam[e.fam.length - 1] - 1] || gkey,
 next: nv,
+nextByKey: {},
 region: loc.region, chapter: loc.chapter
+};
+keys.forEach(function (k) {
+var ko = { g: hasGem('g', k, save), s: hasGem('s', k, save) };
+multiRow.nextByKey[k] = megaWildNextForGem(k, ko, multiRow, save);
 });
+groups[1].rows.push(multiRow);
 return;
 }
 groups[1].rows.push({
 key: gkey, anywhere: isAny,
 label: keys.map(function (k) { return NAMES[k] || k; }).join('/'),
+gemKey: keys[0],
+tileCond: (e.when ? (WEATHER_CN[e.when] || e.when) + ' · ' : '') + (isAny ? '任意地点' : ((alts[0] && alts[0].label) || '任意地点')),
 cond: cond, owned: o, unit: '只', when: e.when, alts: alts, fam: e.fam, famName: NAMES[keys[0]] || MON_CN[e.fam[e.fam.length - 1] - 1] || gkey,
 next: (o.g && o.s) ? null : nextWild(e, save),
 region: loc.region, chapter: loc.chapter
@@ -1525,11 +1569,14 @@ region: loc.region, chapter: loc.chapter
 SPOTS.forEach(function (e) {
 var o = st(e.gem);
 var loc = locFromAt([e.at]);
+var spotPlace = placeName(e.at.split(':').pop());
 var cond = (e.when ? (WEATHER_CN[e.when] || e.when) + '，' : '') +
-placeName(e.at.split(':').pop()) +
+spotPlace +
 '，带队 ' + e.team.map(function (id) { return POKE_CN[id] || id; }).join('和');
 groups[2].rows.push({
 label: NAMES[e.gem] || e.gem, cond: cond, owned: o, unit: '次',
+gemKey: e.gem,
+tileCond: (e.when ? (WEATHER_CN[e.when] || e.when) + ' · ' : '') + spotPlace,
 next: (o.g && o.s) ? null : nextSpot(e, save),
 region: loc.region, chapter: loc.chapter,
 when: e.when, wxKey: e.at, team: e.team
@@ -1539,7 +1586,7 @@ var geoNext = {};
 simulateGeodes(save, 5000).forEach(function (d) { if (!geoNext[d.key]) geoNext[d.key] = d; });
 SPECIALS.forEach(function (e) {
 var o = st(e.key);
-var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, owned: o, next: null, region: null, chapter: null, noHot: true };
+var row = { label: NAMES[e.key] || e.key, cond: e.cond, short: e.short || e.cond, gemKey: e.key, tileCond: e.short || e.cond, owned: o, next: null, region: null, chapter: null, noHot: true };
 if (e.key === 'audinite') {
 var au = ((save.mega || {}).au) || [0, 0];
 row.prog = { g: Number(au[0]) || 0, s: Number(au[1]) || 0, need: 25 };
@@ -1573,29 +1620,42 @@ return groups;
 }
 
 
-function curChapter() {
-try {
-var s2 = readSave();
-var adv = s2 && s2.adv;
-if (!adv) return null;
-var n = adv.nodes && adv.nodes[adv.node];
-if (n && n.ch != null) return n.ch;
-return adv.chapter != null ? adv.chapter : null;
-} catch (e) { return null; }
+var MEGA_UI = { cat: 'all', sel: '', detail: false, detailKey: '', detailScroll: 0, scroll: 0, notice: null };
+var SPECIAL_UI = { filter: 'all', sel: 'rotom', detail: false, detailKey: '', detailScroll: 0, scroll: 0, notice: null };
+function msNoticeHtml(n) {
+return n && n.text ? '<div class="ms-notice ' + (n.kind === 'warn' ? 'warn' : 'info') + '" role="status">' + esc(n.text) + '</div>' : '';
 }
-var altChoice = {};
-var ROW_ALTS = {};
+function msPaintNotice(tab, notice) {
+  try {
+    if (typeof listEl === 'undefined' || !listEl) return;
+    var wrap = listEl.querySelector(tab === 'mega' ? '.mgx-wrap' : '.spx-wrap');
+    if (!wrap) return;
+    var old = wrap.querySelector('.ms-notice');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!notice || !notice.text) return;
+    var sc = wrap.querySelector(tab === 'mega' ? '.mgx-scroll-wrap' : '.spx-scroll-wrap');
+    var node = document.createElement('div');
+    node.className = 'ms-notice ' + (notice.kind === 'warn' ? 'warn' : 'info');
+    node.setAttribute('role', 'status');
+    node.textContent = String(notice.text);
+    if (sc && sc.parentNode) sc.parentNode.insertBefore(node, sc); else wrap.appendChild(node);
+  } catch (e) { }
+}
+function clearMsNotice(tab) {
+  if (tab !== 'mega' && tab !== 'special') return;
+  if (tab === 'mega') MEGA_UI.notice = null; else SPECIAL_UI.notice = null;
+  msPaintNotice(tab, null);
+}
+function showMsNotice(tab, text, kind) {
+  if (tab !== 'mega' && tab !== 'special') return;
+  var notice = { text: String(text == null ? '' : text), kind: kind === 'warn' ? 'warn' : 'info' };
+  if (tab === 'mega') MEGA_UI.notice = notice; else SPECIAL_UI.notice = notice;
+  msPaintNotice(tab, notice);
+}
+var specialLiveSig = '';
 var LOOP_ORDER = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos'], LOOP_CAT = '', loopLiveSig = '';
 var LOOP_LEAGUE_CN = { kanto: '关都联盟 · 四天王＋冠军', johto: '城都联盟 · 四天王＋冠军', hoenn: '丰缘联盟 · 四天王＋冠军', sinnoh: '神奥联盟 · 四天王＋冠军', unova: '合众联盟 · N之城与盖奇斯', kalos: '卡洛斯联盟 · 四天王＋冠军' }; var LOOP_LEAGUE_AV = { kanto: 13, johto: 29, hoenn: 47, sinnoh: 64, unova: 82, kalos: 100 };
 var LOOP_CN = { 0: "灰色徽章·小刚", 1: "蓝色徽章·小霞", 2: "橙色徽章·马志士", 3: "彩虹徽章·莉佳", 4: "粉红徽章·阿桔", 5: "金色徽章·娜姿", 6: "深红徽章·夏伯", 7: "绿色徽章·坂木", 8: "关都冠军之路", 14: "飞翼徽章·阿速", 15: "昆虫徽章·阿笔", 16: "平原徽章·小茜", 17: "雾徽章·松叶", 18: "冲击徽章·阿四", 19: "钢铁徽章·阿蜜", 20: "愤怒之湖", 21: "冰河徽章·柳伯", 22: "广播塔·火箭队干部", 23: "升龙徽章·小椿", 24: "城都冠军之路", 30: "白银山·赤红", 31: "原石徽章·杜娟", 32: "拳头徽章·藤树", 33: "发电徽章·铁旋", 34: "热量徽章·亚莎", 35: "烟囱山·首领赤焰松", 36: "平衡徽章·千里", 37: "羽毛徽章·娜琪", 38: "送神山·海洋队干部", 39: "心灵徽章·小枫与小南", 40: "危机·首领水梧桐", 41: "雨滴徽章·亚当", 42: "丰缘冠军之路", 48: "煤炭徽章·瓢太", 49: "森林徽章·菜种", 50: "遗迹徽章·梅丽莎", 51: "铺石徽章·阿李", 52: "湿地徽章·吉宪", 53: "矿山徽章·东瓜", 54: "三座湖·伙星", 55: "冰河徽章·小菘", 56: "银河队基地·镇星", 57: "毁坏的世界·赤日", 58: "灯塔徽章·电次", 59: "神奥冠军之路", 65: "严酷山·冥王", 66: "三元徽章·天桐", 67: "基础徽章·芦荟", 68: "甲虫徽章·亚堤", 69: "古代城·黑连", 70: "伏特徽章·小菊儿", 71: "震动徽章·菊老大", 72: "喷射徽章·风露", 73: "冰柱徽章·哈奇库", 74: "龙螺旋之塔·白露", 75: "传说徽章·夏卡", 76: "合众冠军之路", 83: "巨人洞窟·阿戴克", 84: "虫虫徽章·紫罗兰", 85: "密阿雷市", 86: "巴尔法姆香殿", 87: "岩壁徽章·查克洛", 88: "战斗徽章·可尔妮", 89: "植物徽章·福爷", 90: "电压徽章·希特隆", 91: "妖精徽章·玛绣", 92: "超能徽章·葛吉花", 93: "闪焰队", 94: "冰山徽章·得抚", 95: "卡洛斯冠军之路", 101: "打败联盟后·ＡＺ" };
-function condHtmlFor(r, sel) {
-if (!r.alts || !r.alts.length) return esc(r.short || r.cond);
-if (r.alts.length === 1) return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + esc(r.alts[0].label);
-var parts = r.alts.map(function (a, i) {
-return i === sel ? '<span class="g-sel">' + esc(a.label) + '</span>' : esc(a.label);
-});
-return (r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '') + parts.join('、');
-}
 function statusOf(r) {
 if (r.owned.g && r.owned.s) return { t: '已获得', cls: 'ok' };
 var parts = [];
@@ -1625,20 +1685,20 @@ var CSS = [
 '#pclt-mg .bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}', '#pclt-mg .bar .m-refresh{margin-left:auto;background:#b5761f;color:#fff}', '#pclt-mg .bar button{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:12px}', '#pclt-mg .bar .m-tab{background:#2a3242;color:#9fb2cf}', '#pclt-mg .bar .m-tab{display:inline-flex;align-items:center;gap:4px}', '#pclt-mg .m-ico{display:inline-block;height:16px;width:auto;max-width:22px;flex:0 0 auto;object-fit:contain;vertical-align:middle;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}', '#pclt-mg .m-ico-art{height:18px;max-width:24px;image-rendering:auto}', '#pclt-mg .m-ico-user{height:22px;width:auto;max-width:24px;margin:-2px 0;border-radius:3px;image-rendering:auto;object-fit:contain}', '#pclt-mg{cursor:default;-webkit-user-select:text;-moz-user-select:text;user-select:text}', '#pclt-mg *{cursor:default}', '#pclt-mg button *{cursor:inherit}', '#pclt-mg .g-row *:not(.ul-info){cursor:inherit}', '#pclt-mg input,#pclt-mg textarea,#pclt-mg [contenteditable="true"]{cursor:text;-webkit-user-select:text;user-select:text}', '#pclt-mg svg.m-ico{display:block;width:15px;height:15px;flex:0 0 15px}', '#pclt-mg .bar .m-tab.on{background:#2f6fe4;color:#fff}',  '#pclt-mg .mg-cat-title{display:none;align-items:center;gap:5px;margin:9px 10px 4px;color:#8ed2ff;font-size:14px;font-weight:800;line-height:1.4;letter-spacing:.15px;white-space:nowrap}', '#pclt-mg .mg-cat-title:before{content:\"\";display:block;flex:0 0 auto;width:3px;height:14px;border-radius:2px;background:#5bb4ea}', '#pclt-mg .gbar{display:flex;gap:3px;margin:8px 10px 2px;padding:3px;border:1px solid #31465e;border-radius:11px;background:#0b1421;box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}', '#pclt-mg .gbar .m-group{flex:1;min-width:0;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#91a7bf;cursor:pointer;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.3px;transition:background .12s,color .12s}', '#pclt-mg .gbar .m-group.on{background:linear-gradient(180deg,#2f72e2,#2d6dde);border-color:#6eaeff;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(40,111,233,.4),inset 0 1px 0 rgba(255,255,255,.21)}', '#pclt-mg .gbar .m-group:not(.on):hover{color:#d6e6fa;background:rgba(255,255,255,.04)}',
 '#pclt-mg .ul-pick{padding:8px 10px;color:#93a2b8;font-size:12px;border-bottom:1px solid rgba(255,255,255,.06)}', '#pclt-mg .ul-sel{font:12px system-ui,"Microsoft YaHei",sans-serif;color:#e9eef5;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:1px 4px;color-scheme:dark}', '#pclt-mg .ul-sel option{background:#1b2130;color:#e9eef5}', '#pclt-mg .ul-sel option:checked{background:#31415f;color:#fff}', '#pclt-mg select,#pccandy select,#pcra select,#pcbloc select{color-scheme:dark} #pclt-mg select option,#pccandy select option,#pcra select option,#pcbloc select option{background:#1b2130;color:#e9eef5} #pclt-mg select option:checked,#pccandy select option:checked,#pcra select option:checked,#pcbloc select option:checked{background:#31415f;color:#fff}', '#pclt-mg .ug-opt-btn{padding:3px 10px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-size:11px}', '#pclt-mg .ug-opt-btn[disabled]{opacity:.5;cursor:default}', '#pclt-mg .ul-row{display:flex;justify-content:space-between;padding:4px 10px;font-size:12px;color:#93a2b8}', '#pclt-mg .ul-row b{color:#ffd479;font-weight:600}',
 '#pclt-mg .ul-info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border:1px solid #7fa9e8;border-radius:50%;color:#9fc4ff;font:700 11px/1 system-ui,"Microsoft YaHei",sans-serif;cursor:help;vertical-align:1px;outline:none;user-select:none}', '#pclt-mg .ul-info:focus{border-color:#ffd479;color:#ffd479}', '#pclt-mg-tip{position:fixed;z-index:2147483647;display:none;width:310px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:9px 11px;background:rgba(15,20,30,.98);border:1px solid rgba(127,169,232,.55);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.55);color:#c9d3e2;font:11px/1.55 system-ui,"Microsoft YaHei",sans-serif;pointer-events:none}', '#pclt-mg-tip .tip-h{margin-bottom:4px;color:#9fd0ff;font-weight:700;font-size:12px}', '#pclt-mg-tip .tip-sub{padding:3px 0 2px;color:#9fb2cf}', '#pclt-mg-tip .tip-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06)}', '#pclt-mg-tip .tip-row b{color:#ffd479;font-weight:600;text-align:right}', '#pclt-mg-tip .tip-note{padding:3px 0 0;color:#8b99ae}',
-'#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:12px}', '#pclt-mg .sh-block{margin:3px 10px 7px;padding:7px 9px;border-radius:9px;border:1px solid transparent;border-left:3px solid transparent;background:rgba(255,255,255,.03)}', '#pclt-mg .sh-block.on{border-color:rgba(255,209,102,.38);border-left-color:#ffd166;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04))}', '#pclt-mg .sh-h{color:#9fb2cf;font-size:12px;font-weight:700;line-height:1.5;margin-bottom:2px}', '#pclt-mg .sh-block.on .sh-h{color:#ffe2a3}', '#pclt-mg .sh-big{padding:0;color:#ffd877;font-size:21px;font-weight:800;line-height:1.35}', '#pclt-mg .muted{color:#7d8798;font-size:12px}', '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}', '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:21px;font-weight:800;line-height:1.35}',
+'#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:12px}', "", "", '#pclt-mg .sh-h{color:#9fb2cf;font-size:12px;font-weight:700;line-height:1.5;margin-bottom:2px}', "", '#pclt-mg .sh-big{padding:0;color:#ffd877;font-size:21px;font-weight:800;line-height:1.35}', '#pclt-mg .muted{color:#7d8798;font-size:12px}', '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}', '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:21px;font-weight:800;line-height:1.35}',
 '#pclt-mg .fos-shiny{color:#ffd479}', '#pclt-mg .ul-row span.fos-shiny{color:#ffd479}', '#pclt-mg .taste-up,#pcra .taste-up,#pcbloc .taste-up{color:var(--green,#4cc96a)}', '#pclt-mg .taste-dn,#pcra .taste-dn,#pcbloc .taste-dn{color:var(--danger-text,#ff8a8a)}', '#pclt-mg .sh-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;color:#9aa4b2}', '#pclt-mg .sh-bar .sh-btn{margin-left:auto;background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer}', '#pclt-mg .sh-bar .sh-btn.on{background:#b5761f;color:#fff;border-color:#b5761f}', '#pclt-mg .sh-off{padding:10px;color:#7d8798;font-size:12px}', '#pclt-mg .sh-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:#e9eef5}', '#pclt-mg .sh-confirm span{flex:1}', '#pclt-mg .sh-confirm button{background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}',
 '#pclt-mg .sh-confirm .sh-yes{background:#b5761f;color:#fff;border-color:#b5761f}', '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:12px;line-height:1.7}', '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:12px;line-height:1.6}', '#pclt-mg .ul-next-egg{margin:0 10px 4px;padding:4px 8px;border-radius:6px;background:rgba(255,212,121,.07);border-left:3px solid rgba(255,212,121,.42);color:#d0c5a5;font-size:13px;font-weight:400;line-height:1.6}', '#pclt-mg .ul-next-shiny{margin:0 10px 8px;padding:6px 8px;border-radius:6px;background:rgba(255,212,121,.20);border-left:3px solid #ffd479;color:#ffe08a;font-size:16px;font-weight:800;line-height:1.6;letter-spacing:.2px}', '#pclt-mg .mg-sec-h .ul-info{margin-left:6px;vertical-align:-2px;font-weight:700}', '#pclt-mg .ul-row.next{background:rgba(255,212,121,.14);border-left:3px solid #ffd479;padding-left:7px}', '#pclt-mg .mg-list{overflow:auto;flex:1}', '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:12px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}', '#pclt-mg .mg-sec-r{display:flex;align-items:center;gap:6px}', '#pclt-mg .mg-sec-h small{color:#7d8798}',
 '#pclt-mg .mg-tog{all:unset;cursor:pointer;padding:0 4px;color:#9fb2cf;font-size:12px;line-height:1}', '#pclt-mg .g-row{display:flex;gap:6px;align-items:baseline;padding:3px 10px;cursor:pointer;border-top:1px solid rgba(255,255,255,.03)}', '#pclt-mg .g-row:hover{background:rgba(255,255,255,.05)}', '#pclt-mg .g-row.flash{background:rgba(47,111,228,.25)}', '#pclt-mg .g-row.owned{opacity:.6}', '#pclt-mg .g-row.hot{background:rgba(255,176,80,.16);box-shadow:inset 3px 0 0 #ffc46b;color:#ffe9c2;font-weight:600}', '#pclt-mg .g-row.warn{background:rgba(255,72,72,.34);box-shadow:inset 4px 0 0 #ff5a5a;color:#ffe1e1;font-weight:600}', '#pclt-mg .st.warn{background:rgba(255,72,72,.34);color:#ffe1e1;border-radius:4px;padding:1px 4px;font-weight:600}',
-'#pclt-mg .ta-box{padding:8px 10px;font-size:12px}', '#pclt-mg .ta-mon{font-size:12px;color:#ffe9c2;margin-bottom:5px}', '#pclt-mg .ta-mon small{color:#7d8798;margin-left:6px;font-size:12px}', '#pclt-mg .ta-cur{color:#7d8798;font-size:12px;margin-bottom:5px}', '#pclt-mg .ta-line{display:flex;align-items:center;gap:6px;margin:5px 0;color:#9aa4b2}', '#pclt-mg .ta-line select{flex:1;background:#20263a;color:#e9eef5;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 4px;font-size:12px}', '#pclt-mg .ta-res{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(255,150,0,.18);color:#ffd479;line-height:1.6}', '#pclt-mg .ta-res.none{background:rgba(255,255,255,.06);color:#9aa4b2}',
-'#pclt-mg .ta-res b{color:#fff3d6}', '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:12px;line-height:1.6}', '#pclt-mg .g-here{font-style:normal;font-size:12px;margin-right:2px}', '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}', '#pclt-mg .g-n.g-any{white-space:normal;overflow:visible;text-overflow:clip;flex:1;line-height:1.5}', '#pclt-mg .g-left .g-n{flex:0 1 auto;max-width:60%;}', '#pclt-mg .g-cond{color:#7d8798;font-size:12px;font-style:normal}', '#pclt-mg .g-sel{color:#8fe0ab;font-style:normal}', '#pclt-mg .g-loc{max-width:140px;font:12px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
+"", '#pclt-mg .ta-mon{font-size:12px;color:#ffe9c2;margin-bottom:5px}', "", '#pclt-mg .ta-cur{color:#7d8798;font-size:12px;margin-bottom:5px}', '#pclt-mg .ta-line{display:flex;align-items:center;gap:6px;margin:5px 0;color:#9aa4b2}', '#pclt-mg .ta-line select{flex:1;background:#20263a;color:#e9eef5;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 4px;font-size:12px}', '#pclt-mg .ta-res{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(255,150,0,.18);color:#ffd479;line-height:1.6}', "",
+"", '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:12px;line-height:1.6}', '#pclt-mg .g-here{font-style:normal;font-size:12px;margin-right:2px}', '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}', '#pclt-mg .g-n.g-any{white-space:normal;overflow:visible;text-overflow:clip;flex:1;line-height:1.5}', '#pclt-mg .g-left .g-n{flex:0 1 auto;max-width:60%;}', '#pclt-mg .g-cond{color:#7d8798;font-size:12px;font-style:normal}', '#pclt-mg .g-sel{color:#8fe0ab;font-style:normal}', '#pclt-mg .g-loc{max-width:140px;font:12px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
 '#pclt-mg .g-t{flex:0 0 auto;font-size:12px;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .g-t.ok{color:#8fe0ab}', '#pclt-mg .g-t.part{color:#ffd479}', '#pclt-mg .st{white-space:normal;line-height:1.5}', '#pclt-mg .raid-host{display:none;min-height:0;overflow:auto;flex:1}', '#pclt-mg .raid-host #pcra{position:static;width:auto;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}', '#pclt-mg .raid-host #pcra .body{max-height:none;overflow:visible}', '#pclt-mg .raid-host #pcra .simout{max-height:none;overflow:visible}',
 '#pclt-mg .candy-host{display:none;min-height:0;overflow:auto;flex:1}', '#pclt-mg .candy-host #pccandy{position:static;width:auto;max-width:none;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}', '#pclt-mg .candy-host #pccandy .bd{max-height:none;overflow:visible;padding:0}', '#pclt-mg .candy-host #pccandy .ft{position:sticky;bottom:0;background:rgba(18,22,30,.98);z-index:2}', '#pclt-mg .bloc-host{display:none;min-height:0;overflow:auto;flex:1}', '#pclt-mg .bloc-host #pcbloc{position:static;width:auto;max-width:none;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}', '#pclt-mg .bloc-host #pcbloc .bd{max-height:none;overflow:visible;padding:0}', '#pclt-mg .bloc-host #pcbloc .ft{position:sticky;bottom:0;background:rgba(18,22,30,.98);z-index:2}',
 '#pclt-mg .raid-warn{display:none;padding:6px 10px;color:#ffd479;background:rgba(181,118,31,.22);border-top:1px solid rgba(255,196,90,.45);font-size:12px;font-weight:700;text-align:center;line-height:1.45}', '#pclt-mg .mg-foot{padding:5px 10px;color:#95a3ba;font-size:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px}', '#pclt-mg .hdr-r{color:#7d8798;font-size:12px;white-space:nowrap;margin-right:2px;display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}', '#pclt-mg .hd .m-refresh{margin-left:0;background:transparent;color:#b7a6ff;border:0;padding:0 2px;font-size:0;line-height:0;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 auto;cursor:pointer}', '#pclt-mg .hd .m-refresh svg{width:18px;height:18px;display:block;pointer-events:none}', '#pclt-mg .hd .m-refresh:hover{color:#dcd2ff}', '#pclt-mg .hd .hdr-r{margin-left:6px}', '#pclt-mg .hdr-r .chg-link{color:#9fd0ff;text-decoration:none;cursor:pointer;touch-action:manipulation;padding:2px 4px}',
 '#pclt-mg .hdr-r .chg-link:hover{text-decoration:underline}', '#pclt-mg .upd-bar{display:none;align-items:center;justify-content:center;gap:4px;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(143,240,168,.06)}', '#pclt-mg .upd-bar .upd-link{color:#8ff0a8;text-decoration:none;font-weight:600;padding:2px 4px;border:1px solid rgba(143,240,168,.5);border-radius:4px;touch-action:manipulation}', '#pclt-mg .upd-bar .upd-link:hover{text-decoration:underline}', '#pclt-mg.chg-open{height:560px}', '#pclt-mg .chg{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(18,22,30,.98);z-index:5;display:flex;flex-direction:column}', '#pclt-mg .chg-h{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:rgba(255,255,255,.06);font-size:12px;color:#ffe08a}', '#pclt-mg .chg-h .chg-x{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;margin:-6px -3px -6px 0;box-sizing:border-box;border:0;border-radius:6px;background:transparent;color:#9aa7b8;font-family:inherit;font-size:21px;font-weight:600;line-height:1;cursor:pointer;outline:none}', '#pclt-mg .chg-h .chg-x:hover,#pclt-mg .chg-h .chg-x:focus-visible{background:rgba(255,255,255,.12);color:#eef5ff}', '#pclt-mg .chg-body{flex:1;min-height:0;padding:10px;overflow:auto;white-space:pre-wrap;color:#c9d2df;font-size:12px;line-height:1.7;scrollbar-width:thin;scrollbar-color:#45576f transparent}',
-'#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:12px}', '#pclt-mg .chg-urgent{margin:8px 0 12px;padding:9px 10px;border:1px solid #ff9f43;border-radius:8px;background:rgba(255,159,67,.14);color:#ffd79a;font-size:12.5px;line-height:1.75;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,159,67,.12)}', '#pclt-mg .diag-link{color:#7d8798;text-decoration:none;cursor:pointer}', '#pclt-mg .diag-link:hover{color:#9fd0ff}', '#pclt-mg,#pclt-mg *{font-family:system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;width:40px;height:40px;padding:0;box-sizing:border-box;background:#fff;color:#1c2130;border:2px solid #fff;border-radius:8px;cursor:pointer;font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.45);display:none}', '#pclt-mg-tab img{width:32px;height:32px;display:block;margin:auto;pointer-events:none}', '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(88vw,340px);max-height:min(72vh,620px);max-height:min(72dvh,620px);background:#12161e}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:12px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}#pclt-mg.lc-mode{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto;max-width:none;background:rgba(15,21,33,.99);height:min(92vh,820px);height:min(92dvh,820px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.58)}#pclt-mg.lc-mode .hd{padding:12px 15px 8px;cursor:default}#pclt-mg.lc-mode .hd b{font-size:14px}#pclt-mg.lc-mode .gbar{padding:8px 13px 0;gap:6px}#pclt-mg.lc-mode .m-group{padding:7px 15px;font-size:14px}#pclt-mg.lc-mode .bar{gap:6px;padding:8px 13px 9px}#pclt-mg.lc-mode .bar .m-tab{padding:7px 10px;font-size:13px;border-radius:8px}#pclt-mg.lc-mode .mg-list{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#45576f transparent}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar{width:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-thumb{background:#45576f;border-radius:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-track{background:transparent}#pclt-mg.lc-mode .lc{padding:0 13px 10px}#pclt-mg.lc-mode .lc-m-head{display:flex;align-items:flex-end;gap:9px;padding:12px 2px 4px}#pclt-mg.lc-mode .lc-m-head h1{margin:0;font-size:21px;line-height:1.2;color:#f2f6fc;letter-spacing:.5px;font-weight:700}#pclt-mg.lc-mode .lc-m-head span{font-size:12px;color:#8ea1ba;padding-bottom:2px}#pclt-mg.lc-mode .lc-m-sum{display:flex;align-items:center;gap:7px;height:34px;margin:6px 2px 10px;padding:0 12px;border-radius:10px;color:#a8ebc4;background:linear-gradient(90deg,rgba(38,145,101,.27),rgba(38,145,101,.08));border:1px solid rgba(75,198,143,.26);font-size:13px}#pclt-mg.lc-mode .lc-m-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58d89c;box-shadow:0 0 8px #45c68a}#pclt-mg.lc-mode .lc-m-sum b{font-size:15px}#pclt-mg.lc-mode .lc-cats{gap:8px;padding:8px 0 10px;border-radius:0}#pclt-mg.lc-mode .lc-cats label{font-size:14px}#pclt-mg.lc-mode .lc-region{height:50px;font-size:15px;border-radius:11px;padding:0 32px 0 13px}#pclt-mg.lc-mode .lc-head{padding:4px 3px 8px}#pclt-mg.lc-mode .lc-head b{font-size:16px}#pclt-mg.lc-mode .lc-head small{font-size:12px}#pclt-mg.lc-mode .lc-list{gap:7px}#pclt-mg.lc-mode .lc-row{min-height:64px;gap:10px;padding:8px 11px;border-radius:12px}#pclt-mg.lc-mode .lc-ava{--s:44;flex-basis:44px;width:44px;height:44px;border-radius:10px}#pclt-mg.lc-mode .lc-txt b{font-size:15px;line-height:1.25}#pclt-mg.lc-mode .lc-txt small{font-size:11px;margin-top:3px}#pclt-mg.lc-mode .lc-sw{gap:6px;padding:0 2px;margin:0;min-height:44px}#pclt-mg.lc-mode .lc-sw i{width:48px;height:28px}#pclt-mg.lc-mode .lc-sw i:after{top:3px;left:3px;width:22px;height:22px}#pclt-mg.lc-mode .lc-row.on .lc-sw i:after{left:23px}#pclt-mg.lc-mode .lc-sw em{font-size:11px;min-width:36px}#pclt-mg.lc-mode .mg-foot{padding:10px 15px 20px;font-size:12px;line-height:1.55;background:#101622;flex:0 0 auto}#pclt-mg.lc-mode .st{padding:0 15px 14px!important;font-size:12px!important;background:#101622}#pclt-mg .mg-list .g-row{flex-direction:column;align-items:stretch;gap:3px;padding:7px 9px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left{flex-wrap:wrap;gap:4px 6px;align-items:center}#pclt-mg .mg-list .g-row .g-n{flex:none;max-width:100%;width:auto;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left .g-n{flex:0 1 auto;max-width:100%}#pclt-mg .mg-list .g-row .g-t{white-space:normal;line-height:1.45;font-size:12px}#pclt-mg .mg-list .g-row .g-loc{flex:0 1 auto;min-width:0;max-width:100%;height:30px;min-height:30px;line-height:28px;font-size:12px;padding:0 24px 0 7px;border-radius:6px;box-sizing:border-box}#pclt-mg .mg-list .g-row.owned{opacity:.72}#pclt-mg .mg-list .mg-sec-h{padding:7px 9px;font-size:13px}}',
+'#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:12px}', '#pclt-mg .chg-urgent{margin:8px 0 12px;padding:9px 10px;border:1px solid #ff9f43;border-radius:8px;background:rgba(255,159,67,.14);color:#ffd79a;font-size:12.5px;line-height:1.75;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,159,67,.12)}', '#pclt-mg .diag-link{color:#7d8798;text-decoration:none;cursor:pointer}', '#pclt-mg .diag-link:hover{color:#9fd0ff}', '#pclt-mg,#pclt-mg *{font-family:system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;width:40px;height:40px;padding:0;box-sizing:border-box;background:#fff;color:#1c2130;border:2px solid #fff;border-radius:8px;cursor:pointer;font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.45);display:none}', '#pclt-mg-tab img{width:32px;height:32px;display:block;margin:auto;pointer-events:none}', '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(88vw,340px);max-height:min(72vh,620px);max-height:min(72dvh,620px);background:#12161e}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:12px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}#pclt-mg.lc-mode{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto;max-width:none;background:rgba(15,21,33,.99);height:min(92vh,820px);height:min(92dvh,820px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.58)}#pclt-mg.lc-mode .hd{padding:12px 15px 8px;cursor:default}#pclt-mg.lc-mode .hd b{font-size:14px}#pclt-mg.lc-mode .gbar{padding:8px 13px 0;gap:6px}#pclt-mg.lc-mode .m-group{padding:7px 15px;font-size:14px}#pclt-mg.lc-mode .bar{gap:6px;padding:8px 13px 9px}#pclt-mg.lc-mode .bar .m-tab{padding:7px 10px;font-size:13px;border-radius:8px}#pclt-mg.lc-mode .mg-list{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#45576f transparent}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar{width:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-thumb{background:#45576f;border-radius:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-track{background:transparent}#pclt-mg.lc-mode .lc{padding:0 13px 10px}#pclt-mg.lc-mode .lc-cats{gap:8px;padding:8px 0 10px;border-radius:0}#pclt-mg.lc-mode .lc-cats label{font-size:14px}#pclt-mg.lc-mode .lc-region{height:50px;font-size:15px;border-radius:11px;padding:0 32px 0 13px}#pclt-mg.lc-mode .lc-head{padding:4px 3px 8px}#pclt-mg.lc-mode .lc-head b{font-size:16px}#pclt-mg.lc-mode .lc-head small{font-size:12px}#pclt-mg.lc-mode .lc-list{gap:7px}#pclt-mg.lc-mode .lc-row{min-height:64px;gap:10px;padding:8px 11px;border-radius:12px}#pclt-mg.lc-mode .lc-ava{--s:44;flex-basis:44px;width:44px;height:44px;border-radius:10px}#pclt-mg.lc-mode .lc-txt b{font-size:15px;line-height:1.25}#pclt-mg.lc-mode .lc-txt small{font-size:11px;margin-top:3px}#pclt-mg.lc-mode .lc-sw{gap:6px;padding:0 2px;margin:0;min-height:44px}#pclt-mg.lc-mode .lc-sw i{width:48px;height:28px}#pclt-mg.lc-mode .lc-sw i:after{top:3px;left:3px;width:22px;height:22px}#pclt-mg.lc-mode .lc-row.on .lc-sw i:after{left:23px}#pclt-mg.lc-mode .lc-sw em{font-size:11px;min-width:36px}#pclt-mg.lc-mode .mg-foot{padding:10px 15px 20px;font-size:12px;line-height:1.55;background:#101622;flex:0 0 auto}#pclt-mg.lc-mode .st{padding:0 15px 14px!important;font-size:12px!important;background:#101622}#pclt-mg .mg-list .g-row{flex-direction:column;align-items:stretch;gap:3px;padding:7px 9px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left{flex-wrap:wrap;gap:4px 6px;align-items:center}#pclt-mg .mg-list .g-row .g-n{flex:none;max-width:100%;width:auto;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left .g-n{flex:0 1 auto;max-width:100%}#pclt-mg .mg-list .g-row .g-t{white-space:normal;line-height:1.45;font-size:12px}#pclt-mg .mg-list .g-row .g-loc{flex:0 1 auto;min-width:0;max-width:100%;height:30px;min-height:30px;line-height:28px;font-size:12px;padding:0 24px 0 7px;border-radius:6px;box-sizing:border-box}#pclt-mg .mg-list .g-row.owned{opacity:.72}#pclt-mg .mg-list .mg-sec-h{padding:7px 9px;font-size:13px}}',
 'html.pclt-theme-light #pclt-mg,html.pclt-theme-light #pclt-mg-tip,html.pclt-theme-light #pcra:not(.embed),html.pclt-theme-light #pccandy:not(.embed),html.pclt-theme-light #pcbloc:not(.embed){filter:invert(1) hue-rotate(180deg)} html.pclt-theme-light #pclt-mg select,html.pclt-theme-light #pccandy select,html.pclt-theme-light #pcra select,html.pclt-theme-light #pcbloc select{filter:invert(1) hue-rotate(180deg);color-scheme:light!important;background-color:#fff!important;color:#1f2937!important;border-color:rgba(15,23,42,.25)!important} html.pclt-theme-light #pclt-mg select option,html.pclt-theme-light #pccandy select option,html.pclt-theme-light #pcra select option,html.pclt-theme-light #pcbloc select option{background:#fff;color:#1f2937} html.pclt-theme-light #pclt-mg select option:checked,html.pclt-theme-light #pccandy select option:checked,html.pclt-theme-light #pcra select option:checked,html.pclt-theme-light #pcbloc select option:checked{background:#dbeafe;color:#1f2937} html.pclt-theme-light #pclt-mg .lc-ava{filter:invert(1) hue-rotate(180deg)} html.pclt-theme-light #pclt-mg img.m-ico{filter:invert(1) hue-rotate(180deg)}',
-'#pclt-mg .dr-wrap{padding:8px 0}', '#pclt-mg .dr-center{text-align:center;margin:8px 0}', '#pclt-mg .dr-btn{display:inline-block;padding:6px 18px;border:0;border-radius:6px;background:#2f6fe4;color:#fff;cursor:pointer;font:inherit;font-weight:600;font-size:12px}', '#pclt-mg .dr-btn[disabled]{opacity:.5;cursor:default}', '#pclt-mg .dr-hint{padding:0 10px;color:#7d8798;font-size:12px;line-height:1.6;text-align:center}', '#pclt-mg .dr-tag{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;color:#fff;font-style:normal;font-size:11px;line-height:1.5;font-weight:600}', '#pclt-mg .dr-tag.first{background:#2f6fe4}', '#pclt-mg .dr-tag.reroll{background:#2a8f62}',
-'#pclt-mg .lc{padding:0 10px 6px;color:#e9eef5}', '#pclt-mg .lc-m-head,#pclt-mg .lc-m-sum{display:none}', '#pclt-mg .lc-note{padding:7px 9px;margin-bottom:8px;border:1px solid rgba(127,169,232,.28);border-radius:7px;background:rgba(47,111,228,.09);color:#aebdd4;font-size:12px;line-height:1.55}', '#pclt-mg .lc-note b{color:#d9e7ff;font-weight:700}', '#pclt-mg .lc-cats{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:4;background:rgba(18,22,30,.985);padding:8px 0 7px;margin:0;box-shadow:0 5px 8px -7px rgba(0,0,0,.8)}', '#pclt-mg .lc-cats label{font-size:13px;font-weight:700;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .lc-region{flex:1;min-width:0;height:38px;padding:0 32px 0 11px;border:1px solid rgba(127,169,232,.38);border-radius:8px;background:#182338;color:#e9eef5;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer;outline:none}', '#pclt-mg .lc-region:focus{border-color:#6fa4ff;box-shadow:0 0 0 2px rgba(47,111,228,.22)}', '#pclt-mg .lc-region option{background:#182338;color:#e9eef5}', '#pclt-mg .lc-cat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#182031;color:#c8d4e6;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-cat:hover{border-color:rgba(127,169,232,.65)}', '#pclt-mg .lc-cat.sel{background:#2f6fe4;border-color:#6fa4ff;color:#fff;box-shadow:0 0 0 1px rgba(111,164,255,.2)}', '#pclt-mg .lc-cat span{font:11px/1.2 system-ui,"Microsoft YaHei",sans-serif;color:#8292a9;white-space:nowrap}', '#pclt-mg .lc-cat.has:not(.sel) span{color:#8fe0ab}', '#pclt-mg .lc-cat.sel span{color:#dbe9ff}', '#pclt-mg .lc-head{padding:5px 1px 4px}', '#pclt-mg .lc-head b{font-size:14px;color:#ffd479}', '#pclt-mg .lc-head small{margin-left:7px;color:#9aa9bf;font-size:12px}', '#pclt-mg .lc-bulk{display:flex;gap:6px;margin-bottom:7px}', '#pclt-mg .lc-bulk button{flex:1;padding:7px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.14);font:600 12px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-on{background:#1f7a54;color:#eafff4;border-color:#36a776!important}', '#pclt-mg .lc-off{background:#252d3c;color:#d4ddec}', '#pclt-mg .lc-bulk button[disabled]{opacity:.38;cursor:default}', '#pclt-mg .lc-list{display:flex;flex-direction:column;gap:5px}', '#pclt-mg .lc-row{display:flex;align-items:center;gap:7px;width:100%;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;background:rgba(255,255,255,.025);color:#dfe8f4;text-align:left;cursor:default;font:inherit}', '#pclt-mg .lc-row:not(.locked) .lc-sw:hover i{box-shadow:0 0 0 3px rgba(111,164,255,.18)}', '#pclt-mg .lc-row.on{border-color:rgba(56,178,124,.65);background:rgba(34,143,98,.16)}', '#pclt-mg .lc-row.locked{opacity:.45;cursor:default}', '#pclt-mg .lc-ava{--s:38;--k:calc(var(--s)/36);position:relative;flex:0 0 calc(var(--s)*1px);width:calc(var(--s)*1px);height:calc(var(--s)*1px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:#d9e2ef;box-shadow:inset 0 0 0 2px #3b4d67,inset 0 0 0 3px rgba(255,255,255,.3);box-sizing:border-box}', '#pclt-mg .lc-ava img{position:absolute;left:50%;top:calc(var(--k)*3px);width:auto;height:auto;max-width:none;max-height:none;margin:0;display:block;image-rendering:pixelated;transform-origin:50% 0;transform:translate(-50%) scale(var(--k))}', '#pclt-mg .lc-ava img.ac-mon{position:static;left:auto;top:auto;width:100%;height:100%;object-fit:contain;transform:none;transform-origin:center}', '#pclt-mg .lc-ava b{color:#8ca0bd;font:700 12px/1.4 system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg .lc-row.on .lc-ava{box-shadow:inset 0 0 0 2px #6fdca8,inset 0 0 0 3px rgba(255,255,255,.24)}', '#pclt-mg .lc-txt{flex:1;min-width:0}', '#pclt-mg .lc-txt b{display:block;font-size:13px;color:#e9eef5;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', '#pclt-mg .lc-txt small{display:block;font-size:11px;color:#8393a9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}', '#pclt-mg .lc-sw{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:5px 3px;margin:-5px -3px;border-radius:8px;color:inherit;font:inherit;cursor:pointer}', '#pclt-mg .lc-sw i{position:relative;display:inline-block;width:30px;height:17px;border-radius:999px;background:#3b4556}', '#pclt-mg .lc-sw i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#c3ccd9;transition:left .15s}', '#pclt-mg .lc-row.on .lc-sw i{background:#2aa66f}', '#pclt-mg .lc-row.on .lc-sw i:after{left:15px;background:#fff}', '#pclt-mg .lc-sw em{font:600 11px system-ui,"Microsoft YaHei",sans-serif;color:#8f9db1;font-style:normal;min-width:38px;text-align:right}', '#pclt-mg .lc-row.on .lc-sw em{color:#8fe0ab}', '#pclt-mg .lc-empty{padding:14px 10px;text-align:center;color:#93a2b8}',
+"", "", "", "", "", '#pclt-mg .dr-tag{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;color:#fff;font-style:normal;font-size:11px;line-height:1.5;font-weight:600}', "", "",
+'#pclt-mg .lc{padding:0 10px 6px;color:#e9eef5}', '#pclt-mg .lc-m-sum{display:flex;align-items:center;gap:7px;height:34px;margin:6px 2px 10px;padding:0 12px;border-radius:10px;color:#a8ebc4;background:linear-gradient(90deg,rgba(38,145,101,.27),rgba(38,145,101,.08));border:1px solid rgba(75,198,143,.26);font-size:13px}', '#pclt-mg .lc-m-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58d89c;box-shadow:0 0 8px #45c68a}', '#pclt-mg .lc-m-sum b{font-size:15px}', '#pclt-mg .lc-note{padding:7px 9px;margin-bottom:8px;border:1px solid rgba(127,169,232,.28);border-radius:7px;background:rgba(47,111,228,.09);color:#aebdd4;font-size:12px;line-height:1.55}', '#pclt-mg .lc-note b{color:#d9e7ff;font-weight:700}', '#pclt-mg .lc-cats{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:4;background:rgba(18,22,30,.985);padding:8px 0 7px;margin:0;box-shadow:0 5px 8px -7px rgba(0,0,0,.8)}', '#pclt-mg .lc-cats label{font-size:13px;font-weight:700;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .lc-region{flex:1;min-width:0;height:38px;padding:0 32px 0 11px;border:1px solid rgba(127,169,232,.38);border-radius:8px;background:#182338;color:#e9eef5;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer;outline:none}', '#pclt-mg .lc-region:focus{border-color:#6fa4ff;box-shadow:0 0 0 2px rgba(47,111,228,.22)}', '#pclt-mg .lc-region option{background:#182338;color:#e9eef5}', '#pclt-mg .lc-cat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#182031;color:#c8d4e6;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-cat:hover{border-color:rgba(127,169,232,.65)}', '#pclt-mg .lc-cat.sel{background:#2f6fe4;border-color:#6fa4ff;color:#fff;box-shadow:0 0 0 1px rgba(111,164,255,.2)}', '#pclt-mg .lc-cat span{font:11px/1.2 system-ui,"Microsoft YaHei",sans-serif;color:#8292a9;white-space:nowrap}', '#pclt-mg .lc-cat.has:not(.sel) span{color:#8fe0ab}', '#pclt-mg .lc-cat.sel span{color:#dbe9ff}', '#pclt-mg .lc-head{padding:5px 1px 4px}', '#pclt-mg .lc-head b{font-size:14px;color:#ffd479}', '#pclt-mg .lc-head small{margin-left:7px;color:#9aa9bf;font-size:12px}', '#pclt-mg .lc-bulk{display:flex;gap:6px;margin-bottom:7px}', '#pclt-mg .lc-bulk button{flex:1;padding:7px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.14);font:600 12px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-on{background:#1f7a54;color:#eafff4;border-color:#36a776!important}', '#pclt-mg .lc-off{background:#252d3c;color:#d4ddec}', '#pclt-mg .lc-bulk button[disabled]{opacity:.38;cursor:default}', '#pclt-mg .lc-list{display:flex;flex-direction:column;gap:5px}', '#pclt-mg .lc-row{display:flex;align-items:center;gap:7px;width:100%;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;background:rgba(255,255,255,.025);color:#dfe8f4;text-align:left;cursor:default;font:inherit}', '#pclt-mg .lc-row:not(.locked) .lc-sw:hover i{box-shadow:0 0 0 3px rgba(111,164,255,.18)}', '#pclt-mg .lc-row.on{border-color:rgba(56,178,124,.65);background:rgba(34,143,98,.16)}', '#pclt-mg .lc-row.locked{opacity:.45;cursor:default}', '#pclt-mg .lc-ava{--s:38;--k:calc(var(--s)/36);position:relative;flex:0 0 calc(var(--s)*1px);width:calc(var(--s)*1px);height:calc(var(--s)*1px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:#d9e2ef;box-shadow:inset 0 0 0 2px #3b4d67,inset 0 0 0 3px rgba(255,255,255,.3);box-sizing:border-box}', '#pclt-mg .lc-ava img{position:absolute;left:50%;top:calc(var(--k)*3px);width:auto;height:auto;max-width:none;max-height:none;margin:0;display:block;image-rendering:pixelated;transform-origin:50% 0;transform:translate(-50%) scale(var(--k))}', '#pclt-mg .lc-ava img.ac-mon{position:static;left:auto;top:auto;width:100%;height:100%;object-fit:contain;transform:none;transform-origin:center}', '#pclt-mg .lc-ava b{color:#8ca0bd;font:700 12px/1.4 system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg .lc-row.on .lc-ava{box-shadow:inset 0 0 0 2px #6fdca8,inset 0 0 0 3px rgba(255,255,255,.24)}', '#pclt-mg .lc-txt{flex:1;min-width:0}', '#pclt-mg .lc-txt b{display:block;font-size:13px;color:#e9eef5;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', '#pclt-mg .lc-txt small{display:block;font-size:11px;color:#8393a9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}', '#pclt-mg .lc-sw{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:5px 3px;margin:-5px -3px;border-radius:8px;color:inherit;font:inherit;cursor:pointer}', '#pclt-mg .lc-sw i{position:relative;display:inline-block;width:30px;height:17px;border-radius:999px;background:#3b4556}', '#pclt-mg .lc-sw i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#c3ccd9;transition:left .15s}', '#pclt-mg .lc-row.on .lc-sw i{background:#2aa66f}', '#pclt-mg .lc-row.on .lc-sw i:after{left:15px;background:#fff}', '#pclt-mg .lc-sw em{font:600 11px system-ui,"Microsoft YaHei",sans-serif;color:#8f9db1;font-style:normal;min-width:38px;text-align:right}', '#pclt-mg .lc-row.on .lc-sw em{color:#8fe0ab}', '#pclt-mg .lc-empty{padding:14px 10px;text-align:center;color:#93a2b8}',
 '#pclt-mg .ng-title{padding:9px 10px 4px;color:#9fd0ff;font-size:16px;font-weight:800;letter-spacing:.3px}','#pclt-mg .ng-title.pink{color:#ffb0d4}','#pclt-mg .ng-title.gold{color:#ffd877}','#pclt-mg .ng-title small{font-size:10px;font-weight:400;color:#8ba0bb;margin-left:6px;letter-spacing:0}','#pclt-mg .ng-peers{display:flex;gap:6px;padding:0 10px 5px}','#pclt-mg .ng-peer{flex:1;min-width:0;border:1px solid #30445f;background:rgba(255,255,255,.025);border-radius:9px;padding:5px 7px;line-height:1.45}','#pclt-mg .ng-peer.pink{border-color:rgba(255,145,196,.33);background:rgba(255,117,178,.075)}','#pclt-mg .ng-peer small{display:block;color:#91a5c0;font-size:10px;line-height:17px;min-height:17px}','#pclt-mg .ng-peer b{display:block;font-size:13px;font-weight:800;color:#edf4ff}','#pclt-mg .ng-peer.pink b{color:#ffb3d5}','#pclt-mg .ng-peer span{display:block;color:#9fb1c8;font-size:9.5px}','#pclt-mg .ng-hero{margin:3px 10px 7px;padding:7px 9px;border-radius:9px;border:1px solid transparent;border-left:3px solid transparent}','#pclt-mg .ng-hero.pink{border-color:rgba(255,145,196,.33);border-left-color:#ff8fc3;background:linear-gradient(90deg,rgba(255,117,178,.16),rgba(255,117,178,.045))}','#pclt-mg .ng-hero.gold{border-color:rgba(255,209,102,.38);border-left-color:#ffd166;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04))}','#pclt-mg .ng-peer.ng-parent{display:flex;flex-direction:column}', '#pclt-mg .ng-peers.ng-near-mode{padding-top:9px}', '#pclt-mg .ng-peer.near{position:relative;border-color:#ffc56b;background:linear-gradient(135deg,rgba(160,66,107,.56),rgba(118,61,35,.72));box-shadow:0 0 15px rgba(255,148,180,.27)}', '#pclt-mg .ng-peer.near small{color:#ffe0c2}', '#pclt-mg .ng-peer.near b{color:#ffe29a;font-size:15px;text-shadow:0 0 8px rgba(255,205,105,.32)}', '#pclt-mg .ng-peer.near>span{color:#ffd9c3}', '#pclt-mg .ng-peer.near .ng-peer-label .ul-info{color:#fff0d1;border-color:#ffe0ad}', '#pclt-mg .ng-peer.near.one{border-color:#ffd27a;background:linear-gradient(135deg,rgba(190,62,113,.68),rgba(151,77,33,.78));box-shadow:0 0 19px rgba(255,150,180,.44);animation:ngNearPulse 1.8s ease-in-out infinite}', '#pclt-mg .ng-peer.near.zero{border-color:#ffe08a;background:linear-gradient(135deg,rgba(255,117,149,.45),rgba(173,104,32,.82));box-shadow:0 0 22px rgba(255,193,112,.5);animation:ngNearPulse .95s ease-in-out infinite}', '#pclt-mg .ng-peer.near.zero b{font-size:15px;line-height:1.45}', '#pclt-mg .ng-badge{position:absolute;right:5px;top:-9px;z-index:1;display:block;padding:0 6px;border-radius:999px;background:linear-gradient(90deg,#ffcf72,#ff9ebc);color:#2a1720;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.2px;line-height:1.7;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35)}', '#pclt-mg .ng-peer.near.zero .ng-badge{background:linear-gradient(90deg,#ffe08a,#ffb763)}', '@keyframes ngNearPulse{0%,100%{box-shadow:0 0 8px rgba(255,160,165,.28)}50%{box-shadow:0 0 23px rgba(255,177,130,.62)}}','#pclt-mg .ng-hero.gold.ng-shiny-now{position:relative;margin-top:12px;border-color:#ffe08a;border-left-color:#ffe08a;background:linear-gradient(135deg,rgba(255,117,149,.45),rgba(173,104,32,.82));box-shadow:0 0 22px rgba(255,193,112,.5);animation:ngNearPulse .95s ease-in-out infinite}', '#pclt-mg .ng-hero.ng-shiny-now .ng-ey{color:#fff0c8;text-shadow:0 1px 2px rgba(82,35,12,.45)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-big{color:#ffe29a;text-shadow:0 0 8px rgba(255,205,105,.32)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-desc{color:#ffe5d0}', '#pclt-mg .ng-hero.ng-shiny-now .ng-badge{background:linear-gradient(90deg,#ffe08a,#ffb763)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox{border-color:rgba(255,230,166,.6);background:rgba(93,42,25,.5)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox small{color:#ffe7c2}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox b{color:#fff2c4}', '#pclt-mg .ng-hero.ng-shiny-now .ng-ey .ul-info{color:#5a2b16;border-color:#ffe7b0;background:rgba(255,237,183,.8)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-chip.gold{border-color:rgba(255,224,163,.7);background:rgba(100,48,25,.55);color:#fff0b8}', '#pclt-mg .ng-hero.ng-shiny-now .ul-next-shiny{background:var(--pclt-shiny-hint-bg);color:var(--pclt-shiny-hint-text);border-left:2px solid var(--pclt-shiny-hint-bd);border-radius:5px}', '#pclt-mg .ng-egg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 9px 2px}', '#pclt-mg .ng-egg-card{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;min-height:55px;padding:7px 8px 6px 10px;border-radius:9px;border:1px solid #314b66;background:linear-gradient(145deg,rgba(32,55,80,.83),rgba(19,36,54,.82));box-sizing:border-box}', '#pclt-mg .ng-egg-card.shiny{border-color:rgba(255,209,102,.45);background:linear-gradient(145deg,rgba(103,78,37,.43),rgba(26,44,60,.86));box-shadow:inset 3px 0 0 #ffd166}', '#pclt-mg .ng-egg-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}', '#pclt-mg .ng-egg-no{font-size:9.5px;line-height:1.45;color:#8fa8c1;white-space:nowrap;letter-spacing:.05px}', '#pclt-mg .ng-egg-state{font-size:9px;line-height:1.65;font-weight:800;border-radius:999px;padding:0 6px;white-space:nowrap}', '#pclt-mg .ng-egg-state.gold{color:#ffe18d;background:rgba(255,198,85,.14);border:1px solid rgba(255,209,102,.37)}', '#pclt-mg .ng-egg-state.mute{color:#8fa5bb;background:rgba(255,255,255,.027);border:1px solid #344b62;font-weight:600}', '#pclt-mg .ng-egg-bottom{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:20px;margin-top:0}', '#pclt-mg .ng-egg-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.3;font-weight:800;color:#eef6ff;letter-spacing:.2px}', '#pclt-mg .ng-egg-card.shiny .ng-egg-name{color:#ffe4a3}', '#pclt-mg .ng-egg-berry{flex:none;display:inline-block;font-size:8px;line-height:1.55;font-weight:600;white-space:nowrap;color:#8ea5bf;background:rgba(125,155,185,.08);border:1px solid rgba(125,155,185,.2);border-radius:4px;padding:0 4px}', '#pclt-mg .ng-peer small.ng-peer-label{display:flex;align-items:center;gap:4px;white-space:nowrap;line-height:17px}', '#pclt-mg .ng-peer-label .ul-info{display:inline-flex;align-items:center;justify-content:center;margin-left:0;flex:0 0 17px;width:17px;height:17px;min-width:17px;box-sizing:border-box;padding:0;line-height:1;color:#9fc4ff;font-size:11px;font-weight:400}', '#pclt-mg .ul-warn.ng-urgent{font-size:11px;letter-spacing:-.1px;padding-left:9px;padding-right:8px;white-space:nowrap}', '#pclt-mg .ng-egghead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:1px}', '#pclt-mg .ng-ey{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#ffe2a3}', '#pclt-mg .ng-nextbox{display:inline-flex;align-items:baseline;gap:5px;padding:2px 7px;border:1px solid #415d82;border-radius:7px;background:rgba(22,40,66,.75);white-space:nowrap;line-height:1.35}', '#pclt-mg .ng-nextbox small{font-size:10px;color:#9fb5d2;font-weight:400}', '#pclt-mg .ng-nextbox b{font-size:12px;color:#e5f0ff;font-weight:700}','#pclt-mg .ng-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}','#pclt-mg .ng-big{font-size:21px;font-weight:800;line-height:1.35;color:#ffd877}','#pclt-mg .ng-hero.pink .ng-big{color:#ffb3d5}','#pclt-mg .ng-chip{font-size:11px;border-radius:999px;padding:2px 8px;background:#1a2a40;color:#cbdaf0;border:1px solid #334965}','#pclt-mg .ng-chip.gold{color:#ffe08a;border-color:#5b4b25;background:#2f2714}','#pclt-mg .ng-desc{font-size:11px;color:#aab9cc;margin-top:2px}','#pclt-mg .ng-targets{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;padding:0 10px 4px}','#pclt-mg .ng-target{display:flex;justify-content:space-between;align-items:center;gap:4px;background:rgba(255,255,255,.035);border:1px solid #2b4260;border-radius:6px;padding:3px 6px;font-size:10px;line-height:1.55}','#pclt-mg .ng-target b{color:#ffd888;font-weight:700;font-size:11px}','#pclt-mg .ng-target span{color:#a9b9ce;text-align:right}','#pclt-mg .ng-target.next{border-color:#765f2c;background:rgba(255,209,102,.10)}','#pclt-mg .ng-gate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 10px 5px;padding:7px 9px;border:1px dashed #3a506d;border-radius:9px;background:rgba(255,255,255,.02)}','#pclt-mg .ng-gate.on{border:1px solid #7a6431;background:rgba(255,200,88,.055)}','#pclt-mg .ng-gate-t{font-size:13px;font-weight:800;color:#dbe8fa}','#pclt-mg .ng-gate p{margin:2px 0 0;font-size:10px;line-height:1.5;color:#8da0b9}','#pclt-mg .ng-gate .sh-btn{flex:0 0 auto;background:#22334a;color:#d3e4fb;border:1px solid #49617f;border-radius:7px;padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap}','#pclt-mg .ng-gate .sh-btn.on{background:#b5761f;color:#fff;border-color:#d5a34e}','#pclt-mg .ng-subtabs{display:flex;gap:4px;margin:3px 10px 6px;padding:3px;background:#0c1726;border:1px solid #2a3e59;border-radius:8px}','#pclt-mg .ng-sub{flex:1;text-align:center;border-radius:6px;padding:4px 5px;color:#8fa3be;font-size:12px;line-height:1.5}','#pclt-mg .ng-sub[data-view]{cursor:pointer}','#pclt-mg .ng-sub.on{background:#213752;color:#eff6ff;font-weight:700}','#pclt-mg .ng-sub.lock{color:#6c819e}','#pclt-mg .ng-sub.on.gold{background:#4a3918;color:#ffe08a}',,
 '#pclt-mg .stg{display:flex;flex-direction:column;gap:10px;padding:12px 10px 10px}','#pclt-mg .stg-row{display:flex;align-items:center;gap:10px;margin-top:0;margin-bottom:0;min-height:34px}','#pclt-mg .stg-name{flex:0 0 auto;color:#aebed3;font-size:12px;font-weight:650}','#pclt-mg .stg-mode{display:flex;gap:3px;flex:1;min-width:0;padding:3px;border:1px solid #31465e;border-radius:11px;background:#0b1421;box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}','#pclt-mg .stg-opt{flex:1;min-width:0;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#91a7bf;cursor:pointer;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.3px;transition:background .12s,color .12s}','#pclt-mg .stg-opt:not(.on):hover{color:#d6e6fa;background:rgba(255,255,255,.04)}','#pclt-mg .stg-opt.on{background:linear-gradient(180deg,#2f72e2,#2d6dde);border-color:#6eaeff;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(40,111,233,.4),inset 0 1px 0 rgba(255,255,255,.21)}','#pclt-mg .stg-parallel-row{margin-top:0}','#pclt-mg .stg-parallel-mode .stg-opt{font-size:11.5px;letter-spacing:0}','#pclt-mg .stg-opt:disabled{opacity:.45;cursor:default;box-shadow:none}',
 '#pclt-mg .stg-switch{position:relative;flex:none;margin-left:auto;width:46px;height:26px;min-width:46px;min-height:26px;padding:0;box-sizing:border-box;border:1px solid var(--pclt-switch-bd,#3b5873);border-radius:999px;background:var(--pclt-switch-bg,#1a2b3d);box-shadow:inset 0 1px 3px rgba(0,0,0,.22);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}',
@@ -1655,13 +1715,13 @@ var CSS = [
 '#pclt-mg .mg-sec-h .mg-tog{all:unset;cursor:pointer;padding:0 1px 0 3px;color:#7d9bba;font-size:13px;line-height:1}',
 '#pclt-mg .mg-sec-h .mg-sec-track{grid-column:2/4;grid-row:2;display:block;height:3px;border-radius:99px;background:rgba(12,23,38,.9);overflow:hidden;margin-top:5px}',
 '#pclt-mg .mg-sec-h .mg-sec-track i{display:block;height:100%;width:var(--mg-pct);border-radius:99px;background:linear-gradient(90deg,#4c94ef,#8cd5ff)}',
-'#pclt-mg .sh-gate{display:flex;justify-content:center;align-items:center;padding:20px 12px 18px}','#pclt-mg .sh-gate .sh-btn{margin:0;min-width:116px;height:36px;padding:0 26px;border-radius:10px;border:1px solid #73b3ff;background:linear-gradient(180deg,#3d8fff,#2b73e8);color:#fff;font:inherit;font-size:13.5px;font-weight:800;letter-spacing:.4px;cursor:pointer;box-shadow:0 3px 12px rgba(32,105,233,.34),inset 0 1px 0 rgba(255,255,255,.2)}','#pclt-mg .sh-gate .sh-btn:hover{filter:brightness(1.08)}','#pclt-mg .sh-pair{display:flex;gap:7px;padding:3px 10px 7px}','#pclt-mg .sh-info{flex:1;min-width:0;border:1px solid #30445f;background:rgba(255,255,255,.025);border-radius:9px;padding:7px 10px 8px;line-height:1.45}','#pclt-mg .sh-info small{display:block;font-size:10.5px;color:#8fa8c1;font-weight:500}','#pclt-mg .sh-info b{display:block;font-size:14px;color:#edf4fc;font-weight:750;margin-top:1px}','#pclt-mg .sh-info.gold b{color:#ffd877;font-size:16px;font-weight:800}','#pclt-mg .sh-block{margin:3px 10px 7px;padding:10px 11px 11px;border-radius:10px;border:1px solid #30445f;border-left:3px solid #50677f;background:rgba(255,255,255,.025);line-height:1.45}','#pclt-mg .sh-block.on{border-color:rgba(255,209,102,.38);border-left-color:#ffd166;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04))}','#pclt-mg .sh-block .sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#90a7be;font-size:11.5px;font-weight:600;line-height:1.45;margin-bottom:2px}','#pclt-mg .sh-block.on .sh-h{color:#e0b177}','#pclt-mg .sh-block .sh-h .muted{color:#d4b88d;font-size:11px;font-weight:500}','#pclt-mg .sh-pill{display:inline-flex;align-items:center;flex:0 0 auto;border-radius:999px;font-size:10px;font-weight:750;line-height:1.65;padding:1px 7px;color:#ffd988;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);white-space:nowrap}','#pclt-mg .sh-pill.dim{color:#8fa4ba;background:rgba(255,255,255,.025);border-color:#3a5068}','#pclt-mg .sh-block .sh-big{padding:0;color:#ffd877;font-size:23px;font-weight:850;line-height:1.4;letter-spacing:.1px}','#pclt-mg .sh-block .sh-big strong{font-size:29px;font-weight:850;letter-spacing:.4px}','#pclt-mg .sh-block .sh-dim{padding:0;color:#9aabba;font-size:20px;font-weight:800;line-height:1.45}','#pclt-mg .sh-after{color:#b6a685;font-size:10.5px;line-height:1.65;margin-top:1px;letter-spacing:.05px}','#pclt-mg .sh-block:not(.on) .sh-after{color:#74879a}','#pclt-mg .sh-empty{color:#8fa3ba;font-size:12px;line-height:1.6;margin-top:2px}','#pclt-mg .ta-box{padding:8px 10px 9px;font-size:12px}','#pclt-mg .ta-mon{display:flex;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;padding:9px 11px;border:1px solid #354f6b;border-left:3px solid #7bb8ff;border-radius:10px;background:linear-gradient(100deg,rgba(73,137,219,.15),rgba(73,137,219,.035));font-size:18px;font-weight:850;line-height:1.45;color:#ffd877;letter-spacing:.15px}','#pclt-mg .ta-mon small{margin-left:7px;color:#8fa9c2;font-size:11px;font-weight:500}','#pclt-mg .ta-tag{margin-left:auto;align-self:center;color:#96b7d4;font-size:10px;font-weight:500}','#pclt-mg .ta-cur{margin:0 0 8px;padding:7px 10px 8px;border:1px solid #30445f;border-radius:9px;background:rgba(255,255,255,.025);color:#c5d4e3;font-size:12px;line-height:1.75}','#pclt-mg .ta-cur small{display:block;font-size:10px;color:#829bb4;margin-bottom:1px;font-weight:500}','#pclt-mg .ta-curline{color:#c5d4e3}','#pclt-mg .ta-picks{display:flex;gap:7px;margin:8px 0}','#pclt-mg .ta-pick{flex:1;min-width:0;border:1px solid #35536e;border-radius:9px;background:rgba(11,25,42,.52);padding:6px 9px 7px}','#pclt-mg .ta-pick>small,#pclt-mg .ta-formbox>small{display:block;font-size:10px;color:#85a6c3;font-weight:600;margin-bottom:3px}','#pclt-mg .ta-pick select,#pclt-mg .ta-formbox select{width:100%;min-width:0;background:#1a3049;color:#e8f4ff;border:1px solid #4e789d;border-radius:6px;padding:4px 7px;font:inherit;font-size:12px;font-weight:650;line-height:1.5;cursor:pointer}','#pclt-mg .ta-formbox{margin:0 0 8px;border:1px solid #35536e;border-radius:9px;background:rgba(11,25,42,.52);padding:6px 9px 7px}','#pclt-mg .ta-res{margin:8px 0 0;padding:9px 11px 10px;border:1px solid rgba(255,209,102,.38);border-left:3px solid #ffd166;border-radius:10px;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04));color:#e8dcc0;line-height:1.7;font-size:12px}','#pclt-mg .ta-res.none{border-color:#30445f;border-left-color:#50677f;background:rgba(255,255,255,.025);color:#9eb2c7}','#pclt-mg .ta-res b{color:#fff1d2;font-weight:800}','#pclt-mg .ta-res.none b{color:#d7e5f4}','#pclt-mg .ta-restitle{display:block;font-size:11.5px;font-weight:600;color:#e0b177;line-height:1.55}','#pclt-mg .ta-big{margin:1px 0 2px;font-size:22px;font-weight:850;line-height:1.4;color:#ffd877;letter-spacing:.1px}','#pclt-mg .ta-big b{font-size:28px;font-weight:850;color:#ffd877;letter-spacing:.4px}','#pclt-mg .ta-hit{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;font-size:11px;line-height:1.65;color:#b3bfcc;white-space:nowrap}','#pclt-mg .ta-hitline b{color:#ffe4ad}','#pclt-mg .ta-hit .taste-dn{color:#ff9b9b}','#pclt-mg .ta-hit .taste-up{color:#64d38a}','#pclt-mg .ta-sep{color:#7f90a4}','#pclt-mg .ta-empty{margin:10px;padding:12px;border:1px dashed #334c66;border-radius:10px;background:rgba(255,255,255,.025);color:#91a9c2;font-size:12px;line-height:1.7}','#pclt-mg .dr-wrap{padding:9px 10px 7px}','#pclt-mg .dr-center{text-align:center;margin:2px 0 0}','#pclt-mg .dr-btn{display:flex;align-items:center;justify-content:center;width:100%;height:38px;padding:0 16px;border:1px solid #70b2ff;border-radius:9px;background:linear-gradient(180deg,#3d8fff,#2b73e8);color:#fff;cursor:pointer;font:inherit;font-weight:800;font-size:13.5px;letter-spacing:.3px;box-shadow:0 3px 12px rgba(32,105,233,.32),inset 0 1px 0 rgba(255,255,255,.2)}','#pclt-mg .dr-btn:hover{filter:brightness(1.06)}','#pclt-mg .dr-btn[disabled]{opacity:.55;cursor:default;filter:none}','#pclt-mg .dr-hint{padding:7px 0 0;color:#829bb4;font-size:11px;line-height:1.65;text-align:center}','#pclt-mg .dr-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 7px;padding:8px 11px;border:1px solid rgba(255,209,102,.32);border-left:3px solid #ffd166;border-radius:10px;background:linear-gradient(90deg,rgba(255,200,88,.15),rgba(255,200,88,.035));line-height:1.5}','#pclt-mg .dr-date span{font-size:11.5px;color:#d9ad80;font-weight:600}','#pclt-mg .dr-date b{font-size:16px;font-weight:800;color:#ffd877;letter-spacing:.15px}','#pclt-mg .dr-date b small{font-size:11px;color:#d4b88d;font-weight:500}','#pclt-mg .dr-list{display:flex;flex-direction:column;gap:6px}','#pclt-mg .dr-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid #304963;border-radius:9px;background:rgba(255,255,255,.027);line-height:1.5}','#pclt-mg .dr-card.hit{border-color:#3f5d7c;background:rgba(75,143,235,.065)}','#pclt-mg .dr-region{display:flex;align-items:center;gap:4px;flex:0 0 auto;color:#e8f1fb;font-size:13px;font-weight:750;letter-spacing:.1px}','#pclt-mg .dr-boss{min-width:0;color:#dce9f7;font-size:13px;font-weight:650;text-align:right}','#pclt-mg .dr-boss small{font-size:11px;font-weight:500;color:#9bb2cb}','#pclt-mg .dr-tag{display:inline-flex;align-items:center;margin-left:2px;padding:1px 6px;border-radius:999px;font-style:normal;font-size:9.5px;line-height:1.5;font-weight:750;border:1px solid transparent;white-space:nowrap}','#pclt-mg .dr-tag.first{color:#8fc9ff;background:rgba(76,148,239,.18);border-color:rgba(105,177,247,.33)}','#pclt-mg .dr-tag.reroll{color:#78e4b0;background:rgba(58,181,124,.16);border-color:rgba(90,210,156,.28)}',
+'#pclt-mg .sh-gate{display:flex;justify-content:center;align-items:center;padding:20px 12px 18px}','#pclt-mg .sh-gate .sh-btn{margin:0;min-width:116px;height:36px;padding:0 26px;border-radius:10px;border:1px solid #73b3ff;background:linear-gradient(180deg,#3d8fff,#2b73e8);color:#fff;font:inherit;font-size:13.5px;font-weight:800;letter-spacing:.4px;cursor:pointer;box-shadow:0 3px 12px rgba(32,105,233,.34),inset 0 1px 0 rgba(255,255,255,.2)}','#pclt-mg .sh-gate .sh-btn:hover{filter:brightness(1.08)}','#pclt-mg .sh-pair{display:flex;gap:7px;padding:3px 10px 7px}','#pclt-mg .sh-info{flex:1;min-width:0;border:1px solid #30445f;background:rgba(255,255,255,.025);border-radius:9px;padding:7px 10px 8px;line-height:1.45}','#pclt-mg .sh-info small{display:block;font-size:10.5px;color:#8fa8c1;font-weight:500}','#pclt-mg .sh-info b{display:block;font-size:14px;color:#edf4fc;font-weight:750;margin-top:1px}','#pclt-mg .sh-info.gold b{color:#ffd877;font-size:16px;font-weight:800}','#pclt-mg .sh-block{margin:3px 10px 7px;padding:10px 11px 11px;border-radius:10px;border:1px solid #30445f;border-left:3px solid #50677f;background:rgba(255,255,255,.025);line-height:1.45}','#pclt-mg .sh-block.on{border-color:rgba(255,209,102,.38);border-left-color:#ffd166;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04))}','#pclt-mg .sh-block .sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#90a7be;font-size:11.5px;font-weight:600;line-height:1.45;margin-bottom:2px}','#pclt-mg .sh-block.on .sh-h{color:#e0b177}','#pclt-mg .sh-block .sh-h .muted{color:#d4b88d;font-size:11px;font-weight:500}','#pclt-mg .sh-pill{display:inline-flex;align-items:center;flex:0 0 auto;border-radius:999px;font-size:10px;font-weight:750;line-height:1.65;padding:1px 7px;color:#ffd988;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);white-space:nowrap}','#pclt-mg .sh-pill.dim{color:#8fa4ba;background:rgba(255,255,255,.025);border-color:#3a5068}','#pclt-mg .sh-block .sh-big{padding:0;color:#ffd877;font-size:23px;font-weight:850;line-height:1.4;letter-spacing:.1px}','#pclt-mg .sh-block .sh-big strong{font-size:29px;font-weight:850;letter-spacing:.4px}','#pclt-mg .sh-block .sh-dim{padding:0;color:#9aabba;font-size:20px;font-weight:800;line-height:1.45}','#pclt-mg .sh-after{color:#b6a685;font-size:10.5px;line-height:1.65;margin-top:1px;letter-spacing:.05px}','#pclt-mg .sh-block:not(.on) .sh-after{color:#74879a}','#pclt-mg .sh-empty{color:#8fa3ba;font-size:12px;line-height:1.6;margin-top:2px}', '#pclt-mg .sh-fossil-sec{display:flex;align-items:center;gap:6px;padding:6px 12px 4px;color:#8ec7ff;font-size:12px;font-weight:800;letter-spacing:.3px}', '#pclt-mg .sh-fossil-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(105,177,247,.32),rgba(105,177,247,0))}', '#pclt-mg .sh-fossil-help{width:14px;height:14px;flex:0 0 14px;font-size:10px;margin-left:0;vertical-align:0}', '#pclt-mg .sh-block.sh-fossil{border-color:rgba(105,177,247,.36);border-left-color:#5bb4ea;background:linear-gradient(90deg,rgba(64,144,235,.16),rgba(64,144,235,.03))}', '#pclt-mg .sh-fossil-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#a6cff5;font-size:12px;font-weight:750;line-height:1.5;margin-bottom:4px}', '#pclt-mg .sh-fossil-cur{font-size:12px;color:#c9dbee;font-weight:600;white-space:nowrap}', '#pclt-mg .sh-fossil-cur b{color:#edf4fc;font-weight:800;margin:0 1px}', '#pclt-mg .sh-fossil-list{font-size:11px;line-height:1.75;font-weight:600;letter-spacing:.05px;color:#c9dbee}', '#pclt-mg .sh-fossil-list b{font-size:12px;font-weight:800;letter-spacing:.1px}', '#pclt-mg .fsh-base{color:#e6eef8}', '#pclt-mg .fsh-bonus{color:#ffd877}', '#pclt-mg .sh-fossil-empty{color:#8fa3ba}','#pclt-mg .ta-box{padding:8px 10px 9px;font-size:12px}','#pclt-mg .ta-mon{display:flex;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;padding:9px 11px;border:1px solid #354f6b;border-left:3px solid #7bb8ff;border-radius:10px;background:linear-gradient(100deg,rgba(73,137,219,.15),rgba(73,137,219,.035));font-size:18px;font-weight:850;line-height:1.45;color:#ffd877;letter-spacing:.15px}','#pclt-mg .ta-mon small{margin-left:7px;color:#8fa9c2;font-size:11px;font-weight:500}','#pclt-mg .ta-tag{margin-left:auto;align-self:center;color:#96b7d4;font-size:10px;font-weight:500}','#pclt-mg .ta-cur{margin:0 0 8px;padding:7px 10px 8px;border:1px solid #30445f;border-radius:9px;background:rgba(255,255,255,.025);color:#c5d4e3;font-size:12px;line-height:1.75}','#pclt-mg .ta-cur small{display:block;font-size:10px;color:#829bb4;margin-bottom:1px;font-weight:500}','#pclt-mg .ta-curline{color:#c5d4e3}','#pclt-mg .ta-picks{display:flex;gap:7px;margin:8px 0}','#pclt-mg .ta-pick{flex:1;min-width:0;border:1px solid #35536e;border-radius:9px;background:rgba(11,25,42,.52);padding:6px 9px 7px}','#pclt-mg .ta-pick>small,#pclt-mg .ta-formbox>small{display:block;font-size:10px;color:#85a6c3;font-weight:600;margin-bottom:3px}','#pclt-mg .ta-pick select,#pclt-mg .ta-formbox select{width:100%;min-width:0;background:#1a3049;color:#e8f4ff;border:1px solid #4e789d;border-radius:6px;padding:4px 7px;font:inherit;font-size:12px;font-weight:650;line-height:1.5;cursor:pointer}','#pclt-mg .ta-formbox{margin:0 0 8px;border:1px solid #35536e;border-radius:9px;background:rgba(11,25,42,.52);padding:6px 9px 7px}','#pclt-mg .ta-res{margin:8px 0 0;padding:9px 11px 10px;border:1px solid rgba(255,209,102,.38);border-left:3px solid #ffd166;border-radius:10px;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04));color:#e8dcc0;line-height:1.7;font-size:12px}','#pclt-mg .ta-res.none{border-color:#30445f;border-left-color:#50677f;background:rgba(255,255,255,.025);color:#9eb2c7}','#pclt-mg .ta-res b{color:#fff1d2;font-weight:800}','#pclt-mg .ta-res.none b{color:#d7e5f4}','#pclt-mg .ta-restitle{display:block;font-size:11.5px;font-weight:600;color:#e0b177;line-height:1.55}','#pclt-mg .ta-big{margin:1px 0 2px;font-size:22px;font-weight:850;line-height:1.4;color:#ffd877;letter-spacing:.1px}','#pclt-mg .ta-big b{font-size:28px;font-weight:850;color:#ffd877;letter-spacing:.4px}','#pclt-mg .ta-hit{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;font-size:11px;line-height:1.65;color:#b3bfcc;white-space:nowrap}','#pclt-mg .ta-hitline b{color:#ffe4ad}','#pclt-mg .ta-hit .taste-dn{color:#ff9b9b}','#pclt-mg .ta-hit .taste-up{color:#64d38a}','#pclt-mg .ta-sep{color:#7f90a4}','#pclt-mg .ta-empty{margin:10px;padding:12px;border:1px dashed #334c66;border-radius:10px;background:rgba(255,255,255,.025);color:#91a9c2;font-size:12px;line-height:1.7}','#pclt-mg .dr-wrap{padding:9px 10px 7px}','#pclt-mg .dr-center{text-align:center;margin:2px 0 0}','#pclt-mg .dr-btn{display:flex;align-items:center;justify-content:center;width:100%;height:38px;padding:0 16px;border:1px solid #70b2ff;border-radius:9px;background:linear-gradient(180deg,#3d8fff,#2b73e8);color:#fff;cursor:pointer;font:inherit;font-weight:800;font-size:13.5px;letter-spacing:.3px;box-shadow:0 3px 12px rgba(32,105,233,.32),inset 0 1px 0 rgba(255,255,255,.2)}','#pclt-mg .dr-btn:hover{filter:brightness(1.06)}','#pclt-mg .dr-btn[disabled]{opacity:.55;cursor:default;filter:none}','#pclt-mg .dr-hint{padding:7px 0 0;color:#829bb4;font-size:11px;line-height:1.65;text-align:center}','#pclt-mg .dr-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 7px;padding:8px 11px;border:1px solid rgba(255,209,102,.32);border-left:3px solid #ffd166;border-radius:10px;background:linear-gradient(90deg,rgba(255,200,88,.15),rgba(255,200,88,.035));line-height:1.5}','#pclt-mg .dr-date span{font-size:11.5px;color:#d9ad80;font-weight:600}','#pclt-mg .dr-date b{font-size:16px;font-weight:800;color:#ffd877;letter-spacing:.15px}','#pclt-mg .dr-date b small{font-size:11px;color:#d4b88d;font-weight:500}','#pclt-mg .dr-list{display:flex;flex-direction:column;gap:6px}','#pclt-mg .dr-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid #304963;border-radius:9px;background:rgba(255,255,255,.027);line-height:1.5}','#pclt-mg .dr-card.hit{border-color:#3f5d7c;background:rgba(75,143,235,.065)}','#pclt-mg .dr-region{display:flex;align-items:center;gap:4px;flex:0 0 auto;color:#e8f1fb;font-size:13px;font-weight:750;letter-spacing:.1px}','#pclt-mg .dr-boss{min-width:0;color:#dce9f7;font-size:13px;font-weight:650;text-align:right}','#pclt-mg .dr-boss small{font-size:11px;font-weight:500;color:#9bb2cb}','#pclt-mg .dr-tag{display:inline-flex;align-items:center;margin-left:2px;padding:1px 6px;border-radius:999px;font-style:normal;font-size:9.5px;line-height:1.5;font-weight:750;border:1px solid transparent;white-space:nowrap}','#pclt-mg .dr-tag.first{color:#8fc9ff;background:rgba(76,148,239,.18);border-color:rgba(105,177,247,.33)}','#pclt-mg .dr-tag.reroll{color:#78e4b0;background:rgba(58,181,124,.16);border-color:rgba(90,210,156,.28)}',
 '#pclt-mg .dr-boss{color:#ffd877;font-size:13.5px;font-weight:800;letter-spacing:.1px}','#pclt-mg .ng-peer.ng-parent.has-shiny{border-color:rgba(255,209,102,.42);background:linear-gradient(135deg,rgba(255,200,88,.10),rgba(255,200,88,.028));box-shadow:inset 3px 0 0 rgba(255,209,102,.5)}','#pclt-mg .ng-peer .ng-parent-shiny{display:inline;color:#ffd877;font-size:inherit;line-height:inherit;font-weight:800;text-shadow:0 0 8px rgba(255,209,102,.2)}','#pclt-mg .ng-peer .ng-parent-star{display:inline-block;margin-left:1px;font-size:11px;font-weight:400;line-height:1;color:inherit;vertical-align:1px}',
 '#pclt-mg .ug-wrap{padding:8px 10px 7px}','#pclt-mg .ug-bays{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 9px}','#pclt-mg .ug-bay{min-width:0;border:1px solid #304963;border-radius:9px;background:rgba(255,255,255,.025);padding:6px 0;text-align:center;font:inherit;font-size:12px;font-weight:700;color:#8fa9c2;cursor:pointer;line-height:1.5;transition:background .12s,color .12s,border-color .12s}','#pclt-mg .ug-bay:hover{border-color:#4d739b;color:#bcd0e4}','#pclt-mg .ug-bay.on{border-color:#6eaeff;background:linear-gradient(180deg,rgba(54,135,235,.40),rgba(50,112,211,.28));color:#ecf6ff;box-shadow:0 2px 10px rgba(35,100,220,.2),inset 0 1px 0 rgba(255,255,255,.12)}','#pclt-mg .ug-bay[disabled]{opacity:.55;cursor:default}','#pclt-mg .ug-hero{margin:0 0 10px;border:1px solid rgba(255,162,96,.34);border-left:3px solid #ffad63;border-radius:10px;padding:9px 11px 10px;background:linear-gradient(100deg,rgba(255,144,80,.16),rgba(255,159,98,.035))}','#pclt-mg .ug-hero.done{border-color:rgba(100,211,150,.34);border-left-color:#64d396;background:linear-gradient(100deg,rgba(80,190,128,.15),rgba(80,190,128,.035))}','#pclt-mg .ug-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#d1a786;font-weight:600}','#pclt-mg .ug-hero.done .ug-hero-top{color:#92caae}','#pclt-mg .ug-pill{display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid rgba(255,171,105,.35);border-radius:999px;background:rgba(255,158,96,.13);color:#ffc58e;font-size:10px;font-weight:750;line-height:1.65;padding:1px 7px;white-space:nowrap}','#pclt-mg .ug-hero.done .ug-pill{border-color:rgba(105,222,165,.32);background:rgba(80,190,128,.14);color:#a7efc8}','#pclt-mg .ug-hero-state{font-size:21px;font-weight:850;line-height:1.4;color:#ffe0ad;letter-spacing:.1px;margin-top:1px}','#pclt-mg .ug-hero.done .ug-hero-state{color:#b7f1d0}','#pclt-mg .ug-hero-desc{font-size:11px;line-height:1.6;color:#b6bac1;margin-top:1px}','#pclt-mg .ug-sub{display:flex;align-items:center;gap:6px;margin:1px 0 6px;font-size:11px;font-weight:700;color:#8fbad6;letter-spacing:.35px}','#pclt-mg .ug-sub:before{content:"";width:3px;height:11px;border-radius:3px;background:#4f9ee9}','#pclt-mg .ug-cfg{border:1px solid #304a64;border-radius:10px;background:rgba(7,17,29,.3);padding:10px 11px}','#pclt-mg .ug-cfg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}','#pclt-mg .ug-cfg-title{font-size:12.5px;color:#dceafa;font-weight:750}','#pclt-mg .ug-cfg-hint{font-size:10px;color:#738da6}','#pclt-mg .ug-levels{display:flex;gap:5px;margin-bottom:10px}','#pclt-mg .ug-start-opt{flex:1;min-width:0;border:1px solid #314b66;border-radius:7px;padding:5px 0;text-align:center;background:rgba(255,255,255,.025);font:inherit;font-size:11px;color:#9db5cd;font-weight:650;line-height:1.45;cursor:pointer;white-space:nowrap}','#pclt-mg .ug-start-opt:hover{border-color:#517ca7;color:#d6e8fa}','#pclt-mg .ug-start-opt.on{border-color:#69aaff;background:rgba(59,132,235,.22);color:#eaf5ff;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}','#pclt-mg .ug-start-opt[disabled]{opacity:.55;cursor:default}','#pclt-mg .ug-wrap .ug-calc-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:39px;padding:0;border:1px solid var(--pclt-action-start-bd);border-radius:9px;background:var(--pclt-action-start-bg);color:var(--pclt-action-start-text);cursor:pointer;font:inherit;font-size:13.5px;font-weight:800;letter-spacing:.3px;box-shadow:var(--pclt-action-start-shadow)}','#pclt-mg .ug-wrap .ug-calc-btn:hover:not([disabled]){filter:brightness(1.06)}','#pclt-mg .ug-wrap .ug-calc-btn[disabled]{opacity:.55;cursor:default;filter:none}','#pclt-mg .ug-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:9px}','#pclt-mg .ug-stat{border:1px solid #30445f;border-radius:9px;background:rgba(255,255,255,.025);padding:7px 10px 8px;line-height:1.45;min-width:0}','#pclt-mg .ug-stat small{display:block;font-size:10.5px;color:#8fa8c1;font-weight:500}','#pclt-mg .ug-stat b{display:block;margin-top:1px;font-size:15px;font-weight:800;color:#ffd877;line-height:1.35;word-break:break-word}','#pclt-mg .ug-items{padding:0 0 8px;color:#cfe0ff;font-size:12px;line-height:1.65}','#pclt-mg .ug-items b{color:#ffd877}','#pclt-mg .ug-warn{margin:8px 0 0;padding:8px 10px;border:1px solid rgba(255,150,120,.28);border-left:3px solid #ff9c7a;border-radius:8px;background:rgba(255,120,90,.08);color:#ffc1ad;font-size:12px;line-height:1.65;display:flex;flex-direction:column;gap:2px}','#pclt-mg .ug-warn b{color:#ffd7c9;font-weight:700}','#pclt-mg .ug-wrap .ul-sec{padding:9px 0 5px;font-size:12px;font-weight:700;color:#9fd0ff}','#pclt-mg .ug-wrap .ul-row{display:flex;justify-content:space-between;gap:10px;margin:0 0 6px;padding:8px 10px;border:1px solid #30445f;border-radius:9px;background:rgba(255,255,255,.025);font-size:12px;line-height:1.55;color:#9eb4ca}','#pclt-mg .ug-wrap .ul-row b{color:#dceafa;font-weight:700;text-align:right}','#pclt-mg .ug-wrap .ul-items{padding:0 0 7px;color:#c7d7e8;font-size:11.5px;line-height:1.7}','#pclt-mg .ug-wrap .ul-pick{padding:8px 0 4px;border:0;color:#93a2b8;font-size:12px}','#pclt-mg .ug-wrap .ug-apply-btn{display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:0;border:1px solid var(--pclt-action-apply-bd);border-radius:9px;background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);cursor:pointer;font:inherit;font-size:13px;font-weight:800;letter-spacing:.3px;box-shadow:var(--pclt-action-apply-shadow)}','#pclt-mg .ug-wrap .ug-apply-btn[disabled]{opacity:.55;cursor:default}',
 '#pclt-mg .ug-b-head{display:flex;align-items:center;gap:7px;margin:9px 1px 8px}','#pclt-mg .ug-b-title{font-size:14px;font-weight:800;color:#9fd0ff;letter-spacing:.2px}','#pclt-mg .ug-b-pill{margin-left:auto;display:inline-flex;align-items:center;border:1px solid rgba(105,177,247,.33);background:rgba(79,151,232,.13);color:#91cfff;border-radius:999px;padding:1px 7px;font-size:10px;line-height:1.65;font-weight:750;white-space:nowrap}','#pclt-mg .ug-b-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:7px;margin-bottom:6px}','#pclt-mg .ug-b-card{border:1px solid #304a64;border-radius:9px;background:rgba(255,255,255,.027);padding:8px 10px;min-width:0}','#pclt-mg .ug-b-card small{display:block;font-size:10px;color:#8fa8c1;font-weight:500;line-height:1.45}','#pclt-mg .ug-b-card .ul-info{display:inline-flex;width:14px;height:14px;min-width:14px;margin-left:3px;font-size:10px;vertical-align:0}','#pclt-mg .ug-b-card strong{display:block;font-size:24px;font-weight:850;color:#ffd877;line-height:1.3;letter-spacing:.1px;white-space:nowrap}','#pclt-mg .ug-b-card em{display:block;font-style:normal;font-size:10px;color:#83a2bc;margin-top:1px;line-height:1.45}','#pclt-mg .ug-b-card em b{color:#b7d2e6;font-weight:700}','#pclt-mg .ug-b-card.ug-b-combo-card{padding:8px}', '#pclt-mg .ug-b-combo{display:flex;flex-direction:column;align-items:stretch;gap:5px}', '#pclt-mg .ug-b-metric{flex:0 0 auto;min-width:0}', '#pclt-mg .ug-b-metric + .ug-b-metric{border-top:1px solid rgba(132,170,204,.18);padding-top:5px}', '#pclt-mg .ug-b-combo small{font-size:10px;line-height:1.45;white-space:nowrap}', '#pclt-mg .ug-b-combo .ul-info{width:14px;height:14px;min-width:14px;margin-left:3px;font-size:10px}', '#pclt-mg .ug-b-combo strong{font-size:24px;line-height:1.3;letter-spacing:.1px}', '#pclt-mg .ug-b-combo em{font-size:10px;line-height:1.45;margin-top:1px}', '#pclt-mg .ug-b-card strong.ug-b-geode-list{display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 8px;font-size:12px;line-height:1.55;font-weight:800;letter-spacing:0;white-space:normal}','#pclt-mg .ug-b-geode-list span{white-space:nowrap}','#pclt-mg .ug-b-card strong.ug-b-geode-list > span{flex:0 0 100%}','#pclt-mg .ug-b-card strong.ug-b-geode-list > span.ug-drop-pair{display:flex;gap:8px}','#pclt-mg .ug-b-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px}','#pclt-mg .ug-b-mini.one{grid-template-columns:1fr}','#pclt-mg .ug-b-mini.one .ug-b-cell{max-width:38%}','#pclt-mg .ug-b-cell{border:1px solid #2e465f;border-radius:8px;background:rgba(11,25,42,.5);padding:5px 7px;min-width:0}','#pclt-mg .ug-b-cell small{display:block;font-size:9px;color:#7f9db6;line-height:1.45}','#pclt-mg .ug-b-cell b{display:block;font-size:13px;color:#c9edff;font-weight:750;line-height:1.45}','#pclt-mg .ug-b-cell.warm b{color:#ffd877}','#pclt-mg .ug-b-range-cell small{white-space:nowrap}','#pclt-mg .ug-b-cell b.ug-b-range{display:flex;align-items:baseline;gap:3px;white-space:nowrap}','#pclt-mg .ug-b-cell b.ug-b-range i{font-style:normal;font-weight:500;color:#6f8da6}','#pclt-mg .ug-b-cell b.ug-b-range .ug-b-high{color:#ffd877}','#pclt-mg .ug-b-warn{margin:0 0 8px;padding:7px 9px;border:1px solid rgba(255,190,95,.3);border-radius:8px;background:rgba(255,180,70,.08);color:#ffd190;font-size:11px;line-height:1.65}','#pclt-mg .ug-b-teamhead{display:flex;align-items:center;gap:6px;color:var(--pclt-info);font-size:11px;font-weight:700;margin:0 1px 5px}','#pclt-mg .ug-b-teamhead i{display:block;width:3px;height:10px;border-radius:3px;background:var(--pclt-btn-primary-solid)}','#pclt-mg .ug-b-teamhead span{margin-left:auto;font-size:9.5px;font-weight:500;color:#6f8fa9}','#pclt-mg .ug-b-team{display:flex;flex-direction:column;gap:4px;margin-bottom:7px}','#pclt-mg .ug-b-line{display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid #293f55;border-radius:6px;background:rgba(255,255,255,.02);font-size:11.5px;height:25px;line-height:1.45}','#pclt-mg .ug-b-line .idx{color:var(--pclt-info);font-weight:750;font-size:10px;width:13px;flex:0 0 13px}','#pclt-mg .ug-b-line b{color:#e0edf9;font-weight:650;min-width:0}','#pclt-mg .ug-b-line .sh{color:#ffd877}','#pclt-mg .ug-b-line small{margin-left:auto;color:#8ca7be;font-size:10px;white-space:nowrap}','#pclt-mg .ug-b-actions{display:flex;align-items:center;gap:6px;margin-bottom:0}','#pclt-mg .ug-wrap .ug-b-actions .ug-b-apply{flex:1;display:flex;align-items:center;justify-content:center;width:auto;height:33px;padding:0 12px;border:1px solid var(--pclt-action-apply-bd);border-radius:8px;background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:.3px;box-shadow:var(--pclt-action-apply-shadow)}','#pclt-mg .ug-b-start-sync{flex:0 0 170px;width:170px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:33px;padding:0 4px;border:1px solid #2e465f;border-radius:8px;background:rgba(11,25,42,.5);font-size:11px;font-weight:750;line-height:1.2;white-space:normal;word-break:break-all;text-align:center}','#pclt-mg .ug-b-start-sync.empty{visibility:hidden}','#pclt-mg .ug-b-start-sync.ok{color:#ffd877}','#pclt-mg .ug-b-start-sync.warn{color:#ff9b9b}','@media (max-width:360px){#pclt-mg .ug-b-start-sync{flex-basis:150px;width:150px;font-size:10.5px;padding:0 4px}}','#pclt-mg .ug-b-msg{margin:6px 0 0;padding:6px 9px;border-radius:7px;font-size:11px;line-height:1.65}','#pclt-mg .ug-b-msg.ok{color:#8fe0ab;background:rgba(76,201,106,.08);border:1px solid rgba(76,201,106,.22)}','#pclt-mg .ug-b-msg.err{color:#ff9b9b;background:rgba(255,100,100,.08);border:1px solid rgba(255,100,100,.22)}','#pclt-mg .ug-b-actions .ug-apply-btn{height:33px}',
 '#pctp-panel{display:none!important}',
 "#pclt-mg #pclt-mg-raid #pcra .sp-ctl{display:grid;grid-template-columns:1fr 1fr;gap:5px;position:sticky;top:0;z-index:4;margin:0 0 7px;padding:7px 8px 8px;border:1px solid #2d4862;border-radius:10px;background:linear-gradient(160deg,#172d45,#0d1a2c);box-shadow:0 4px 12px rgba(0,0,0,.18)} #pclt-mg #pclt-mg-raid #pcra .sp-row{display:block;position:relative;margin:0;min-width:0} #pclt-mg #pclt-mg-raid #pcra .sp-row label{display:block;flex:none;margin:0 0 1px 1px;color:#77a5c8;font-size:8.5px;line-height:1.35;letter-spacing:.2px;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .sp-sel{display:block;box-sizing:border-box;width:100%;height:24px;margin:0;padding:1px 5px;border:1px solid #35536e;border-radius:6px;background:#0b1a2d;color:#e7f2fd;font:600 10.5px/1.35 system-ui,\"Microsoft YaHei\",sans-serif;color-scheme:dark} #pclt-mg #pclt-mg-raid #pcra .sp-sel:focus{outline:none;border-color:#69b9ef;box-shadow:0 0 0 2px rgba(79,157,231,.16)} #pclt-mg #pclt-mg-raid #pcra .sp-sel option{background:#0b1a2d;color:#e7f2fd} #pclt-mg #pclt-mg-raid #pcra .rb-boss{display:flex;align-items:center;gap:8px;min-height:48px;margin:0 0 7px;padding:5px 8px 5px 7px;border:1px solid rgba(255,144,118,.36);border-left:3px solid #ff8f76;border-radius:10px;background:linear-gradient(105deg,rgba(123,53,40,.34),rgba(48,33,42,.24));box-sizing:border-box} #pclt-mg #pclt-mg-raid #pcra .rb-boss-ava{flex:0 0 44px;width:44px;height:38px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(255,156,126,.36);border-radius:9px;background:radial-gradient(circle at 50% 58%,rgba(255,157,119,.22),rgba(50,27,36,.26))} #pclt-mg #pclt-mg-raid #pcra .rb-boss-ava img{display:block;width:48px;height:42px;object-fit:contain;image-rendering:pixelated;pointer-events:none;user-select:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))} #pclt-mg #pclt-mg-raid #pcra .rb-boss-info{flex:1;min-width:0} #pclt-mg #pclt-mg-raid #pcra .rb-boss-info small{display:block;color:#f2a88f;font-size:8.5px;line-height:1.35;font-weight:650;letter-spacing:.4px} #pclt-mg #pclt-mg-raid #pcra .rb-boss-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff4df;font-size:15px;line-height:1.35;font-weight:800;letter-spacing:.1px} #pclt-mg #pclt-mg-raid #pcra .rb-boss-info strong em{font-style:normal;font-size:12px;color:#ffd166} #pclt-mg #pclt-mg-raid #pcra .rb-boss-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:140px} #pclt-mg #pclt-mg-raid #pcra .rb-boss-tags span{display:inline-flex;align-items:center;border:1px solid rgba(255,174,137,.34);border-radius:5px;background:rgba(72,34,28,.4);padding:1px 5px;color:#ffd2a7;font-size:8.5px;line-height:1.55;font-weight:650;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-boss-tags .rb-wx{border-color:rgba(255,205,120,.52);background:rgba(96,62,24,.46);color:#ffe3a3;cursor:help;outline:none} #pclt-mg #pclt-mg-raid #pcra .rb-boss-tags .rb-wx:hover,#pclt-mg #pclt-mg-raid #pcra .rb-boss-tags .rb-wx:focus{border-color:#ffd479;background:rgba(122,82,28,.64);color:#fff3c9} #pclt-mg #pclt-mg-raid #pcra .rb-teamhead{display:flex;align-items:center;gap:4px;margin:0 1px 5px;color:var(--pclt-info);font-size:10.5px;line-height:1.7;font-weight:750;letter-spacing:.3px}  #pclt-mg #pclt-mg-raid #pcra .rb-member{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:49px;margin:0 0 4px;padding:3px 8px 3px 6px;border:1px solid #2e465f;border-radius:9px;background:rgba(255,255,255,.022)} #pclt-mg #pclt-mg-raid #pcra .rb-member:last-child{margin-bottom:0} #pclt-mg #pclt-mg-raid #pcra .rb-rank{flex:0 0 23px;width:23px;height:23px;display:flex;align-items:center;justify-content:center;border:1px solid #36516a;border-radius:8px;background:rgba(33,57,81,.42);color:var(--pclt-info);font:800 11px/1 system-ui,\"Microsoft YaHei\",sans-serif} #pclt-mg #pclt-mg-raid #pcra .rb-minfo{flex:1;min-width:0} #pclt-mg #pclt-mg-raid #pcra .rb-mline{display:flex;align-items:baseline;gap:4px;height:18px;overflow:hidden} #pclt-mg #pclt-mg-raid #pcra .rb-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff0c9;font-size:11.5px;font-weight:750} #pclt-mg #pclt-mg-raid #pcra .rb-name em{font-style:normal;color:#ffd166} #pclt-mg #pclt-mg-raid #pcra .rb-meta{flex:0 0 auto;color:#7f9bb3;font-size:8.8px;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-score{flex:0 0 auto;margin-left:auto;color:#91a8bd;font-size:8.5px;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-score b{margin-left:2px;color:#ffd778;font-size:12.5px;font-weight:800;letter-spacing:.1px} #pclt-mg #pclt-mg-raid #pcra .rb-mlow{display:flex;align-items:center;gap:4px;margin-top:2px;min-width:0} #pclt-mg #pclt-mg-raid #pcra .rb-taste{display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-tg{display:inline-flex;align-items:center;height:15px;border-radius:4px;padding:0 4px;font-size:8.5px;font-weight:650;line-height:1;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-tg.up{color:#8de3b0;background:rgba(68,194,121,.12);border:1px solid rgba(82,207,137,.21)} #pclt-mg #pclt-mg-raid #pcra .rb-tg.dn{color:#ffa4a4;background:rgba(240,91,98,.11);border:1px solid rgba(255,117,117,.2)} #pclt-mg #pclt-mg-raid #pcra .rb-tg.zero{color:#8297ad;background:rgba(125,148,171,.1);border:1px solid rgba(140,164,188,.18)} #pclt-mg #pclt-mg-raid #pcra .rb-mstats{margin-left:auto;display:flex;gap:6px;flex:0 0 auto;color:#7693ad;font-size:8.5px;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-mstats b{margin-left:2px;font-weight:750} #pclt-mg #pclt-mg-raid #pcra .rb-mstats .rb-out{color:#6ddbd8} #pclt-mg #pclt-mg-raid #pcra .rb-mstats .rb-surv{color:#86c2ff} #pclt-mg #pclt-mg-raid #pcra .run.apply{margin-top:7px;height:32px;padding:0 12px;border:1px solid var(--pclt-action-apply-bd);border-radius:8px;background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);font:800 12px/1 system-ui,\"Microsoft YaHei\",sans-serif;letter-spacing:.4px;box-shadow:var(--pclt-action-apply-shadow)} #pclt-mg #pclt-mg-raid #pcra .note{font-size:10px;line-height:1.65} #pclt-mg #pclt-mg-raid #pcra .sbtn{border-radius:7px;padding:4px 10px;font:650 11px/1.4 system-ui,\"Microsoft YaHei\",sans-serif} #pclt-mg #pclt-mg-raid #pcra .sbtn.start{background:var(--pclt-action-start-bg);color:var(--pclt-action-start-text)} #pclt-mg #pclt-mg-raid #pcra .ft{padding:6px 3px 0;border-top:0;background:transparent;color:#6c8aa4;font-size:9px;text-align:center} #pclt-mg #pclt-mg-candy #pccandy .bd{padding:0 0 1px} #pclt-mg #pclt-mg-candy #pccandy .cd-hero{position:relative;overflow:hidden;margin:0 0 8px;padding:8px 10px 9px;border:1px solid rgba(255,170,113,.36);border-left:3px solid #ffae74;border-radius:11px;background:linear-gradient(115deg,rgba(145,69,53,.34),rgba(73,37,59,.28) 52%,rgba(40,32,53,.25))} #pclt-mg #pclt-mg-candy #pccandy .cd-top{display:flex;align-items:center;gap:7px} #pclt-mg #pclt-mg-candy #pccandy .cd-ico{flex:0 0 30px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,177,162,.4);border-radius:9px;background:linear-gradient(145deg,rgba(255,153,166,.27),rgba(236,139,84,.21));font-size:17px} #pclt-mg #pclt-mg-candy #pccandy .cd-ttl{flex:1;min-width:0} #pclt-mg #pclt-mg-candy #pccandy .cd-ttl small{display:block;color:#f7b49c;font-size:8.8px;line-height:1.4;font-weight:650;letter-spacing:.35px} #pclt-mg #pclt-mg-candy #pccandy .cd-ttl strong{display:block;color:#fff0e3;font-size:13.5px;line-height:1.45;font-weight:800;letter-spacing:.1px} #pclt-mg #pclt-mg-candy #pccandy .cd-status{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;border-radius:999px;padding:2px 8px;font-size:9px;line-height:1.55;font-weight:750} #pclt-mg #pclt-mg-candy #pccandy .cd-status:before{content:\"\";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 5px currentColor} #pclt-mg #pclt-mg-candy #pccandy .cd-status.ok{color:#86e4ae;background:rgba(55,164,103,.15);border:1px solid rgba(86,201,132,.33)} #pclt-mg #pclt-mg-candy #pccandy .cd-status.warn{color:#ffd081;background:rgba(180,128,43,.14);border:1px solid rgba(241,185,91,.3)} #pclt-mg #pclt-mg-candy #pccandy .cd-status.bad{color:#ff9aa3;background:rgba(185,70,82,.14);border:1px solid rgba(255,120,131,.3)} #pclt-mg #pclt-mg-candy #pccandy .cd-status.mute{color:#a9bfd5;background:rgba(110,143,172,.12);border:1px solid rgba(137,169,195,.25)} #pclt-mg #pclt-mg-candy #pccandy .cd-metrics{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px} #pclt-mg #pclt-mg-candy #pccandy .cd-floor small{display:block;color:#d6a992;font-size:8.8px;line-height:1.45;font-weight:600;letter-spacing:.25px} #pclt-mg #pclt-mg-candy #pccandy .cd-floor strong{display:block;color:#ffd778;font-size:29px;line-height:1.12;font-weight:850;letter-spacing:.1px} #pclt-mg #pclt-mg-candy #pccandy .cd-floor strong em{font-style:normal;font-size:10px;color:#d9b58b;margin-left:3px;font-weight:600} #pclt-mg #pclt-mg-candy #pccandy .note{margin:0;padding:4px 1px;color:#8aa5bd;font-size:10.5px;line-height:1.65} #pclt-mg #pclt-mg-candy #pccandy .err{margin:0;padding:4px 1px;color:#ff8c8c;font-size:10.5px;line-height:1.65} #pclt-mg #pclt-mg-candy #pccandy .ft{padding:6px 2px 0;border-top:0;color:#6c8aa4;font-size:9px;line-height:1.55;text-align:center} #pclt-mg #pclt-mg-candy #pccandy .ft .need{margin-top:0;padding:0;border:0;border-radius:0;background:none;color:#6c8aa4;font-weight:500;text-align:center} #pclt-mg #pclt-mg-bloc #pcbloc .bd{padding:0 0 1px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-hero{position:relative;overflow:hidden;margin:0 0 8px;padding:8px 10px 9px;border:1px solid rgba(153,141,255,.38);border-left:3px solid #a397ff;border-radius:11px;background:linear-gradient(110deg,rgba(86,69,152,.38),rgba(34,69,114,.29) 56%,rgba(26,65,77,.26))} #pclt-mg #pclt-mg-bloc #pcbloc .bb-top{display:flex;align-items:center;gap:8px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-ico{flex:0 0 31px;width:31px;height:31px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(170,164,255,.45);border-radius:9px;background:linear-gradient(145deg,rgba(153,145,255,.24),rgba(78,197,220,.16));color:#e2dcff;font-size:17px;text-shadow:0 0 11px rgba(162,156,255,.8)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-info{flex:1;min-width:0} #pclt-mg #pclt-mg-bloc #pcbloc .bb-info small{display:block;color:#b8afff;font-size:8.8px;line-height:1.4;font-weight:650;letter-spacing:.35px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2efff;font-size:17px;line-height:1.35;font-weight:850;letter-spacing:.15px} #pclt-mg #pclt-mg-bloc #pcbloc .run{display:block;box-sizing:border-box;width:100%;height:29px;margin:0 0 6px;padding:0 10px;border:1px solid var(--pclt-action-start-bd);border-radius:8px;background:var(--pclt-action-start-bg);color:var(--pclt-action-start-text);cursor:pointer;font:700 11.5px/1 system-ui,\"Microsoft YaHei\",sans-serif} #pclt-mg #pclt-mg-bloc #pcbloc .run[disabled]{opacity:.5;cursor:default} #pclt-mg #pclt-mg-bloc #pcbloc .run.apply{margin:7px 0 0;height:32px;border:1px solid var(--pclt-action-apply-bd);border-radius:8px;background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);font-weight:800;letter-spacing:.35px;box-shadow:var(--pclt-action-apply-shadow)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-cmphead{display:flex;align-items:center;justify-content:space-between;margin:0 1px 5px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-cmphead span{display:flex;align-items:center;gap:5px;color:#b7adff;font-size:10.5px;font-weight:750;letter-spacing:.3px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-cmphead i{display:inline-block;width:3px;height:11px;border-radius:3px;background:#a397ff} #pclt-mg #pclt-mg-bloc #pcbloc .bb-cmphead small{color:#6d88a3;font-size:8.8px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plans{display:flex;flex-direction:column;gap:4px;margin-bottom:8px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan{box-sizing:border-box;min-height:38px;padding:4px 8px 6px;border:1px solid #30445f;border-radius:9px;background:rgba(255,255,255,.022)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best{border-color:rgba(104,222,200,.43);background:linear-gradient(90deg,rgba(50,165,143,.15),rgba(34,61,70,.22));box-shadow:inset 2px 0 0 #68dec8} #pclt-mg #pclt-mg-bloc #pcbloc .bb-pltop{display:flex;align-items:baseline;gap:6px;height:17px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plname{color:#c2d3e5;font-size:10.5px;font-weight:750;white-space:nowrap} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-plname{color:#c7f3e8} #pclt-mg #pclt-mg-bloc #pcbloc .bb-stage{margin-left:auto;color:#7f9eb8;font-size:8.8px;white-space:nowrap} #pclt-mg #pclt-mg-bloc #pcbloc .bb-pct{min-width:83px;text-align:right;color:#c7d5e4;font-size:11px;font-weight:800;white-space:nowrap} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-pct{color:#85ebcd} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plnone{margin-left:auto;color:#7b94ac;font-size:9px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-bar{height:5px;margin-top:3px;overflow:hidden;border-radius:99px;background:rgba(5,12,23,.68)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-bar i{display:block;height:100%;max-width:100%;border-radius:99px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.base .bb-bar i{background:linear-gradient(90deg,#a65262,#ff8f9b)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.game .bb-bar i{background:linear-gradient(90deg,#b87839,#ffd081)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-bar i{background:linear-gradient(90deg,#34a996,#85ebcd)} #pclt-mg #pclt-mg-bloc #pcbloc .note{margin:0;padding:4px 1px;color:#8aa5bd;font-size:10.5px;line-height:1.65} #pclt-mg #pclt-mg-bloc #pcbloc .err{margin:0;padding:4px 1px;color:#ff8c8c;font-size:10.5px;line-height:1.65} #pclt-mg #pclt-mg-bloc #pcbloc .ft{padding:6px 2px 0;border-top:0;color:#6c8aa4;font-size:9px;line-height:1.55;text-align:center} #pclt-mg #pclt-mg-bloc #pcbloc .ft .need{margin-top:0;padding:0;border:0;border-radius:0;background:none;color:#6c8aa4;font-weight:500;text-align:center}",
-"   #pclt-mg #pclt-mg-raid #pcra .sp-sel[disabled]{opacity:.48;cursor:not-allowed;background:#0c1726;color:#8ba2b8} #pclt-mg #pclt-mg-raid #pcra .ft{display:none} #pclt-mg #pclt-mg-candy #pccandy .ft,#pclt-mg #pclt-mg-bloc #pcbloc .ft{display:none} #pclt-mg #pclt-mg-candy #pccandy .tmu-head,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head{display:flex;align-items:center;justify-content:space-between;margin:0 1px 5px;color:#8fd3f0;font-size:10.5px;font-weight:750;letter-spacing:.3px} #pclt-mg #pclt-mg-candy #pccandy .tmu-head>span,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head>span{display:flex;align-items:center;gap:5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-head i,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head i{display:inline-block;width:3px;height:11px;border-radius:3px;background:#57aee4} #pclt-mg #pclt-mg-candy #pccandy .tmu-head small,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head small{color:#6d88a3;font-size:8.8px;font-weight:400} #pclt-mg #pclt-mg-candy #pccandy .tmu-list,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-list{display:flex;flex-direction:column;gap:4px} #pclt-mg #pclt-mg-candy #pccandy .tmu-row,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-row{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:40px;padding:3px 8px 3px 7px;border:1px solid #35465f;border-radius:8px;background:rgba(255,255,255,.024)} #pclt-mg #pclt-mg-candy #pccandy .tmu-row{height:40px} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-row{height:38px} #pclt-mg #pclt-mg-candy #pccandy .tmu-rank,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-rank{flex:0 0 22px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border:1px solid #3a506a;border-radius:7px;background:rgba(38,59,82,.5);color:#84b8dc;font:800 10.5px/1 system-ui,\"Microsoft YaHei\",sans-serif} #pclt-mg #pclt-mg-candy #pccandy .tmu-main,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-main{flex:1;min-width:0} #pclt-mg #pclt-mg-candy #pccandy .tmu-top,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-top{display:flex;align-items:baseline;height:16px;overflow:hidden} #pclt-mg #pclt-mg-candy #pccandy .tmu-name,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe4b4;font-size:11px;font-weight:750} #pclt-mg #pclt-mg-candy #pccandy .tmu-name em,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-name em{font-style:normal;color:#ffd166} #pclt-mg #pclt-mg-candy #pccandy .tmu-meta,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-meta{flex:0 0 auto;margin-left:auto;color:#7f9bb3;font-size:8.8px;white-space:nowrap} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste{display:flex;align-items:center;gap:4px;margin-top:1px;white-space:nowrap;font-size:8.5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-up,#pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-dn{display:inline-flex;align-items:center;height:15px;border-radius:4px;padding:0 4px;font-size:8.5px;line-height:1;font-weight:650} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-up{color:#8de3b0;background:rgba(68,194,121,.12);border:1px solid rgba(82,207,137,.21)} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-dn{color:#ffa4a4;background:rgba(240,91,98,.11);border:1px solid rgba(255,117,117,.2)} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .noneval{display:inline-flex;align-items:center;height:15px;border-radius:4px;padding:0 5px;color:#8da4ba;background:rgba(125,148,171,.1);border:1px solid rgba(140,164,188,.18);font-size:8.5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions{display:flex;gap:6px;margin-top:7px} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-btn,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-btn{display:inline-flex;align-items:center;justify-content:center;flex:1;width:auto;height:32px;min-height:32px;margin:0;padding:0 9px;border-radius:8px;cursor:pointer;font:750 11.5px/1 system-ui,\"Microsoft YaHei\",sans-serif;white-space:nowrap} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-recalc,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-recalc{flex:0 0 117px;border:1px solid var(--pclt-action-start-bd);background:var(--pclt-action-start-bg);color:var(--pclt-action-start-text)} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-recalc.sole,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-recalc.sole{flex:1} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-apply,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-apply{border:1px solid var(--pclt-action-apply-bd);background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);font-weight:800;letter-spacing:.35px;box-shadow:var(--pclt-action-apply-shadow)} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-btn[disabled],#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-btn[disabled]{opacity:.5;cursor:default} #pclt-mg #pclt-mg-candy #pccandy .tmu-need,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-need{margin:5px 1px 0;color:#ffd479;font-size:10px;line-height:1.65;font-weight:650} #pclt-mg #pclt-mg-candy #pccandy .tmu-fine,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-fine{margin:4px 1px 0;color:#6c8aa4;font-size:9px;line-height:1.6}",
+"   #pclt-mg #pclt-mg-raid #pcra .sp-sel[disabled]{opacity:.48;cursor:not-allowed;background:#0c1726;color:#8ba2b8} #pclt-mg #pclt-mg-raid #pcra .ft{display:none} #pclt-mg #pclt-mg-candy #pccandy .ft,#pclt-mg #pclt-mg-bloc #pcbloc .ft{display:none} #pclt-mg #pclt-mg-candy #pccandy .tmu-head,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head{display:flex;align-items:center;justify-content:space-between;margin:0 1px 5px;color:#8fd3f0;font-size:10.5px;font-weight:750;letter-spacing:.3px} #pclt-mg #pclt-mg-candy #pccandy .tmu-head>span,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head>span{display:flex;align-items:center;gap:5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-head i,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head i{display:inline-block;width:3px;height:11px;border-radius:3px;background:#57aee4} #pclt-mg #pclt-mg-candy #pccandy .tmu-head small,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-head small{color:#6d88a3;font-size:8.8px;font-weight:400} #pclt-mg #pclt-mg-candy #pccandy .tmu-list,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-list{display:flex;flex-direction:column;gap:4px} #pclt-mg #pclt-mg-candy #pccandy .tmu-row,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-row{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:40px;padding:3px 8px 3px 7px;border:1px solid #35465f;border-radius:8px;background:rgba(255,255,255,.024)} #pclt-mg #pclt-mg-candy #pccandy .tmu-row{height:40px}  #pclt-mg #pclt-mg-candy #pccandy .tmu-rank,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-rank{flex:0 0 22px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border:1px solid #3a506a;border-radius:7px;background:rgba(38,59,82,.5);color:#84b8dc;font:800 10.5px/1 system-ui,\"Microsoft YaHei\",sans-serif} #pclt-mg #pclt-mg-candy #pccandy .tmu-main,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-main{flex:1;min-width:0} #pclt-mg #pclt-mg-candy #pccandy .tmu-top,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-top{display:flex;align-items:baseline;height:16px;overflow:hidden} #pclt-mg #pclt-mg-candy #pccandy .tmu-name,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe4b4;font-size:11px;font-weight:750} #pclt-mg #pclt-mg-candy #pccandy .tmu-name em,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-name em{font-style:normal;color:#ffd166} #pclt-mg #pclt-mg-candy #pccandy .tmu-meta,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-meta{flex:0 0 auto;margin-left:auto;color:#7f9bb3;font-size:8.8px;white-space:nowrap} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste{display:flex;align-items:center;gap:4px;margin-top:1px;white-space:nowrap;font-size:8.5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-up,#pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-dn{display:inline-flex;align-items:center;height:15px;border-radius:4px;padding:0 4px;font-size:8.5px;line-height:1;font-weight:650} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-up{color:#8de3b0;background:rgba(68,194,121,.12);border:1px solid rgba(82,207,137,.21)} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .taste-dn{color:#ffa4a4;background:rgba(240,91,98,.11);border:1px solid rgba(255,117,117,.2)} #pclt-mg #pclt-mg-candy #pccandy .tmu-taste .noneval{display:inline-flex;align-items:center;height:15px;border-radius:4px;padding:0 5px;color:#8da4ba;background:rgba(125,148,171,.1);border:1px solid rgba(140,164,188,.18);font-size:8.5px} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions{display:flex;gap:6px;margin-top:7px} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-btn,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-btn{display:inline-flex;align-items:center;justify-content:center;flex:1;width:auto;height:32px;min-height:32px;margin:0;padding:0 9px;border-radius:8px;cursor:pointer;font:750 11.5px/1 system-ui,\"Microsoft YaHei\",sans-serif;white-space:nowrap} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-recalc,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-recalc{flex:0 0 117px;border:1px solid var(--pclt-action-start-bd);background:var(--pclt-action-start-bg);color:var(--pclt-action-start-text)} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-recalc.sole,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-recalc.sole{flex:1} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-apply,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-apply{border:1px solid var(--pclt-action-apply-bd);background:var(--pclt-action-apply-bg);color:var(--pclt-action-apply-text);font-weight:800;letter-spacing:.35px;box-shadow:var(--pclt-action-apply-shadow)} #pclt-mg #pclt-mg-candy #pccandy .tmu-actions .tmu-btn[disabled],#pclt-mg #pclt-mg-bloc #pcbloc .tmu-actions .tmu-btn[disabled]{opacity:.5;cursor:default} #pclt-mg #pclt-mg-candy #pccandy .tmu-need,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-need{margin:5px 1px 0;color:#ffd479;font-size:10px;line-height:1.65;font-weight:650} #pclt-mg #pclt-mg-candy #pccandy .tmu-fine,#pclt-mg #pclt-mg-bloc #pcbloc .tmu-fine{margin:4px 1px 0;color:#6c8aa4;font-size:9px;line-height:1.6}",
 "#pclt-mg #pclt-mg-candy #pccandy .cd-ttl strong,#pclt-mg #pclt-mg-bloc #pcbloc .bb-info strong{font-size:15px;line-height:1.45;font-weight:800;letter-spacing:.1px} #pclt-mg #pclt-mg-candy #pccandy .cd-ttl small,#pclt-mg #pclt-mg-bloc #pcbloc .bb-info small{font-size:8.8px;line-height:1.4;font-weight:650;letter-spacing:.35px} #pclt-mg #pclt-mg-candy #pccandy .cd-ico,#pclt-mg #pclt-mg-bloc #pcbloc .bb-ico{flex-basis:30px;width:30px;height:30px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:999px;padding:1px 8px;font-size:9px;line-height:1.55;font-weight:750} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status:before{content:\"\";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 5px currentColor} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status.ok{color:#86e4ae;background:rgba(55,164,103,.15);border:1px solid rgba(86,201,132,.33)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status.warn{color:#ffd081;background:rgba(180,128,43,.14);border:1px solid rgba(241,185,91,.3)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status.bad{color:#ff9aa3;background:rgba(185,70,82,.14);border:1px solid rgba(255,120,131,.3)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-status.mute{color:#a9bfd5;background:rgba(110,143,172,.12);border:1px solid rgba(137,169,195,.25)} #pclt-mg #pclt-mg-bloc #pcbloc .bb-side .bb-flav{margin-top:0}",
 "#pclt-mg #pclt-mg-bloc #pcbloc .tmu-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-row{height:34px;min-height:34px;gap:5px;padding:2px 6px 2px 5px;border-radius:7px} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-rank{flex-basis:18px;width:18px;height:18px;border-radius:6px;font-size:9px} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-top{height:18px;gap:2px} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-name{font-size:9.5px;line-height:1.3} #pclt-mg #pclt-mg-bloc #pcbloc .tmu-meta{font-size:7.2px;margin-left:auto}",
 "#pclt-mg #pclt-mg-candy #pccandy .cd-status,#pclt-mg #pclt-mg-bloc #pcbloc .bb-status{box-sizing:border-box;height:20px;padding:0 8px;line-height:1.55}",
@@ -1669,8 +1729,8 @@ var CSS = [
 " ",
 "#pclt-mg #pclt-mg-raid #pcra .rb-bd{margin:0 0 5px;padding:5px 8px 6px;border:1px solid rgba(104,163,204,.27);border-radius:8px;background:linear-gradient(100deg,rgba(45,84,121,.22),rgba(36,59,85,.12))} #pclt-mg #pclt-mg-raid #pcra .rb-bd-sum{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:#a7cbe2;font-size:9.5px;font-weight:650;line-height:1.5} #pclt-mg #pclt-mg-raid #pcra .rb-bd-sum b{color:#ffd778;font-size:13px;font-weight:800;letter-spacing:.15px} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px;margin-top:1px;color:#829db6;font-size:8.5px;line-height:1.55} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq span{white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq b{color:#bfd2e4;font-weight:750} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq .dot b{color:#ffb86c} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq .para b{color:#c7a8ff} #pclt-mg #pclt-mg-raid #pcra .rb-bd-eq i{font-style:normal;color:#617b93} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px;margin-top:2px;color:#8aa4bd;font-size:8.5px;line-height:1.5} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus b{font-weight:800} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-dot{color:#ffb86c} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-dot b{color:#ffd08a} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-para{color:#c7a8ff} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-net{margin-left:auto;color:#9db5cc;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-net b{color:#ffe08a;font-size:9.5px} #pclt-mg #pclt-mg-raid #pcra .rb-lend{display:inline-flex;align-items:center;width:auto;height:15px;padding:0 4px;margin-left:3px;border:1px solid #9a72c4;border-radius:4px;background:rgba(111,67,150,.28);color:#e5cfff;font-size:9px;font-weight:750;line-height:1;vertical-align:1px;cursor:help;user-select:none} #pclt-mg #pclt-mg-raid #pcra .rb-lendnote{margin-left:5px;color:#cdb5e3;font-size:9px;font-weight:600} #pclt-mg #pclt-mg-raid #pcra .rb-mline .rb-lendinc{color:#cdb5e3;font-size:7.8px;font-weight:650;white-space:nowrap} #pclt-mg #pclt-mg-raid #pcra .rb-mstatus .rb-lendinc{color:#cdb5e3;font-size:8px;font-weight:650;white-space:nowrap}"
 ].join('');
-var box, tabBtn, listEl, footEl, statusEl, secCollapsed = [true, true, true, true];
-var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
+var box, tabBtn, listEl, footEl, statusEl;
+var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '';
 function defaultStatus() {
 if (!statusEl) return;
 statusEl.textContent = '';
@@ -1702,8 +1762,9 @@ if (+z.id === 493 || z.wb || z.mega) return true;  // 世界 Boss / 超级团战
 return false;                                 // 其他传说区域允许跳转
 } catch (e) { return false; }
 }
-function openMap(region, chapter, teamText) {
+function openMap(region, chapter, teamText, noticeTab) {
 if (inRaidRun() || document.querySelector('#screen-raid.active')) {
+if (noticeTab === 'mega' || noticeTab === 'special') return showMsNotice(noticeTab, '活动进行中，暂时无法跳转！', 'warn');
 return sayWarn('活动进行中，暂时无法跳转！');
 }
 var tries = 0;
@@ -1720,17 +1781,20 @@ if (rg && !rg.classList.contains('active')) rg.click();
 }
 if (row) {
 if (!row.classList.contains('sel')) row.click();
-var jmsg = '已打开地图 · ' + (REGION_CN[region] || region || '') + ' · 章节 ' + chapter +
+var jmsg = '已打开地图 · ' + (REGION_CN[region] || region || '') + ' · 第' + (Number(chapter) + 1) + '章' +
 (teamText ? ' · 队伍中请携带 ' + teamText + '！' : '');
+if (noticeTab === 'mega' || noticeTab === 'special') return showMsNotice(noticeTab, jmsg, teamText ? 'warn' : 'info');
 return teamText ? sayWarn(jmsg) : say(jmsg);
 }
 if (tries < 4) return setTimeout(step, 250);
-return say('地图已打开，但没找到章节 ' + chapter);
+if (noticeTab === 'mega' || noticeTab === 'special') return showMsNotice(noticeTab, '地图已打开，但没找到第' + (Number(chapter) + 1) + '章', 'warn');
+return say('地图已打开，但没找到第' + (Number(chapter) + 1) + '章');
 }
 if (region) {
 var rg2 = mapEl.querySelector('.rg[data-rg="' + region + '"]');
 if (rg2 && !rg2.classList.contains('active')) rg2.click();
 }
+if (noticeTab === 'mega' || noticeTab === 'special') return showMsNotice(noticeTab, '已打开地图' + (region ? ' · ' + (REGION_CN[region] || region) : ''), 'info');
 return say('已打开地图' + (region ? ' · ' + (REGION_CN[region] || region) : ''));
 }
 var cur = activeScreenId();
@@ -1738,6 +1802,7 @@ seq.push(cur);
 var repeated = cur && seq.filter(function (x) { return x === cur; }).length >= 3;
 var pingpong = seq.length >= 4 && seq[seq.length - 4] === cur;
 if (tries > 6 || repeated || pingpong) {
+if (noticeTab === 'mega' || noticeTab === 'special') return showMsNotice(noticeTab, '当前在活动/团战界面，先退出再点跳转', 'warn');
 return say('当前在活动/团战界面，先退出再点跳转', true);
 }
 if (document.querySelector('#screen-adventure.active')) {
@@ -1749,7 +1814,7 @@ if (advTab) advTab.click();
 }
 setTimeout(step, 250);
 };
-try { step(); } catch (e) { say('打开地图失败：' + e.message); }
+try { step(); } catch (e) { if (noticeTab === 'mega' || noticeTab === 'special') showMsNotice(noticeTab, '打开地图失败：' + e.message, 'warn'); else say('打开地图失败：' + e.message); }
 }
 function aggUnder(slot) {
 var res = slot.res || {};
@@ -1801,15 +1866,17 @@ return '<div class="tip-h">战利品价值算法</div>' +
 '<div class="tip-note">其他道具、化石、石板等不计入。好友租借的额外战利品只加成金币、碎片和普通道具，晶洞、石板、化石不乘加成。</div>' +
 '<div class="tip-note">内部保留 2 位小数，界面四舍五入显示；价值仅用于展示，并在层数相同时作为次级参考。</div>';
 }
-function megaCatTipHtml(ci) {
-var tips = [
+var MEGA_CAT_TIPS = [
 '对应章节开启后，多数是只在特定天气下出现的章节团战 BOSS；每击败一次，计数 +1（预测次数 -1）。路卡利欧石是例外：没有天气要求，且固定为异色奖励。',
-'卡洛斯地区通关后，只在普通野生战斗胜利时计数：满足该条目的天气/昼夜与地点要求（部分条目无要求或不限地点），击败对应进化家族的野生宝可梦，每只计数 +1（群聚 5 只全部计入，预测次数 -1）。室内地点在夜晚按昼夜生效。训练家、Boss、活动等战斗不计数。',
+'卡洛斯地区通关后，只在普通野生战斗胜利时计数；满足该条目的天气/昼夜与地点要求（部分条目无要求或不限地点），击败对应进化家族的野生宝可梦，每只计数 +1（预测次数 -1，群聚 5 只全部计入）。训练家、Boss、活动等战斗不计数。',
 '卡洛斯地区通关后，若条目有天气/昼夜要求则需满足；在对应章节生成时，队伍需携带该条目指定的全部宝可梦。同一颗石每次判定至少间隔 15 场战斗，每判定一次计数 +1（预测次数 -1）。',
-'卡洛斯地区通关后，通过其他途径获得的超级进化石：地下至尊晶洞随机开出（有连续未出保底）、等阶达标奖励、对战塔层数奖励、寄养屋孵化或累计、推币机计数等。'
+'卡洛斯地区通关后，通过其他途径获得的超级进化石；地下至尊晶洞随机开出、等阶达标奖励、对战塔层数奖励、寄养屋孵化或累计、推币机计数等。'
 ];
-return '<div class="tip-h">' + ['超级 BOSS', '野生掉落', '定点仪式', '特殊途径'][ci] + '说明</div>' +
-'<div class="tip-sub">' + tips[ci] + '</div>';
+var MEGA_CAT_TIP_TITLES = ['超级 Boss 说明', '野生掉落说明', '定点仪式说明', '特殊途径说明'];
+function megaCatTipHtml(ci) {
+  if (!(ci >= 0 && ci < MEGA_CAT_TIPS.length)) return '';
+  return '<div class="tip-h">' + MEGA_CAT_TIP_TITLES[ci] + '</div>' +
+    '<div class="tip-sub">' + MEGA_CAT_TIPS[ci] + '</div>';
 }
 function underOptimizePc(args, onProgress) { if (!window.__pcltSim) return Promise.reject(new Error('模拟组件尚未就绪')); return window.__pcltUnderRequest ? window.__pcltUnderRequest(args || {}, onProgress) : window.__pcltSim.request('under', args || {}, { onProgress: onProgress }); }
 window.__pcUnder = underOptimizePc;
@@ -2351,7 +2418,7 @@ return [1].concat((CF.START_FLOORS || [25, 50, 75, 100, 150]).filter(function (f
 function underGameStart(bay, starts) {
 try {
 var v = 1, map = JSON.parse(localStorage.getItem('pc-ug-from') || '{}') || {}, gsv = Number(map[bay]);
-if (!starts) { var S = (window.__pcAPI && window.__pcAPI.Game && window.__pcAPI.Game.S) || {}, U = (window.__pcAPI && window.__pcAPI.CONFIG && window.__pcAPI.CONFIG.UNDERGROUND) || {}; starts = underStartFloors({ under: (S && S.under) || null }); }
+if (!starts) { var S = (window.__pcAPI && window.__pcAPI.Game && window.__pcAPI.Game.S) || {}; starts = underStartFloors({ under: (S && S.under) || null }); }
 if (starts.indexOf(gsv) >= 0) v = gsv;
 return v;
 } catch (e) { return 1; }
@@ -2475,6 +2542,7 @@ setFoot('地下探险 · 数据来自已结算的探险结果');
 }
 
 function setFoot(left) {
+if (footEl) footEl.style.display = '';
 footEl.textContent = left;
 }
 var W_REGIONS = [
@@ -2519,19 +2587,64 @@ var left = Number(b.until) - Date.now();
 return { on: left > 0, left: Math.max(0, left) };
 } catch (e) { return { on: false, left: 0 }; }
 }
-function wScan(save, mode) {
+var W_SCAN_CACHE = { key: '', start: 0, next: 0, off: null, on: null };
+function wScanPair(save) {
 var start = Number(save && save.wildN) || 0;
 var reg = wRegion(save);
-var rate = wShinyBase(save, reg);
+var base = wShinyBase(save, reg);
 var sb = wBuff(save);
-var useBuff = mode === 'on' ? true : (mode === 'off' ? false : sb.on);
-if (useBuff) rate = Math.min(1, rate * 2);
-var hits = [];
-for (var k = start; k < start + 300000 && hits.length < 5; k++) {
-if (roll('wild', k, 0) < rate) hits.push(k);
+var rateOff = base;
+var rateOn = Math.min(1, base * 2);
+var key = String(SEED) + '|' + reg.key + '|' + base;
+var c = W_SCAN_CACHE;
+var allOff, allOn, nextK;
+if (c.key === key && c.off && c.on && start >= c.start && start <= c.next) {
+allOff = [];
+allOn = [];
+for (var i = 0; i < c.off.length; i++) if (c.off[i] >= start) allOff.push(c.off[i]);
+for (var j = 0; j < c.on.length; j++) if (c.on[j] >= start) allOn.push(c.on[j]);
+nextK = c.next;
+} else {
+allOff = []; allOn = []; nextK = start;
 }
-return { start: start, reg: reg, rate: rate, buff: sb.on ? 2 : 1, buffLeft: sb.left, hits: hits };
+var lim = start + 300000;
+for (var k = nextK; k < lim && (allOff.length < 5 || allOn.length < 5); k++) {
+var r = roll('wild', k, 0);
+if (r < rateOff) allOff.push(k);
+if (r < rateOn) allOn.push(k);
+nextK = k + 1;
 }
+W_SCAN_CACHE = { key: key, start: start, next: nextK, off: allOff, on: allOn };
+var hitsOff = allOff.slice(0, 5), hitsOn = allOn.slice(0, 5);
+var buff = sb.on ? 2 : 1;
+return {
+off: { start: start, reg: reg, rate: rateOff, buff: buff, buffLeft: sb.left, hits: hitsOff },
+on: { start: start, reg: reg, rate: rateOn, buff: buff, buffLeft: sb.left, hits: hitsOn }
+};
+}
+var W_FOSSIL_CACHE = { key: '', start: 0, next: 0, hits: null };
+function wFossilPred(save) {
+var base = Number(save && save.fossilN) || 0;
+var key = String(SEED);
+var c = W_FOSSIL_CACHE;
+var hits, nextK;
+if (c.key === key && c.hits && base >= c.start && base <= c.next) {
+hits = [];
+for (var i = 0; i < c.hits.length; i++) if (c.hits[i].ord > base) hits.push(c.hits[i]);
+nextK = c.next;
+} else {
+hits = []; nextK = base;
+}
+var lim = base + 300000;
+for (var k = nextK; k < lim && hits.length < 5; k++) {
+var r = roll('fossil', k, 0);
+if (r < 1 / 1024) hits.push({ ord: k + 1, bonus: r >= 1 / 2048 });
+nextK = k + 1;
+}
+W_FOSSIL_CACHE = { key: key, start: base, next: nextK, hits: hits };
+return { base: base, hits: hits };
+}
+var wShinyWarmTimer = null;
 var shinyOn = false;
 var FURFROU_TRIMS = {
 spe: { atk: 67601, spd: 67601, def: 67604, spa: 67604 },
@@ -2897,14 +3010,23 @@ SEED = save.trainer.since + ':' + save.trainer.id;
 if (!shinyOn) {
 listEl.innerHTML = '<div class="sh-gate"><button type="button" class="sh-btn">开启</button></div>';
 var gate = listEl.querySelector('.sh-btn');
-if (gate) gate.onclick = function () { shinyOn = true; render(); };
+if (gate) gate.onclick = function () {
+if (wShinyWarmTimer) { clearTimeout(wShinyWarmTimer); wShinyWarmTimer = null; }
+shinyOn = true; render();
+};
 setFoot('');
 setStatus('');
+if (wShinyWarmTimer) clearTimeout(wShinyWarmTimer);
+wShinyWarmTimer = setTimeout(function () {
+wShinyWarmTimer = null;
+if (shinyOn || tabName !== 'shiny') return;
+try { wScanPair(save); wFossilPred(save); } catch (e) { }
+}, 60);
 return;
 }
 var sb = wBuff(save);
-var rOff = wScan(save, 'off');
-var rOn = wScan(save, 'on');
+var scans = wScanPair(save);
+var rOff = scans.off, rOn = scans.on;
 var active = sb.on;
 var mins = Math.ceil(sb.left / 60000);
 var leftTxt = mins >= 60 ? (Math.floor(mins / 60) + ' 小时 ' + (mins % 60) + ' 分') : (mins + ' 分钟');
@@ -2929,15 +3051,25 @@ var h = [];
 h.push('<div class="sh-pair"><div class="sh-info"><small>地区</small><b>' + rOff.reg.cn + '</b></div><div class="sh-info gold"><small>闪光概率</small><b>1/' + Math.round(1 / curRate) + '</b></div></div>');
 h.push(block(rOff, '未使用星桃果', '', !active));
 h.push(block(rOn, '已使用星桃果', active ? '（剩 ' + leftTxt + '）' : '（未生效）', active));
+var fp = wFossilPred(save);
+h.push('<div class="sh-fossil-sec">地下通道化石<span class="ul-info sh-fossil-help" tabindex="0" role="button" data-tip="fossil-shiny-help" aria-label="化石闪光说明">?</span></div>');
+var fh = ['<div class="sh-block sh-fossil"><div class="sh-fossil-head"><span>化石闪光预测</span><span class="sh-fossil-cur">当前化石序号：第 <b>' + String(Number(fp.base)) + '</b> 个</span></div>'];
+if (fp.hits.length) {
+var nums = [];
+for (var fi = 0; fi < fp.hits.length; fi++) nums.push('<b class="' + (fp.hits[fi].bonus ? 'fsh-bonus' : 'fsh-base') + '">' + String(Number(fp.hits[fi].ord)) + '</b>');
+fh.push('<div class="sh-fossil-list">闪光化石序号：' + nums.join('、') + '</div>');
+} else {
+fh.push('<div class="sh-fossil-list sh-fossil-empty">30 万个化石内没有预测到闪光</div>');
+}
+fh.push('</div>');
+h.push(fh.join(''));
 listEl.innerHTML = h.join('');
-setFoot('野生闪光 · 只算普通野生遭遇');
+setFoot('野生只算普通遭遇 · 化石只算地下结算');
 setStatus('');
 }
-var SPIKY_PARENTS = [25, 26];
-var SPIKY_EGG = 172;
 var SPIKY_FORM = 17201;
 function pensionList(save) {var raw=((save&&save.pension&&save.pension.mons)||[]),out=[],API=window.__pcAPI,G=API&&API.Game;var dittoSeen=false;raw.forEach(function(x,i){if(!x||!x.mon)return;var m=x.mon,isD=Number(m.id)===132;if(isD){if(!dittoSeen){dittoSeen=true;return;}}else if(m.noEgg)return;out.push({slot:i+1,mon:m,ref:x});});try{if(G&&typeof G.pensionLayers==='function'){var live=G.pensionLayers();if(Array.isArray(live)){var ids={},liveCount=0;live.forEach(function(x){var m=x&&x.mon?x.mon:x;if(m&&m.uid!=null){ids[String(m.uid)]=1;liveCount++;}});if(liveCount===live.length){var good=out.filter(function(x){return !!ids[String(x.mon.uid)];});if(good.length===live.length)return good;}}}}catch(e){}try{if(G&&typeof G.canLay==='function'){var good2=out.filter(function(x){try{return !!G.canLay(x.mon);}catch(e){return true;}});if(good2.length!==out.length)return good2;}}catch(e){}return out;}function ngPredictionSlots(save){var list=pensionList(save);if(list.length)return list;var raw=(save&&save.pension&&save.pension.mons)||[],out=[],dittoSeen=false;raw.forEach(function(x,i){if(!x||!x.mon)return;var m=x.mon,isD=Number(m.id)===132;if(isD){if(!dittoSeen){dittoSeen=true;return;}}else if(m.noEgg)return;out.push({slot:i+1,mon:m,ref:x});});return out;}
-function ngSlotName(n){return ['①','②','③','④','⑤','⑥','⑦','⑧'][Number(n)-1]||('第'+n+'号位');}function ngPensionDitto(save){var API=window.__pcAPI,G=API&&API.Game;try{if(G&&typeof G.pensionHasDitto==='function')return !!G.pensionHasDitto();}catch(e){}return !!((save&&save.pension&&save.pension.mons)||[]).some(function(x){return x&&x.mon&&Number(x.mon.id)===132;});}function ngEggNeedLabel(r,base,parentRate,mult){if(r<base)return '无条件闪';if(r<base*mult)return '靛莓果闪';if(r<parentRate)return '亲代闪';if(r<parentRate*mult)return '靛莓果亲代闪';return '';}function ngSpikyCandidate(save){var all=((save&&save.mons)||[]).slice();((save&&save.pension&&save.pension.mons)||[]).forEach(function(x){if(x&&x.mon)all.push(x.mon);});var found=all.filter(function(m){return m&&(Number(m.id)===25||Number(m.id)===26);}),shiny=found.filter(function(m){return !!m.shiny;})[0];if(shiny)return {id:Number(shiny.id),shiny:true,owned:true};if(found.length)return {id:Number(found[0].id),shiny:false,owned:true};return {id:25,shiny:false,owned:false};}function nextPichu(save,maxScan){var pen=save.pension||{},raw=pen.mons||[],start=Number(pen.laid)||0,slots=ngPredictionSlots(save).map(function(x){return x.slot;});var cand=ngSpikyCandidate(save),canLay=slots.length>0;var res={laid:start,roster:slots.map(function(s){return Number(raw[s-1].mon.id);}),slots:slots,hit:null,nextShiny:null,nextNormal:null,scanned:0,canLay:canLay,candidate:cand,planning:true};if(!canLay)return res;var API=window.__pcAPI,G=API&&API.Game,P=(API&&API.CONFIG&&API.CONFIG.PENSION)||{},base=Number(P.SHINY_RATE)||(1/512),parentRate=Math.max(Number(P.SHINY_PARENT_RATE)||(1/16),base),mult=Number(P.SHINY_BERRY_MULT)||2;var maxRate=parentRate*mult,bareRate=cand.shiny?parentRate:base,limit=start+(maxScan||200000);for(var k=start;k<limit;k++){res.scanned++;var slot=slots[Math.floor(roll('egg',k,1)*slots.length)];if(roll('egg',k,2)>=0.01)continue;var r=roll('egg',k,0),need=ngEggNeedLabel(r,base,parentRate,mult),possible=!!need;var hit={k:k,dist:k-start,slot:slot,parentId:cand.id,parentShiny:need.indexOf('亲代')>=0,candidateOwned:cand.owned,shiny:possible,need:need,rate:maxRate};if(!res.hit)res.hit=hit;if(possible&&!res.nextShiny)res.nextShiny=hit;if(r>=bareRate&&!res.nextNormal)res.nextNormal=hit;if(res.hit&&res.nextShiny&&res.nextNormal)break;}return res;}function spikyState(save){var pen=save.pension||{},r=nextPichu(save),list=pensionList(save);var ownedAll=(save.mons||[]).slice();(pen.mons||[]).forEach(function(x){if(x&&x.mon)ownedAll.push(x.mon);});var ownedNormal=ownedAll.some(function(m){return m.id===SPIKY_FORM&&!m.shiny;}),ownedShiny=ownedAll.some(function(m){return m.id===SPIKY_FORM&&!!m.shiny;}),owned=ownedNormal&&ownedShiny;var spikyEggs=(pen.eggs||[]).filter(function(e){return e.id===SPIKY_FORM;});return {pen:pen,list:list,r:r,hasDitto:ngPensionDitto(save),owned:owned,ownedNormal:ownedNormal,ownedShiny:ownedShiny,needShiny:ownedNormal&&!ownedShiny,needNormal:ownedShiny&&!ownedNormal,spikyEggs:spikyEggs,candidate:r.candidate};}function eggCalc(save){SEED=save.trainer.since+':'+save.trainer.id;var API=window.__pcAPI||null,G=API&&API.Game,serverEgg=false;try{serverEgg=!!(API&&API.Cloud&&API.Cloud.eggServer);}catch(e){}var P=(API&&API.CONFIG&&API.CONFIG.PENSION)||{};function baseRate(reg){var b=Number(P.SHINY_RATE)||(1/512);try{if(G&&typeof G.pensionShinyRate==='function'){var r=Number(G.pensionShinyRate(reg));if(isFinite(r)&&r>0)b=r;}}catch(e){}return b;}function eggRateOf(egg){try{if(G&&typeof G.eggRate==='function'){var r=Number(G.eggRate(egg));if(isFinite(r)&&r>0)return r;}}catch(e){}var base=baseRate(egg&&egg.reg),parent=egg&&egg.sp&&(Number(egg.sp)===2?(Number(P.SHINY_PARENT_RATE)||(1/16)):(Number(P.SHINY_PARENT_RATE_OLD)||0.1));var rate=parent?Math.max(parent,base):base;return rate*(egg&&egg.bx?(Number(P.SHINY_BERRY_MULT)||2):1);}function eggPrediction(egg){try{if(egg&&Object.prototype.hasOwnProperty.call(egg,'shiny'))return {known:true,shiny:!!egg.shiny};if(egg&&Number.isInteger(egg.so))return {known:true,shiny:egg.so===1};if(!egg||!Number.isInteger(egg.k))return {known:false,shiny:false};return {known:true,shiny:roll('egg',egg.k,0)<eggRateOf(egg)};}catch(e){return {known:false,shiny:false};}}function rateLabel(rate){var den=1/rate;if(isFinite(den)&&Math.abs(den-Math.round(den))<1e-5)return '1/'+Math.round(den);return '约'+(rate*100).toFixed(2)+'%';}var pen=save.pension||{},start=Number(pen.laid);if(!isFinite(start))start=(Number(save.stats&&save.stats.hatched)||0)+((pen.eggs&&pen.eggs.length)||0);var slots=ngPredictionSlots(save),hasDitto=ngPensionDitto(save),canLay=slots.length>0,targets=[],bx=Math.max(0,Math.floor(Number(pen.bx)||0));var base=baseRate(),parentRate=Math.max(Number(P.SHINY_PARENT_RATE)||(1/16),base),mult=Number(P.SHINY_BERRY_MULT)||2;if(canLay){for(var k=start;k<start+2000&&targets.length<6;k++){var r=roll('egg',k,0),need='';if(r<base)need='无条件闪';else if(r<base*mult)need='靛莓果闪';else if(r<parentRate)need='亲代闪';else if(r<parentRate*mult)need='靛莓果亲代闪';else continue;var idx=Math.floor(roll('egg',k,1)*slots.length),entry=slots[idx],m=entry.mon,berry=need.indexOf('靛莓果')>=0,rate=need==='无条件闪'?base:need==='亲代闪'?parentRate:need==='靛莓果亲代闪'?parentRate*mult:base*mult;targets.push({k:k,dist:k-start,slot:entry.slot,parentId:Number(m.id),parentShiny:!!m.shiny,berry:berry,rate:rate,rateLabel:rateLabel(rate),sourceLabel:need,need:need});}}return {API:API,G:G,P:P,serverEgg:serverEgg,baseRate:baseRate(),future:{start:start,targets:targets,slots:slots.length,hasDitto:hasDitto,canLay:canLay,bx:bx},eggs:save&&save.pension&&Array.isArray(save.pension.eggs)?save.pension.eggs:[],eggPrediction:eggPrediction};}function ngSpikyPlacement(s,target,forNormal){var raw=(s.pen&&s.pen.mons)||[],cur=raw[target.slot-1]&&raw[target.slot-1].mon,isPika=cur&&(Number(cur.id)===25||Number(cur.id)===26);var needShinyParent=!forNormal&&!!target.shiny&&!!target.need&&target.need.indexOf('亲代')>=0,already=!!isPika&&(!needShinyParent||!!cur.shiny);if(already)return '已就位：'+ngSlotName(target.slot)+'号位 '+esc(monName(cur.id))+(cur.shiny?'✨':'');return ngSlotName(target.slot)+'号位需放'+(needShinyParent?'闪光皮卡丘/雷丘':'皮卡丘/雷丘');}function ngSpikyMain(s){if(s.owned)return {title:'刺刺耳皮丘',big:'普通＋闪光已齐',sub:'后续刺刺耳蛋只变家族XP'};if(s.spikyEggs.length)return {title:'已有刺刺耳蛋',big:'第 '+s.spikyEggs.map(function(e){return e.k;}).join('、')+' 号蛋',sub:'孵化后按普通／闪光款判断是否保留'};if(!s.r||!s.r.slots||!s.r.slots.length)return {title:'下一只刺刺耳皮丘',big:'没有可放入的位置',sub:'需要百变怪之外的亲代位置',warnSub:true};var title='下一颗普通刺刺耳蛋',target=s.r.hit,pink=false,needNormal=s.needNormal;if(s.needShiny){title='下一颗刺刺耳蛋闪';target=s.r.nextShiny;pink=true;}else if(s.needNormal){title='下一颗普通刺刺耳蛋';target=s.r.nextNormal;}else if(target&&target.shiny){title='下一颗刺刺耳蛋闪';pink=true;}if(!target)return {title:title,big:'20万颗内未预测到',sub:pink?'可按当前持有的皮卡丘/雷丘估算':'按当前可放入的位置预测',pink:pink};var sd=target.dist,near=sd>=0&&sd<=4?(sd===0?'zero':sd===1?'one':'near'):'';var sub=ngSpikyPlacement(s,target,needNormal)+String.fromCharCode(10)+'还需'+sd+'颗';if(pink&&target.need)sub+=' · '+target.need;if(needNormal&&target.shiny)sub+=' · 不喂靛莓果可得普通款';return {title:title,big:'第'+target.k+'号蛋',sub:sub,near:near,pink:pink,shiny:target.shiny,need:target.need,slot:target.slot};}function ngParentRoster(s){var raw=(s.pen&&s.pen.mons)||[];if(!raw.length)return '<i class="ng-roster-empty">空</i>';var eligible={};s.list.forEach(function(x){eligible[x.slot]=1;});var h='<i class="ng-rroster">';raw.forEach(function(x,i){var m=x&&x.mon;if(!m)return;var n=i+1,isD=Number(m.id)===132,ok=!!eligible[n],nm=esc(monName(m.id));h+='<i class="ng-rslot'+(isD?' ng-rslot-ditto':'')+(ok&&m.shiny?' ng-rslot-shiny':'')+(ok||isD?'':' ng-rslot-off')+'"><i class="ng-rno">'+ngSlotName(n)+'</i><i>'+nm+(ok&&m.shiny?'✨':'')+'</i></i>';});return h+'</i>';}function ngPeers(s){var m=ngSpikyMain(s),roster=ngParentRoster(s),shinyParent=s.list.some(function(x){return x.mon.shiny;});var badge=m.near==='zero'?'下一颗就是！':m.near==='one'?'最后1颗！':'临近出现',nearExtra=m.near==='one'?' one':m.near==='zero'?' zero':'',cnt=((s.pen&&s.pen.mons)||[]).length;return '<div class="ng-peers'+(m.near?' ng-near-mode':'')+'"><div class="ng-peer ng-parent'+(shinyParent?' has-shiny':'')+'"><small>寄养屋亲代 · '+cnt+' / 4 位</small><b>'+roster+'</b></div><div class="ng-peer'+(m.near?' near'+nearExtra:'')+'">'+(m.near?'<em class="ng-badge">'+badge+'</em>':'')+'<small class="ng-peer-label">'+esc(m.title)+'<span class="ul-info" tabindex="0" data-tip="nursery-spiky-help" aria-label="刺刺耳皮丘条件">?</span></small><b class="ng-spiky-count ng-spiky-big'+(m.pink?' ng-spiky-pink':'')+'" style="white-space:nowrap">'+esc(m.big)+'</b><span class="ng-spiky-sub'+(m.warnSub?' ng-spiky-warn':m.pink?' ng-spiky-source':'')+'">'+esc(m.sub)+'</span></div></div>';}function ngEggClockNow() { var n=Date.now(); try { var A=window.__pcAPI; if (A && A.Game && typeof A.Game.now === 'function') { var g=Number(A.Game.now()); if (isFinite(g) && g > 0) n=g; } } catch (e) { } return n; } function ngEggTimeLeft(ms) { var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60; return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+sec).slice(-2); } function ngEggTimerHTML(egg) { var hatch=Number(egg && egg.hatchAt),laid=Number(egg && egg.laidAt); if (!isFinite(hatch) || hatch <= 0) return ''; var now=ngEggClockNow(),rem=hatch-now,ready=rem <= 0,pct=0; if (isFinite(laid) && laid > 0 && hatch > laid) pct=Math.max(0,Math.min(100,(now-laid)/(hatch-laid)*100)); if (ready) pct=100; var txt=ready ? '可孵化！' : '<small>还剩</small><b>'+ngEggTimeLeft(rem)+'</b>'; return '<div class="ng-egg-timer'+(ready ? ' ready' : '')+'" data-hatch-at="'+hatch+'" data-laid-at="'+(isFinite(laid) && laid > 0 ? laid : '')+'"><span class="ng-egg-progress"><i style="width:'+pct.toFixed(2)+'%"></i></span><span class="ng-egg-remain">'+txt+'</span></div>'; } function pcltNurseryCountdownTick() { try { if (!box || box.style.display === 'none' || tabName !== 'nursery') return; if (typeof pcltTextSelectionIn === 'function' && pcltTextSelectionIn(box)) return; var nodes=listEl.querySelectorAll('.ng-egg-timer[data-hatch-at]'); if (!nodes.length) return; var now=ngEggClockNow(); for (var i=0;i<nodes.length;i++) { var el=nodes[i],hatch=Number(el.getAttribute('data-hatch-at')),laid=Number(el.getAttribute('data-laid-at')),rem=hatch-now,ready=rem <= 0,pct=0; if (!isFinite(hatch) || hatch <= 0) continue; if (isFinite(laid) && laid > 0 && hatch > laid) pct=Math.max(0,Math.min(100,(now-laid)/(hatch-laid)*100)); if (ready) { pct=100; el.classList.add('ready'); } else el.classList.remove('ready'); var card=el.parentNode; if (card && card.classList) card.classList.toggle('ready',ready); var fill=el.querySelector('.ng-egg-progress i'); if (fill) fill.style.width=pct.toFixed(2)+'%'; var txt=el.querySelector('.ng-egg-remain'); if (txt) { var html=ready ? '可孵化！' : '<small>还剩</small><b>'+ngEggTimeLeft(rem)+'</b>'; if (txt.innerHTML !== html) txt.innerHTML=html; } } } catch (e) { } } function ngBerryTip(t,bx) {
+function ngSlotName(n){return ['①','②','③','④','⑤','⑥','⑦','⑧'][Number(n)-1]||('第'+n+'号位');}function ngPensionDitto(save){var API=window.__pcAPI,G=API&&API.Game;try{if(G&&typeof G.pensionHasDitto==='function')return !!G.pensionHasDitto();}catch(e){}return !!((save&&save.pension&&save.pension.mons)||[]).some(function(x){return x&&x.mon&&Number(x.mon.id)===132;});}function ngEggNeedLabel(r,base,parentRate,mult){if(r<base)return '无条件闪';if(r<base*mult)return '靛莓果闪';if(r<parentRate)return '亲代闪';if(r<parentRate*mult)return '靛莓果亲代闪';return '';}function ngSpikyCandidate(save){var all=((save&&save.mons)||[]).slice();((save&&save.pension&&save.pension.mons)||[]).forEach(function(x){if(x&&x.mon)all.push(x.mon);});var found=all.filter(function(m){return m&&(Number(m.id)===25||Number(m.id)===26);}),shiny=found.filter(function(m){return !!m.shiny;})[0];if(shiny)return {id:Number(shiny.id),shiny:true,owned:true};if(found.length)return {id:Number(found[0].id),shiny:false,owned:true};return {id:25,shiny:false,owned:false};}function nextPichu(save,maxScan){var pen=save.pension||{},raw=pen.mons||[],start=Number(pen.laid)||0,slots=ngPredictionSlots(save).map(function(x){return x.slot;});var cand=ngSpikyCandidate(save),canLay=slots.length>0;var res={laid:start,roster:slots.map(function(s){return Number(raw[s-1].mon.id);}),slots:slots,hit:null,nextShiny:null,nextNormal:null,scanned:0,canLay:canLay,candidate:cand,planning:true};if(!canLay)return res;var API=window.__pcAPI,P=(API&&API.CONFIG&&API.CONFIG.PENSION)||{},base=Number(P.SHINY_RATE)||(1/512),parentRate=Math.max(Number(P.SHINY_PARENT_RATE)||(1/16),base),mult=Number(P.SHINY_BERRY_MULT)||2;var maxRate=parentRate*mult,bareRate=cand.shiny?parentRate:base,limit=start+(maxScan||200000);for(var k=start;k<limit;k++){res.scanned++;var slot=slots[Math.floor(roll('egg',k,1)*slots.length)];if(roll('egg',k,2)>=0.01)continue;var r=roll('egg',k,0),need=ngEggNeedLabel(r,base,parentRate,mult),possible=!!need;var hit={k:k,dist:k-start,slot:slot,parentId:cand.id,parentShiny:need.indexOf('亲代')>=0,candidateOwned:cand.owned,shiny:possible,need:need,rate:maxRate};if(!res.hit)res.hit=hit;if(possible&&!res.nextShiny)res.nextShiny=hit;if(r>=bareRate&&!res.nextNormal)res.nextNormal=hit;if(res.hit&&res.nextShiny&&res.nextNormal)break;}return res;}function spikyState(save){var pen=save.pension||{},r=nextPichu(save),list=pensionList(save);var ownedAll=(save.mons||[]).slice();(pen.mons||[]).forEach(function(x){if(x&&x.mon)ownedAll.push(x.mon);});var ownedNormal=ownedAll.some(function(m){return m.id===SPIKY_FORM&&!m.shiny;}),ownedShiny=ownedAll.some(function(m){return m.id===SPIKY_FORM&&!!m.shiny;}),owned=ownedNormal&&ownedShiny;var spikyEggs=(pen.eggs||[]).filter(function(e){return e.id===SPIKY_FORM;});return {pen:pen,list:list,r:r,hasDitto:ngPensionDitto(save),owned:owned,ownedNormal:ownedNormal,ownedShiny:ownedShiny,needShiny:ownedNormal&&!ownedShiny,needNormal:ownedShiny&&!ownedNormal,spikyEggs:spikyEggs,candidate:r.candidate};}function eggCalc(save){SEED=save.trainer.since+':'+save.trainer.id;var API=window.__pcAPI||null,G=API&&API.Game,serverEgg=false;try{serverEgg=!!(API&&API.Cloud&&API.Cloud.eggServer);}catch(e){}var P=(API&&API.CONFIG&&API.CONFIG.PENSION)||{};function baseRate(reg){var b=Number(P.SHINY_RATE)||(1/512);try{if(G&&typeof G.pensionShinyRate==='function'){var r=Number(G.pensionShinyRate(reg));if(isFinite(r)&&r>0)b=r;}}catch(e){}return b;}function eggRateOf(egg){try{if(G&&typeof G.eggRate==='function'){var r=Number(G.eggRate(egg));if(isFinite(r)&&r>0)return r;}}catch(e){}var base=baseRate(egg&&egg.reg),parent=egg&&egg.sp&&(Number(egg.sp)===2?(Number(P.SHINY_PARENT_RATE)||(1/16)):(Number(P.SHINY_PARENT_RATE_OLD)||0.1));var rate=parent?Math.max(parent,base):base;return rate*(egg&&egg.bx?(Number(P.SHINY_BERRY_MULT)||2):1);}function eggPrediction(egg){try{if(egg&&Object.prototype.hasOwnProperty.call(egg,'shiny'))return {known:true,shiny:!!egg.shiny};if(egg&&Number.isInteger(egg.so))return {known:true,shiny:egg.so===1};if(!egg||!Number.isInteger(egg.k))return {known:false,shiny:false};return {known:true,shiny:roll('egg',egg.k,0)<eggRateOf(egg)};}catch(e){return {known:false,shiny:false};}}function rateLabel(rate){var den=1/rate;if(isFinite(den)&&Math.abs(den-Math.round(den))<1e-5)return '1/'+Math.round(den);return '约'+(rate*100).toFixed(2)+'%';}var pen=save.pension||{},start=Number(pen.laid);if(!isFinite(start))start=(Number(save.stats&&save.stats.hatched)||0)+((pen.eggs&&pen.eggs.length)||0);var slots=ngPredictionSlots(save),hasDitto=ngPensionDitto(save),canLay=slots.length>0,targets=[],bx=Math.max(0,Math.floor(Number(pen.bx)||0));var base=baseRate(),parentRate=Math.max(Number(P.SHINY_PARENT_RATE)||(1/16),base),mult=Number(P.SHINY_BERRY_MULT)||2;if(canLay){for(var k=start;k<start+2000&&targets.length<6;k++){var r=roll('egg',k,0),need='';if(r<base)need='无条件闪';else if(r<base*mult)need='靛莓果闪';else if(r<parentRate)need='亲代闪';else if(r<parentRate*mult)need='靛莓果亲代闪';else continue;var idx=Math.floor(roll('egg',k,1)*slots.length),entry=slots[idx],m=entry.mon,berry=need.indexOf('靛莓果')>=0,rate=need==='无条件闪'?base:need==='亲代闪'?parentRate:need==='靛莓果亲代闪'?parentRate*mult:base*mult;targets.push({k:k,dist:k-start,slot:entry.slot,parentId:Number(m.id),parentShiny:!!m.shiny,berry:berry,rate:rate,rateLabel:rateLabel(rate),sourceLabel:need,need:need});}}return {API:API,G:G,P:P,serverEgg:serverEgg,baseRate:baseRate(),future:{start:start,targets:targets,slots:slots.length,hasDitto:hasDitto,canLay:canLay,bx:bx},eggs:save&&save.pension&&Array.isArray(save.pension.eggs)?save.pension.eggs:[],eggPrediction:eggPrediction};}function ngSpikyPlacement(s,target,forNormal){var raw=(s.pen&&s.pen.mons)||[],cur=raw[target.slot-1]&&raw[target.slot-1].mon,isPika=cur&&(Number(cur.id)===25||Number(cur.id)===26);var needShinyParent=!forNormal&&!!target.shiny&&!!target.need&&target.need.indexOf('亲代')>=0,already=!!isPika&&(!needShinyParent||!!cur.shiny);if(already)return '已就位：'+ngSlotName(target.slot)+'号位 '+esc(monName(cur.id))+(cur.shiny?'✨':'');return ngSlotName(target.slot)+'号位需放'+(needShinyParent?'闪光皮卡丘/雷丘':'皮卡丘/雷丘');}function ngSpikyMain(s){if(s.owned)return {title:'刺刺耳皮丘',big:'普通＋闪光已齐',sub:'后续刺刺耳蛋只变家族XP'};if(s.spikyEggs.length)return {title:'已有刺刺耳蛋',big:'第 '+s.spikyEggs.map(function(e){return e.k;}).join('、')+' 号蛋',sub:'孵化后按普通／闪光款判断是否保留'};if(!s.r||!s.r.slots||!s.r.slots.length)return {title:'下一只刺刺耳皮丘',big:'没有可放入的位置',sub:'需要百变怪之外的亲代位置',warnSub:true};var title='下一颗普通刺刺耳蛋',target=s.r.hit,pink=false,needNormal=s.needNormal;if(s.needShiny){title='下一颗刺刺耳蛋闪';target=s.r.nextShiny;pink=true;}else if(s.needNormal){title='下一颗普通刺刺耳蛋';target=s.r.nextNormal;}else if(target&&target.shiny){title='下一颗刺刺耳蛋闪';pink=true;}if(!target)return {title:title,big:'20万颗内未预测到',sub:pink?'可按当前持有的皮卡丘/雷丘估算':'按当前可放入的位置预测',pink:pink};var sd=target.dist,near=sd>=0&&sd<=4?(sd===0?'zero':sd===1?'one':'near'):'';var sub=ngSpikyPlacement(s,target,needNormal)+String.fromCharCode(10)+'还需'+sd+'颗';if(pink&&target.need)sub+=' · '+target.need;if(needNormal&&target.shiny)sub+=' · 不喂靛莓果可得普通款';return {title:title,big:'第'+target.k+'号蛋',sub:sub,near:near,pink:pink,shiny:target.shiny,need:target.need,slot:target.slot};}function ngParentRoster(s){var raw=(s.pen&&s.pen.mons)||[];if(!raw.length)return '<i class="ng-roster-empty">空</i>';var eligible={};s.list.forEach(function(x){eligible[x.slot]=1;});var h='<i class="ng-rroster">';raw.forEach(function(x,i){var m=x&&x.mon;if(!m)return;var n=i+1,isD=Number(m.id)===132,ok=!!eligible[n],nm=esc(monName(m.id));h+='<i class="ng-rslot'+(isD?' ng-rslot-ditto':'')+(ok&&m.shiny?' ng-rslot-shiny':'')+(ok||isD?'':' ng-rslot-off')+'"><i class="ng-rno">'+ngSlotName(n)+'</i><i>'+nm+(ok&&m.shiny?'✨':'')+'</i></i>';});return h+'</i>';}function ngPeers(s){var m=ngSpikyMain(s),roster=ngParentRoster(s),shinyParent=s.list.some(function(x){return x.mon.shiny;});var badge=m.near==='zero'?'下一颗就是！':m.near==='one'?'最后1颗！':'临近出现',nearExtra=m.near==='one'?' one':m.near==='zero'?' zero':'',cnt=((s.pen&&s.pen.mons)||[]).length;return '<div class="ng-peers'+(m.near?' ng-near-mode':'')+'"><div class="ng-peer ng-parent'+(shinyParent?' has-shiny':'')+'"><small>寄养屋亲代 · '+cnt+' / 4 位</small><b>'+roster+'</b></div><div class="ng-peer'+(m.near?' near'+nearExtra:'')+'">'+(m.near?'<em class="ng-badge">'+badge+'</em>':'')+'<small class="ng-peer-label">'+esc(m.title)+'<span class="ul-info" tabindex="0" data-tip="nursery-spiky-help" aria-label="刺刺耳皮丘条件">?</span></small><b class="ng-spiky-count ng-spiky-big'+(m.pink?' ng-spiky-pink':'')+'" style="white-space:nowrap">'+esc(m.big)+'</b><span class="ng-spiky-sub'+(m.warnSub?' ng-spiky-warn':m.pink?' ng-spiky-source':'')+'">'+esc(m.sub)+'</span></div></div>';}function ngEggClockNow() { var n=Date.now(); try { var A=window.__pcAPI; if (A && A.Game && typeof A.Game.now === 'function') { var g=Number(A.Game.now()); if (isFinite(g) && g > 0) n=g; } } catch (e) { } return n; } function ngEggTimeLeft(ms) { var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60; return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+sec).slice(-2); } function ngEggTimerHTML(egg) { var hatch=Number(egg && egg.hatchAt),laid=Number(egg && egg.laidAt); if (!isFinite(hatch) || hatch <= 0) return ''; var now=ngEggClockNow(),rem=hatch-now,ready=rem <= 0,pct=0; if (isFinite(laid) && laid > 0 && hatch > laid) pct=Math.max(0,Math.min(100,(now-laid)/(hatch-laid)*100)); if (ready) pct=100; var txt=ready ? '可孵化！' : '<small>还剩</small><b>'+ngEggTimeLeft(rem)+'</b>'; return '<div class="ng-egg-timer'+(ready ? ' ready' : '')+'" data-hatch-at="'+hatch+'" data-laid-at="'+(isFinite(laid) && laid > 0 ? laid : '')+'"><span class="ng-egg-progress"><i style="width:'+pct.toFixed(2)+'%"></i></span><span class="ng-egg-remain">'+txt+'</span></div>'; } function pcltNurseryCountdownTick() { try { if (!box || box.style.display === 'none' || tabName !== 'nursery') return; if (typeof pcltTextSelectionIn === 'function' && pcltTextSelectionIn(box)) return; var nodes=listEl.querySelectorAll('.ng-egg-timer[data-hatch-at]'); if (!nodes.length) return; var now=ngEggClockNow(); for (var i=0;i<nodes.length;i++) { var el=nodes[i],hatch=Number(el.getAttribute('data-hatch-at')),laid=Number(el.getAttribute('data-laid-at')),rem=hatch-now,ready=rem <= 0,pct=0; if (!isFinite(hatch) || hatch <= 0) continue; if (isFinite(laid) && laid > 0 && hatch > laid) pct=Math.max(0,Math.min(100,(now-laid)/(hatch-laid)*100)); if (ready) { pct=100; el.classList.add('ready'); } else el.classList.remove('ready'); var card=el.parentNode; if (card && card.classList) card.classList.toggle('ready',ready); var fill=el.querySelector('.ng-egg-progress i'); if (fill) fill.style.width=pct.toFixed(2)+'%'; var txt=el.querySelector('.ng-egg-remain'); if (txt) { var html=ready ? '可孵化！' : '<small>还剩</small><b>'+ngEggTimeLeft(rem)+'</b>'; if (txt.innerHTML !== html) txt.innerHTML=html; } } } catch (e) { } } function ngBerryTip(t,bx) {
 if(!t||String(t.need||'').indexOf('靛莓果')<0)return null;
 var dist=Math.max(0,Number(t.dist)||0),left=Math.max(0,Math.floor(Number(bx)||0));
 var kind=left<=0?'none':left>dist?'ok':'short';
@@ -3182,7 +3314,7 @@ function pcltSellResultHTML(r) { if (!r) return ''; var ok = !r.failed, detail =
 function pcltSellMainHTML(snap) { if (!snap.ready) return '<div class="sv"><div class="sv-notice">正在读取游戏背包，就绪后会自动刷新…</div></div>'; var pa = pcltSellPlan(snap, 'all'), pk = pcltSellPlan(snap, 'keep'); var h = '<div class="sv">'; if (SELL_UI.notice) h += '<div class="sv-notice">' + pcltToolEsc(SELL_UI.notice) + '</div>'; h += pcltSellResultHTML(SELL_UI.result); h += '<div class="sv-stock"><div><small>当前可出售的进化道具</small><b>' + pcltSellFmt(snap.types) + '<em>种</em> · ' + pcltSellFmt(snap.pieces) + '<em>件</em></b></div><div class="sv-money"><small>全部卖出预计可得</small><b>' + pcltSellFmt(snap.value) + ' ₽</b></div></div>'; h += '<div class="sv-options"><button type="button" class="sv-opt sv-allopt' + (pa.soldPieces ? '' : ' sv-disabled') + '" data-sv-act="choose" data-sv-mode="all"' + (pa.soldPieces ? '' : ' disabled') + '><div class="sv-optmain"><div class="sv-opt-title"><h3>出售所有进化道具</h3><span class="ul-info sv-opt-help" tabindex="0" role="button" data-tip="sell-opt-all" aria-label="出售所有进化道具说明">?</span></div><div class="sv-chips"><span class="sv-chip red">出售 ' + pa.soldTypes + ' 种 · ' + pa.soldPieces + ' 件</span></div></div></button>'; h += '<button type="button" class="sv-opt sv-keepopt' + (pk.soldPieces ? '' : ' sv-disabled') + '" data-sv-act="choose" data-sv-mode="keep"' + (pk.soldPieces ? '' : ' disabled') + '><div class="sv-optmain"><div class="sv-opt-title"><h3>出售所有进化道具<br><em>（各留一个）</em></h3><span class="ul-info sv-opt-help" tabindex="0" role="button" data-tip="sell-opt-keep" aria-label="出售所有进化道具（各留一个）说明">?</span></div><div class="sv-chips"><span class="sv-chip gold">出售 ' + pk.soldTypes + ' 种 · ' + pk.soldPieces + ' 件</span></div></div></button></div></div>'; return h; }
 function pcltSellDialogHTML(snap, mode) { var p = pcltSellPlan(snap, mode), keep = mode === 'keep'; var rows = p.rows.map(function (r) { if (keep) return '<div class="sv-item sv-keepitem' + (r.sellQty ? '' : ' sv-zero') + '"><span class="sv-name">' + pcltToolEsc(r.name) + '</span><span class="sv-qty' + (r.sellQty ? '' : ' sv-zero') + '">' + (r.sellQty ? '卖 ' + r.sellQty + ' · 留 ' + r.keepQty : '不卖 · 留 ' + r.keepQty) + '</span></div>'; return '<div class="sv-item"><span class="sv-name">' + pcltToolEsc(r.name) + '</span><span class="sv-qty">×' + r.count + '</span></div>'; }).join(''); var total = keep ? '出售 <b>' + p.soldTypes + ' 种 · ' + p.soldPieces + ' 件</b> · 保留 <b>' + p.keptTypes + ' 种各 1 个</b>' : '合计 <b>' + p.soldTypes + ' 种 · ' + p.soldPieces + ' 件</b>'; return '<div class="sv-dialog"><div class="sv-dhead"><div><div class="sv-dtitle">' + (keep ? '是否一键出售以下进化道具？' : '是否一键出售所有进化道具？') + '</div></div></div><div class="sv-dmeta"><span>' + (keep ? '出售清单 · 每种保留 1 个' : '出售清单 · 全部库存') + '</span><b>' + p.rows.length + ' 种</b></div><div class="sv-list">' + rows + '</div><div class="sv-total"><span>' + total + '</span><span>预计获得 <b>' + pcltSellFmt(p.value) + ' ₽</b></span></div><div class="sv-hint">' + (keep ? '只有 1 件的道具本次不出售，保留不动。' : '此次选择不保留任何种类。') + '</div><div class="sv-irreversible"><b>该操作不可撤销、没有回购；</b><br>请确认确实要出售这些道具。</div><div class="sv-actions"><button type="button" class="sv-btn" data-sv-act="cancel">取消</button><button type="button" class="sv-btn sv-confirm" data-sv-act="confirm">确认出售</button></div></div>'; }
 function pcltSellExecute() { if (SELL_UI.busy || SELL_UI.step !== 1) return; var A = window.__pcAPI, G = A && A.Game; if (window.__pcltApiLive === false) { SELL_UI.busy = false; SELL_UI.notice = '当前接口来自本地引擎副本（只读预览），不能执行真实出售；请在能把脚本注入页面主世界的浏览器/脚本管理器里再操作。'; if (tabName === 'sell') render(true); return; } var live = pcltSellSnapshot(); if (!G || typeof G.sell !== 'function' || !live.ready || live.sig !== SELL_UI.snapshot) { pcltSellReset(); SELL_UI.notice = '库存或出售价格已变化，已取消本次出售，请重新选择。'; if (tabName === 'sell') render(true); return; } var mode = SELL_UI.mode, plan = pcltSellPlan(live, mode); if (!plan.soldPieces) { pcltSellReset(); SELL_UI.notice = '当前没有可出售的进化道具，请重新选择。'; if (tabName === 'sell') render(true); return; } SELL_UI.busy = true; var result = { mode: mode, done: [], failed: null, earned: 0, totalSold: 0, expected: plan.value, at: Date.now() }; for (var i = 0; i < plan.rows.length; i++) { var row = plan.rows[i]; if (!row.sellQty) continue; var have = 0, q = 0, got = 0, err = ''; try { have = Number(G.itemCount(row.id)) || 0; q = Math.min(row.sellQty, have); if (q > 0) got = Number(G.sell(row.id, q)) || 0; } catch (e) { err = String((e && e.message) || e); } if (!(q > 0) || !(got > 0)) { result.failed = { id: row.id, name: row.name, qty: row.sellQty, reason: err || (q > 0 ? '游戏未接受此次出售' : '库存数量已变化') }; break; } result.done.push({ id: row.id, name: row.name, qty: q, got: got }); result.earned += got; result.totalSold += q; } SELL_UI.busy = false; SELL_UI.step = 0; SELL_UI.mode = ''; SELL_UI.snapshot = ''; SELL_UI.result = result; SELL_UI.notice = ''; try { if (A.App && typeof A.App.refresh === 'function') A.App.refresh(); } catch (e) { } if (tabName === 'sell') { setFoot('一键出售'); render(true); } }
-function pcltSellAction(act, mode) { if (SELL_UI.busy) return; var live = pcltSellSnapshot(); if (act === 'choose') { if (mode !== 'all' && mode !== 'keep') return; var plan = pcltSellPlan(live, mode); if (!plan.soldPieces) return; SELL_UI.mode = mode; SELL_UI.step = 1; SELL_UI.snapshot = live.sig; SELL_UI.result = null; SELL_UI.notice = ''; listEl.scrollTop = 0; render(true); return; } if (act === 'cancel') { pcltSellReset(); listEl.scrollTop = 0; render(true); return; } if (SELL_UI.step > 0 && live.sig !== SELL_UI.snapshot) { var nm = SELL_UI.mode; pcltSellReset(); SELL_UI.notice = '库存或出售价格已变化，已取消本次确认，请重新选择。'; listEl.scrollTop = 0; render(true); return; } if (act === 'confirm' && SELL_UI.step === 1) { pcltSellExecute(); return; } }
+function pcltSellAction(act, mode) { if (SELL_UI.busy) return; var live = pcltSellSnapshot(); if (act === 'choose') { if (mode !== 'all' && mode !== 'keep') return; var plan = pcltSellPlan(live, mode); if (!plan.soldPieces) return; SELL_UI.mode = mode; SELL_UI.step = 1; SELL_UI.snapshot = live.sig; SELL_UI.result = null; SELL_UI.notice = ''; listEl.scrollTop = 0; render(true); return; } if (act === 'cancel') { pcltSellReset(); listEl.scrollTop = 0; render(true); return; } if (SELL_UI.step > 0 && live.sig !== SELL_UI.snapshot) { pcltSellReset(); SELL_UI.notice = '库存或出售价格已变化，已取消本次确认，请重新选择。'; listEl.scrollTop = 0; render(true); return; } if (act === 'confirm' && SELL_UI.step === 1) { pcltSellExecute(); return; } }
 function renderSell(force) { setStatus(''); applyScriptThemeClass(); pcltToolInject(); if (!listEl) return; var snap = pcltSellSnapshot(); if (SELL_UI.busy) { setFoot('一键出售 · 正在出售…'); return; } if (SELL_UI.step > 0 && !force) return; if (SELL_UI.step > 0 && snap.sig !== SELL_UI.snapshot) { pcltSellReset(); SELL_UI.notice = '库存或出售价格已变化，已取消本次确认，请重新选择。'; } var h = '<div id="pclt-sell">' + (SELL_UI.step > 0 ? pcltSellDialogHTML(snap, SELL_UI.mode) : pcltSellMainHTML(snap)) + '</div>'; listEl.innerHTML = h; Array.prototype.forEach.call(listEl.querySelectorAll('[data-sv-act]'), function (b) { b.onclick = function (ev) { if (ev && ev.target && ev.target.closest && ev.target.closest('.sv-opt-help')) return; if (ev && ev.preventDefault) ev.preventDefault(); pcltSellAction(b.getAttribute('data-sv-act'), b.getAttribute('data-sv-mode') || ''); }; }); setFoot(SELL_UI.step > 0 ? '一键出售 · 尚未出售' : '一键出售'); pcltSellSyncIcon(); }
 function renderTools() { setStatus(''); applyScriptThemeClass(); pcltToolInject(); if (!listEl) return; if (!pcltToolsApiReady()) { if (box && box.style.display !== 'none' && tabName === 'tools') pcltToolsRetryWhenReady(); } var h = '<div id="pclt-tools"><div id="pt-view">' + pcltToolDailyHTML() + '</div></div>'; if (listEl.firstElementChild && listEl.firstElementChild.id === 'pclt-tools' && listEl.__pcltToolsPaint === h) { setFoot('每日总览'); return; } listEl.__pcltToolsPaint = h; listEl.innerHTML = h; setFoot('每日总览'); } function renderTowerTool() { if (window.__pcltInfoTipOpen && window.__pcltInfoTipOpen()) return; setStatus(''); applyScriptThemeClass(); pcltToolInject(); if (!listEl) return; var h = '<div id="pclt-tools" class="pt-tower-embed">' + pcltToolTowerHTML() + '</div>'; if (listEl.firstElementChild && listEl.firstElementChild.id === 'pclt-tools' && listEl.__pcltToolsPaint === h) { setFoot('爬塔模拟'); return; } listEl.__pcltToolsPaint = h; listEl.innerHTML = h; setFoot('爬塔模拟'); var trialBtn = listEl.querySelector('#pclt-tower-trial-btn'); if (trialBtn) trialBtn.onclick = pcltTowerTrialClick; var trialCount = listEl.querySelector('#pclt-tower-trial-count'); if (trialCount) { var trialCountBtns = trialCount.querySelectorAll('.pt-tw-segbtn'); for (var tci = 0; tci < trialCountBtns.length; tci++) { trialCountBtns[tci].onclick = function () { var ts = PCLT_TOWER_TRIAL; if (ts.running) return; var n = Number(this.getAttribute('data-runs')) || 5; ts.batchRuns = (n === 10 || n === 20) ? n : 5; if (tabName === 'tower') renderTowerTool(); }; } } var detailBtn = listEl.querySelector('#pclt-tower-detail-btn'); if (detailBtn) detailBtn.onclick = function () { var d = listEl.querySelector('#pclt-tower-details'); if (!d) return; var open = d.style.display !== 'none'; d.style.display = open ? 'none' : 'block'; this.setAttribute('aria-expanded', open ? 'false' : 'true'); this.textContent = open ? '查看每局明细 ▾' : '收起每局明细 ▴'; }; } function pcltToolDailyHTML() { var A = window.__pcAPI; if (!A || !A.Game) return '<div class="pt-card"><div class="pt-title">每日总览</div><div class="pt-muted">正在读取游戏数据，就绪后会自动刷新…' + (window.__pcltCaptureNote ? window.__pcltCaptureNote() : '') + '</div></div>'; var G = A.Game, S = G.S || {}, now = Date.now(), date = ''; try { date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(now)); } catch (e) { } var pdHead = '<div class="pd-head"><div class="pt-title pd-title">每日状态摘要</div><div class="pd-date">游戏日期：' + pcltToolEsc(date || '—') + '（巴黎）</div></div>'; var pdTiles = ''; var ug = ''; try { ug = underDailyLeft(); } catch (e) { } var ugLeft = ug ? String(ug).split('/')[0] : ''; pdTiles += '<div class="pd-stat"><small>地下探险</small><b class="' + (ug ? (Number(ugLeft) > 0 ? 'pt-warn' : 'pt-good') : 'pd-neutral') + '">' + pcltToolEsc(ug || '—') + '</b></div>'; var tw = S.tower || {}, week = ''; try { week = A.Tower.weekKey(); } catch (e) { } var best = tw.best && tw.best.week === week ? tw.best : null; var pdMoodHTML = '<div><small>当前交易市场情绪</small><b class="pd-neutral">—</b></div>'; var pdRushHTML = '<div class="pd-rush"><small>下一次「火爆」市场</small><b class="pd-neutral">—</b></div>'; try { var WT = A.WorldTrade; if (WT && WT.moodLevel) { var lv = Number(WT.moodLevel(now)), names = ['平静', '正常', '繁忙', '抢购'], sp = Number(WT.speed(now)); var moodText = (names[lv] || '未知') + ' · 速度×' + sp + (lv === 3 ? ' · 金色时段' : ''); pdMoodHTML = '<div><small>当前交易市场情绪</small><b' + (lv === 3 ? ' class="pt-warn"' : '') + '>' + pcltToolEsc(moodText) + '</b></div>'; var nextRush = '近期暂无'; try { if (Number(WT.moodLevel(now)) === 3) nextRush = '现在！'; else { var rushDay = new Date(now); rushDay.setHours(0, 0, 0, 0); var rushAt = Math.floor(now / 60000) * 60000 + 60000, rushLimit = rushAt + 7 * 86400000; for (; rushAt < rushLimit; rushAt += 60000) { if (Number(WT.moodLevel(rushAt)) === 3) { var rushD = new Date(rushAt), rushTime = ('0' + rushD.getHours()).slice(-2) + ':' + ('0' + rushD.getMinutes()).slice(-2); var rushDayDiff = Math.round((new Date(rushD.getFullYear(), rushD.getMonth(), rushD.getDate()).getTime() - rushDay.getTime()) / 86400000); nextRush = rushDayDiff === 0 ? rushTime : (rushDayDiff === 1 ? '明日 ' + rushTime : (rushDayDiff === 2 ? '后天 ' + rushTime : rushDayDiff + '天后 ' + rushTime)); break; } } } } catch (errRush) { nextRush = '暂时无法预测'; } var rushCls = nextRush.indexOf(':') > 0 || nextRush === '现在！' ? 'pt-warn' : ''; pdRushHTML = '<div class="pd-rush"><small>下一次「火爆」市场</small><b' + (rushCls ? ' class="' + rushCls + '"' : '') + '>' + pcltToolEsc(nextRush) + '</b></div>'; } } catch (e) { } var pdMarket = '<div class="pd-market">' + pdMoodHTML + pdRushHTML + '</div>'; var todayKey = ''; try { todayKey = A.Raids.dateKey(); } catch (e) { todayKey = date; } var cw = ''; try { cw = A.CandyRun && A.CandyRun.why ? A.CandyRun.why() : ''; } catch (e) { } var candyRuns = 0, candyMax = 2; try { if (A.CandyRun) { if (typeof A.CandyRun.runsToday === 'function') candyRuns = Number(A.CandyRun.runsToday()) || 0; if (candyRuns === 0 && S.candy && S.candy.played === todayKey) candyRuns = Number(S.candy.runs) || 1; if (typeof A.CandyRun.perDay === 'function') candyMax = Number(A.CandyRun.perDay()) || 2; } } catch (e) { } var candyActive = cw === 'running' || !!(S.candy && S.candy.run); var candyFinished = !candyActive && (cw === 'played' || candyRuns >= candyMax); var candyText = cw === 'locked' ? '未解锁' : candyActive ? '今日进行中' : candyFinished ? '今日已完成' : candyRuns + '/' + candyMax; var candyClass = cw === 'locked' ? '' : candyFinished ? 'pt-good' : 'pt-warn'; var candyIsCount = candyText === (candyRuns + '/' + candyMax); pdTiles += '<div class="pd-stat"><small>糖果工厂</small><b class="' + (candyIsCount ? '' : 'pd-word ') + (candyClass || 'pd-neutral') + '">' + pcltToolEsc(candyText) + '</b></div>'; var bw = ''; try { bw = A.BlocBoss && A.BlocBoss.why ? A.BlocBoss.why() : ''; } catch (e) { } var blocRuns = 0, blocMax = 2; try { if (A.BlocBoss) { if (typeof A.BlocBoss.runsToday === 'function') blocRuns = Number(A.BlocBoss.runsToday()) || 0; if (blocRuns === 0 && S.bloc && S.bloc.played === todayKey) blocRuns = Number(S.bloc.runs) || 1; if (typeof A.BlocBoss.perDay === 'function') blocMax = Number(A.BlocBoss.perDay()) || 2; } } catch (e) { } var blocActive = bw === 'running'; var blocFinished = !blocActive && (bw === 'played' || blocRuns >= blocMax); var blocText = bw === 'locked' ? '未解锁' : blocActive ? '今日进行中' : blocFinished ? '今日已完成' : blocRuns + '/' + blocMax; var blocClass = bw === 'locked' ? '' : blocFinished ? 'pt-good' : 'pt-warn'; var blocIsCount = blocText === (blocRuns + '/' + blocMax); pdTiles += '<div class="pd-stat"><small>宝可方块首领</small><b class="' + (blocIsCount ? '' : 'pd-word ') + (blocClass || 'pd-neutral') + '">' + pcltToolEsc(blocText) + '</b></div>'; var pdRaidHTML = ''; var regs = []; try { regs = A.Raids && A.Raids.regions ? A.Raids.regions() : []; } catch (e) { } var rmap = { kanto: '关都', johto: '城都', hoenn: '丰缘', sinnoh: '神奥', unova: '合众', kalos: '卡洛斯' }, caught = [], miss = []; regs.forEach(function (r) { var ok = false; try { ok = !!A.Raids.done(r.key); } catch (e) { } (ok ? caught : miss).push(rmap[r.key] || r.name || r.key); }); if (regs.length) { if (caught.length) pdRaidHTML = '<div class="pd-raid"><small>今日团体战</small><b class="pt-good">今日已捕获</b></div>'; else { var raidToday = dailyParisDate(); if (!DAILY.busy && DAILY.day && DAILY.day !== raidToday) { DAILY.data = null; DAILY.error = ''; DAILY.day = ''; } if (!DAILY.busy && !DAILY.data && !DAILY.error && DAILY.day !== raidToday) readDailyRaids(); var raidDrawText = '读取首抽/重抽中…', raidDrawCls = 'pt-warn'; if (DAILY.data && DAILY.data.day === raidToday) { var raidDrawName = function (k) { var id = k && DAILY.data.bosses ? DAILY.data.bosses[k] : null; return id ? dailyMonName(id) + ' ✨' : '—'; }; if (DAILY.data.first || DAILY.data.reroll) raidDrawText = '首抽：' + raidDrawName(DAILY.data.first) + ' · 重抽：' + raidDrawName(DAILY.data.reroll); else { raidDrawText = '暂无法预测首抽/重抽'; raidDrawCls = ''; } } else if (DAILY.error) { raidDrawText = '首抽/重抽暂时读不到'; raidDrawCls = ''; } pdRaidHTML = '<div class="pd-raid"><small>今日团体战</small><b' + (raidDrawCls ? ' class="' + raidDrawCls + '"' : '') + '>' + pcltToolEsc(raidDrawText) + '</b></div>'; } } else pdRaidHTML = '<div class="pd-raid"><small>今日团体战</small><b class="pd-neutral">暂时读不到分区状态</b></div>'; var shinyTradeHTML = '暂时读不到次数'; try { var sDay = A.WorldTrade.day(), sCaps = A.WorldTrade.caps(); if (sDay && Array.isArray(sDay.ns) && Array.isArray(sCaps) && sCaps.length >= 3) { var sLabels = ['常见', '少见', '稀有']; shinyTradeHTML = ''; for (var si = 0; si < 3; si++) shinyTradeHTML += '<span class="pd-quota pd-q' + si + '">' + sLabels[si] + ' ' + (Number(sDay.ns[si]) || 0) + '/' + (Number(sCaps[si]) || 0) + '</span>'; } } catch (errShiny) { } var pdExchange = '<div class="pd-exchange"><small>今日异色交换次数</small><div class="pd-quotas">' + shinyTradeHTML + '</div></div>'; var arceusCaught = false, arceusKnown = false; try { if (A.WorldBoss && typeof A.WorldBoss.caught === 'function') { arceusCaught = !!A.WorldBoss.caught(); arceusKnown = true; } } catch (e) { } var arcHTML = ''; if (arceusKnown) arcHTML = '<div class="pd-soft"><small>阿尔宙斯</small><b class="' + (arceusCaught ? 'pt-good' : 'pt-warn') + '">' + (arceusCaught ? '本周期已捕获' : '本周期未捕获') + '</b></div>'; else arcHTML = '<div class="pd-soft"><small>阿尔宙斯</small><b class="pd-neutral">暂时读不到捕获状态</b></div>'; var towerEggs = 0; try { if (A.Tower && typeof A.Tower.eggsWaiting === 'function') towerEggs = Math.max(0, Number(A.Tower.eggsWaiting()) || 0); } catch (e) { } var towerBestText = best ? ('第 ' + best.floor + ' 层') : '本周暂无记录'; var towerHTML = ''; if (towerEggs > 0) towerHTML = '<div class="pd-soft"><small>对战塔本周最佳</small><b><span class="' + (best ? 'pt-good' : 'pt-warn') + '">' + pcltToolEsc(towerBestText) + '</span> <span class="pt-warn">· 异色蛋待领取 × ' + towerEggs + '</span></b></div>'; else towerHTML = '<div class="pd-soft"><small>对战塔本周最佳</small><b class="' + (best ? 'pt-good' : 'pt-warn') + '">' + pcltToolEsc(towerBestText) + '</b></div>'; var pdWeekly = '<div class="pd-weekly">' + arcHTML + towerHTML + '</div>'; var nx = null; try { if (A.MegaRaid && typeof A.MegaRaid.next === 'function') nx = A.MegaRaid.next(now); } catch (e) { } PCLT_TOOLS.raidBossByWeek=PCLT_TOOLS.raidBossByWeek||{}; if(nx&&nx.boss&&nx.week)PCLT_TOOLS.raidBossByWeek[nx.week]=Number(nx.boss); var pdRaidNow = false; try { pdRaidNow = !!(A.MegaRaid && typeof A.MegaRaid.weekKey === 'function' && A.MegaRaid.weekKey(now) === date); } catch (e) { } var pdLiveBoss = 0; if(pdRaidNow){ try{ if(typeof A.MegaRaid.boss === 'function')pdLiveBoss=Number(A.MegaRaid.boss())||0; }catch(e){} try{ if(!pdLiveBoss&&typeof A.MegaRaid.week === 'function'){var _mw=A.MegaRaid.week(); if(_mw&&_mw.week===date)pdLiveBoss=Number(_mw.boss)||0;} }catch(e){} try{ var _mf=A.DayFile&&A.DayFile.file&&A.DayFile.file.mega; if(!pdLiveBoss&&_mf&&_mf.week===date)pdLiveBoss=Number(_mf.boss)||0; }catch(e){} try{ if(!pdLiveBoss&&PCLT_TOOLS.raidBossByWeek[date])pdLiveBoss=Number(PCLT_TOOLS.raidBossByWeek[date])||0; }catch(e){} } var pdNextHTML = ''; if (pdRaidNow) pdNextHTML = pdLiveBoss ? '<div class="pd-next pd-next-now"><span class="pd-live-prefix">传说超级团体战</span><b class="pd-live-boss">' + pcltToolEsc(pcltToolName(pdLiveBoss)) + '</b><span class="pd-live-suffix">正在进行！</span></div>' : '<div class="pd-next pd-next-now"><span class="pd-live-fallback">传说超级团体战正在进行！</span></div>'; else if (nx && nx.boss) pdNextHTML = '<div class="pd-next"><small>下期传说超级团体战预告</small><b class="pt-warn">' + pcltToolEsc(pcltToolName(nx.boss) + (nx.week ? ' · ' + nx.week : '')) + '</b></div>'; else { pdNextHTML = '<div class="pd-next"><small>下期传说超级团体战预告</small><b class="pd-neutral">官方预告暂未加载，点右上角刷新重试</b></div>'; if (!PCLT_TOOLS.dfTried) { PCLT_TOOLS.dfTried = true; try { var DF = A.DayFile; if (DF && typeof DF.get === 'function') Promise.resolve(DF.get()).then(function () { if (typeof tabName !== 'undefined' && tabName === 'tools' && document.getElementById('pclt-tools')) renderTools(); }, function () { }); } catch (e) { } } } return '<div class="pt-card pd-card">' + pdHead + '<div class="pd-stats">' + pdTiles + '</div>' + pdMarket + pdRaidHTML + pdExchange + pdWeekly + pdNextHTML + '</div>'; } function pcltToolDupShinyHTML(A,G,S){var map={};(S.mons||[]).forEach(function(m){if(!m||!m.shiny)return;var k=Number(m.id);if(!isFinite(k))return;(map[k]=map[k]||[]).push(m);});var dup=Object.keys(map).map(function(k){var ok=false;try{ok=!!G.shinyTradeOk(Number(k));}catch(e){}return {id:Number(k),list:map[k],ok:ok};}).filter(function(g){return g.list.length>1;}).sort(function(a,b){return (Number(b.ok)-Number(a.ok))||(b.list.length-a.list.length)||(a.id-b.id);});if(!dup.length)return '<div class="pd-head"><div class="pt-title pd-title">重复异色提醒</div></div><div class="pt-muted">BOX里暂时没有同一形态的重复异色。</div>';var extras=dup.reduce(function(sum,g){return sum+g.list.length-1;},0),limit=8;var h='<div class="pd-head"><div class="pt-title pd-title">重复异色提醒</div></div>';h+='<div class="pd-stats pt-dup-summary"><div class="pd-stat"><small>重复种类</small><b>'+dup.length+' 种</b></div><div class="pd-stat"><small>合计多出</small><b>'+extras+' 只</b></div></div>';function dupCard(g){return '<div class="pt-dup-item'+(g.ok?' ok':'')+'"><div class="pt-dup-line"><span class="pt-dup-name">'+pcltToolEsc(pcltToolDupName(g.id))+' <i>✨</i></span><span class="pt-dup-count">×'+g.list.length+'</span></div><div class="pt-dup-sub">多出 '+(g.list.length-1)+' 只'+(g.ok?' <em>· 可交易</em>':'')+'</div></div>';}h+='<div class="pt-dup-grid">'+dup.slice(0,limit).map(dupCard).join('')+'</div>';if(dup.length>limit){var rest=dup.slice(limit);h+='<details class="pt-dup-more"><summary>展开查看其余 '+rest.length+' 种重复异色</summary><div class="pt-dup-grid">'+rest.map(dupCard).join('')+'</div></details>';}return h+'<div class="pt-muted" style="margin-top:6px">是否交易仍受当日额度与目标条件限制。</div>';}function renderDupShinyTool() {setStatus('');applyScriptThemeClass();pcltToolInject();if(!listEl)return;var A=window.__pcAPI,G=A&&A.Game,S=(G&&G.S)||{},ready=!!(G&&G.S);if(!ready)pcltToolsRetryWhenReady();var body=ready?pcltToolDupShinyHTML(A,G,S):'<div class="pd-head"><div class="pt-title pd-title">重复异色提醒</div></div><div class="pt-muted">正在读取游戏数据，就绪后会自动刷新…</div>';var h='<div id="pclt-tools" class="pt-dup-embed"><div class="pt-card pd-card">'+body+'</div></div>';if(listEl.firstElementChild&&listEl.firstElementChild.id==='pclt-tools'&&listEl.__pcltToolsPaint===h){setFoot('重复异色');return;}listEl.__pcltToolsPaint=h;listEl.innerHTML=h;setFoot('重复异色');}function pcltTowerTrialBatch(s) { var b = Number(s && s.batchRuns) || 5; return (b === 10 || b === 20) ? b : 5; }
 function pcltTowerTrialPlotHtml(samples, min, max, avg) {
@@ -3421,8 +3553,9 @@ function pcltToolTowerHTML() {
     return '<div class="pt-card"><div class="pt-muted">预测暂时失败：' + pcltToolEsc(e.message || e) + '</div></div>';
   }
 }
-function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: 'Mega 石', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) box.classList.toggle('lc-mode', tabName === 'loop');
-pcltApplyOuterFrame(tabName==='mega'||tabName==='under'||tabName==='shiny'||tabName==='nursery'||tabName==='taste'||tabName==='trade'||tabName==='tower'||tabName==='loop'||tabName==='settings'||tabName==='sell'?'list':'');
+function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: '', special: '', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) box.classList.toggle('lc-mode', tabName === 'loop');
+pcltApplyOuterFrame(tabName==='mega'||tabName==='special'||tabName==='under'||tabName==='shiny'||tabName==='nursery'||tabName==='taste'||tabName==='trade'||tabName==='tower'||tabName==='loop'||tabName==='settings'||tabName==='sell'?'list':'');
+if (listEl) listEl.style.overflow = (tabName === 'mega' || tabName === 'special') ? 'hidden' : '';
 if (tabName === 'super') { hideCandyTab(); hideBlocTab(); renderRaidTab(); try { if (window.__pcltSimHub) window.__pcltSimHub.show(box.querySelector('#pclt-mg-raid')); } catch (e) { } pcltApplyOuterFrame('super'); return; }
 if (tabName === 'candy') { hideRaidTab(); hideBlocTab(); renderCandyTab(); pcltApplyOuterFrame('candy'); return; }
 if (tabName === 'bloc') { hideRaidTab(); hideCandyTab(); renderBlocTab(); pcltApplyOuterFrame('bloc'); return; } if (tabName === 'free') { tabName = 'super'; render(force); return; }
@@ -3448,6 +3581,7 @@ if (tabName === 'tower') return renderTowerTool();
 if (tabName === 'loop') return renderChapterLoops();
 if (tabName === 'settings') return renderSettings();
 if (tabName === 'trade') return renderTradeTab();
+if (tabName === 'special') return renderSpecial();
 return renderMega();
 }
 function megaFamState(r, sel) {
@@ -3456,181 +3590,1387 @@ for (var i = 0; i < C.length; i++) { if (raw ? (rg && ST.regionOf(i).key !== rg)
 return { known: seen > 0, ok: seen === 0 };
 } catch (e) { return { known: false, ok: true }; }
 }
-function rowHot(r, sel, famSt) {
-if (r.noHot) return false;
-if (r.owned && r.owned.g && r.owned.s) return false; if (r.fam && famSt && famSt.known && !famSt.ok) return false;
-if (r.bossKey) return megaBossNow(r.bossKey, slotNow());
-var w = r.when;
-if (!w) return true;   // 无天气/昼夜限制 = 随时可刷
-if (w === 'day' || w === 'night') {
-var h = new Date().getHours();
-return (w === 'day') === (h >= 8 && h < 20);
+/* ===== 3.72 Mega 石方格图鉴 + 特殊相遇 ===== */
+function megaAllEntries(save) {
+  var groups = buildGroups(save), entries = [];
+  var charNames = { 'charizardite-x': '喷火龙X', 'charizardite-y': '喷火龙Y' };
+  groups.forEach(function (g, ci) {
+    g.rows.forEach(function (r) {
+      if (r.multiGem && r.gemKeys && r.gemKeys.length > 1) {
+        r.gemKeys.forEach(function (gk) {
+          entries.push({ row: r, cat: ci, key: gk, label: charNames[gk] || (NAMES[gk] || gk), sprite: MEGA_SPRITE_ID[gk] || 0 });
+        });
+      } else {
+        var gk = r.gemKey || (r.gemKeys && r.gemKeys[0]) || '';
+        entries.push({ row: r, cat: ci, key: gk, label: r.label, sprite: MEGA_SPRITE_ID[gk] || 0 });
+      }
+    });
+  });
+  return { groups: groups, entries: entries };
 }
-var key = r.wxKey || (r.alts && r.alts[sel] && r.alts[sel].raw) || '';
-return !!key && wxAt(key, slotNow()) === w;
+function megaEntryOwned(e, save) {
+  if (e.row.multiGem && e.key) return { g: hasGem('g', e.key, save), s: hasGem('s', e.key, save) };
+  return e.row.owned || { g: false, s: false };
+}
+function megaEntryCond(e) { return e.row.tileCond || e.row.cond || ''; }
+function megaTargetCond(e, shiny) {
+  if (e && e.key === 'metagrossite') return shiny ? '对战塔 200 层' : '对战塔 165 层';
+  return megaEntryCond(e);
+}
+function megaEntryTargetCond(e, info) {
+  var o = info && info.owned;
+  if (e && e.key === 'metagrossite' && o && o.g && o.s) return '对战塔 165 / 200 层';
+  return megaTargetCond(e, !!(o && o.g && !o.s));
+}
+function megaEntryNow(e) {
+  var r = e.row;
+  if (!r || r.noHot) return null;
+  var dynamic = false, ok = true, h = new Date().getHours(), isDay = h >= 8 && h < 20, slot = slotNow();
+  if (r.when) {
+    dynamic = true;
+    if (r.when === 'day' || r.when === 'night') { if ((r.when === 'day') !== isDay) ok = false; }
+    else {
+      var wxKey = r.wxKey || (r.alts && r.alts[0] && r.alts[0].raw) || '';
+      if (!WX_WEATHER || !WX_WEATHER[r.when] || !wxKey || wxAt(wxKey, slot) !== r.when) ok = false;
+    }
+  }
+  if (r.bossKey) { dynamic = true; if (!megaBossNow(r.bossKey, slot)) ok = false; }
+  if (r.fam) { var fs = megaFamState(r, 0); if (fs && fs.known) { dynamic = true; if (!fs.ok) ok = false; } }
+  if (!dynamic) return true; /* 无天气/昼夜限制 = 随时可刷 */
+  return ok;
+}
+function megaDetailMissingNeed(e, shiny) {
+  var cond = megaTargetCond(e, !!shiny) || '';
+  if (!cond) return shiny ? '缺异色' : '缺普通';
+  return '需 ' + (shiny ? '异色' : '普通') + cond;
+}
+function megaFmtNext(n, row, key) {
+  if (!n) return '';
+  if (n.nextText) return n.nextText;
+  var u = row.unit || n.unit || '场';
+  var d = n.dist === 0 ? ('下一' + u) : ('差' + n.dist + u);
+  var s = d + '→' + (n.shiny ? '异色' : '普通');
+  if (row.multiGem && n.gem === key) s += (/[-_]x$/i.test(n.gem) ? 'X' : /[-_]y$/i.test(n.gem) ? 'Y' : '');
+  if (n.waitBattles > 0) s += ' · 冷却' + n.waitBattles + '场';
+  return s;
+}
+function megaDualDef(e, r) {
+  var i;
+  if (r.bossKey) { for (i = 0; i < BOSSES.length; i++) if (BOSSES[i].key === r.bossKey) return BOSSES[i]; return null; }
+  if (r.fam) {
+    for (i = 0; i < DROPS.length; i++) {
+      var d = DROPS[i];
+      if (d.tag === r.key) return d;
+      if (Array.isArray(d.gem) ? d.gem.indexOf(e.key) >= 0 : d.gem === e.key) return d;
+    }
+    return null;
+  }
+  if (r.team) { for (i = 0; i < SPOTS.length; i++) if (SPOTS[i].gem === e.key) return SPOTS[i]; return null; }
+  return null;
+}
+function megaWildDual(e, r, save) {
+  var res = { g: null, s: null }, def = megaDualDef(e, r);
+  if (!def || !def.rate) return res;
+  var tag = def.tag || (Array.isArray(def.gem) ? def.gem[0] : def.gem);
+  var list = [].concat(def.gem || e.key);
+  var target = e.key;
+  var m = save.mega || {}, nStore = m.n || {}, ndStore = m.nd || {};
+  var fromMap = { 0.01: 100, 0.015: 75, 0.03: 50 };
+  var from = fromMap[def.rate] != null ? fromMap[def.rate] : Math.round(1.5 / def.rate);
+  var ownG = {}, ownS = {};
+  list.forEach(function (k) { ownG[k] = hasGem('g', k, save); ownS[k] = hasGem('s', k, save); });
+  var ownedAny = list.some(function (k) { return ownG[k] || ownS[k]; });
+  var start = Number(nStore[tag]) || 0;
+  var dry = ndStore[tag] != null && isFinite(+ndStore[tag]) ? Number(ndStore[tag]) : (ownedAny ? 0 : start);
+  var c = start, total = 0;
+  for (var guard = 0; guard < 400000; guard++) {
+    var chance = Math.min(1, def.rate + Math.max(0, dry + 2 - from) * 0.005);
+    if (roll('gem:' + tag, c, 0) >= chance) { dry++; c++; total++; continue; }
+    var pool = list.filter(function (k) { return !(ownG[k] && ownS[k]); });
+    if (!pool.length) break;
+    var gk = pool[Math.min(pool.length - 1, Math.floor(roll('gem:' + tag, c, 1) * pool.length))];
+    var shiny = ownG[gk] ? true : ownS[gk] ? false : roll('gem:' + tag, c, 2) < 0.1;
+    if (shiny) ownS[gk] = true; else ownG[gk] = true;
+    total++;
+    if (gk === target) {
+      if (shiny && res.s == null) res.s = { dist: total - 1 };
+      if (!shiny && res.g == null) res.g = { dist: total - 1 };
+      if (ownG[target] && ownS[target]) break;
+    }
+    c++; dry = 0;
+    if (res.g != null && res.s != null) break;
+  }
+  return res;
+}
+function megaWildNextForGem(key, o, r, save) {
+  if (!o || (o.g && o.s)) return null;
+  var wd = megaWildDual({ key: key }, r, save);
+  if (o.g) return wd.s ? { dist: wd.s.dist, gem: key, shiny: true } : null;
+  if (o.s) return wd.g ? { dist: wd.g.dist, gem: key, shiny: false } : null;
+  if (wd.g && wd.s) return wd.s.dist < wd.g.dist ? { dist: wd.s.dist, gem: key, shiny: true } : { dist: wd.g.dist, gem: key, shiny: false };
+  if (wd.g) return { dist: wd.g.dist, gem: key, shiny: false };
+  if (wd.s) return { dist: wd.s.dist, gem: key, shiny: true };
+  return null;
+}
+function megaSpotDual(e, r, save) {
+  var res = { g: null, s: null }, def = megaDualDef(e, r), gem = e.key, m = save.mega || {};
+  if (!def) return res;
+  var waiting = m.wait || {};
+  if (Object.prototype.hasOwnProperty.call(waiting, gem)) {
+    var pendingShiny = !!waiting[gem];
+    return pendingShiny ? { g: null, s: '已出异色 · 待领取' } : { g: '已出普通 · 待领取', s: null };
+  }
+  var start = Number((m.q || {})[gem]) || 0;
+  var qdRaw = (m.qd || {})[gem];
+  var ownG = hasGem('g', gem, save), ownS = hasGem('s', gem, save);
+  var ownAny = ownG || ownS;
+  var qd = qdRaw != null && isFinite(+qdRaw) ? Number(qdRaw) : (ownAny ? 0 : Math.max(0, Math.floor(start)));
+  var qb = Number((m.qb || {})[gem]) || 0, battles = Number((save.stats || {}).battles) || 0;
+  var waitBattles = Math.max(0, qb + 15 - battles);
+  var c = start, total = 0;
+  for (var guard = 0; guard < 200000; guard++) {
+    var chance = Math.min(1, 0.01 + Math.max(0, qd + 2 - 35) * 0.005);
+    if (roll('spot:' + gem, c, 0) >= chance) { qd++; c++; total++; continue; }
+    var shiny = ownG ? true : ownS ? false : roll('spot:' + gem, c, 1) < 0.1;
+    if (shiny ? ownS : ownG) { c++; total++; continue; }
+    total++;
+    if (shiny) { ownS = true; if (res.s == null) res.s = { dist: total - 1, waitBattles: waitBattles }; }
+    else { ownG = true; if (res.g == null) res.g = { dist: total - 1, waitBattles: waitBattles }; }
+    if (ownG && ownS) break;
+    qd = 0; c++;
+  }
+  return res;
+}
+function megaBossDual(e, r, save) {
+  var res = { g: null, s: null }, def = megaDualDef(e, r);
+  if (!def) return res;
+  var key = def.key || e.key, m = save.mega || {};
+  var start = Number((m.r || {})[key]) || 0;
+  var dry = (m.dry || {})[key] || null;
+  var n = dry ? Number(dry.n) || 0 : start;
+  var sDry = dry ? Number(dry.s) || 0 : Math.floor(start * 0.1);
+  var ownN = hasGem('g', key, save), ownS = hasGem('s', key, save);
+  for (var c = start; c < start + 20000; c++) {
+    var bs = ownN || !!def.shiny || roll('mraid:' + key, c, 0) < 0.1;
+    var chance;
+    if (def.gem != null) {
+      chance = def.gem;
+    } else {
+      var me = (bs ? sDry : n) + 2;
+      var from = bs ? 10 : 30, step = bs ? 0.01 : 0.005;
+      chance = Math.min(1, 0.03 + Math.max(0, me - from) * step);
+    }
+    var hit = roll('mraid:' + key, c, 1) < chance;
+    var owned = bs ? ownS : ownN;
+    if (hit && !owned) {
+      if (bs) { ownS = true; if (res.s == null) res.s = { dist: c - start }; }
+      else { ownN = true; if (res.g == null) res.g = { dist: c - start }; }
+      if (ownN && ownS) break;
+    }
+    if (!owned) {
+      if (hit) { if (bs) sDry = 0; else n = 0; }
+      else { if (bs) sDry++; else n++; }
+    }
+  }
+  return res;
+}
+function megaGeodeDual(key, save) {
+  var res = { g: null, s: null }, drops = [];
+  try { drops = simulateGeodes(save, 5000); } catch (e) { return res; }
+  for (var i = 0; i < drops.length; i++) {
+    var d = drops[i];
+    if (!d || d.key !== key) continue;
+    var obj = { dist: Math.max(0, (Number(d.n) || 1) - 1) };
+    if (d.shiny) { if (res.s == null) res.s = obj; }
+    else { if (res.g == null) res.g = obj; }
+    if (res.g && res.s) break;
+  }
+  return res;
+}
+function megaEntryInfo(e, save) {
+  var o = megaEntryOwned(e, save), r = e.row, done = o.g && o.s;
+  var n = r.next || null;
+  if (r.multiGem && r.nextByKey && Object.prototype.hasOwnProperty.call(r.nextByKey, e.key)) n = r.nextByKey[e.key];
+  else if (r.multiGem && n && n.gem && n.gem !== e.key) n = null;
+  var txt = '', cls = '';
+  if (done) { txt = '普通✓ 异色✓'; cls = 'done'; }
+  else if (!o.g && !o.s) {
+    if (n) { txt = megaFmtNext(n, r, e.key); cls = n.shiny ? 'shiny' : 'todo'; }
+    else if (r.nextText) { txt = r.nextText; cls = 'todo'; }
+    else if (r.prog) { txt = statusOf(r).t; cls = 'todo'; }
+    else { txt = '未得'; cls = 'todo'; }
+  } else if (o.g) {
+    txt = n ? megaFmtNext(n, r, e.key) : '缺异色'; cls = 'shiny';
+  } else {
+    txt = n ? megaFmtNext(n, r, e.key) : '缺普通'; cls = 'part';
+  }
+  var badge, bcls;
+  if (done) { badge = '已得'; bcls = 'done'; }
+  else if (o.g) { badge = '缺异'; bcls = 'part'; }
+  else if (o.s) { badge = '缺普'; bcls = 'part'; }
+  else { badge = '未得'; bcls = 'todo'; }
+  var stTxt = done ? '已获得' : (o.g ? '已得普通' : (o.s ? '已得异色' : '未获得'));
+  return { owned: o, done: done, next: n, txt: txt, tcls: cls, badge: badge, bcls: bcls, stTxt: stTxt };
+}
+/* ===== 宝可梦图标缓存 / Mega 图标定位 ===== */
+var PCLT_MON_ICON_IDS = [70031,70061,70062,70091,70151,70181,70651,70801,70941,71151,71271,71301,71421,71811,72081,72121,72141,72291,72481,72541,72571,72601,72821,73021,73031,73061,73081,73101,73191,73231,73341,73541,73591,73621,73731,73761,74281,74451,74481,74601,74751,75311,479,47901,47902,47903,47904,47905,610,490,636,442,718];
+var PCLT_MON_ICON_URL = {};
+var PCLT_MON_ICON_STARTED = false;
+var MEGA_ICON_BOX = { 70031:[10,13,46,42],70061:[8,11,46,43],70062:[10,12,44,42],70091:[13,14,37,40],70151:[10,11,45,43],70181:[10,14,49,40],70651:[9,8,48,46],70801:[17,15,32,38],70941:[8,16,46,38],71151:[13,19,42,35],71271:[8,17,53,37],71301:[10,7,47,47],71421:[11,18,47,37],71811:[18,14,34,39],72081:[5,11,52,44],72121:[18,16,32,38],72141:[11,8,48,44],72291:[15,12,34,41],72481:[19,13,39,40],72541:[14,12,42,39],72571:[18,13,34,40],72601:[14,20,39,35],72821:[23,19,29,35],73021:[18,21,35,33],73031:[13,17,36,36],73061:[14,15,42,37],73081:[12,13,46,40],73101:[15,14,42,40],73191:[18,11,37,41],73231:[13,13,41,40],73341:[13,9,42,46],73541:[14,13,40,40],73591:[15,15,43,37],73621:[19,18,30,35],73731:[10,19,43,32],73761:[13,21,42,33],74281:[16,17,39,35],74451:[20,21,39,31],74481:[17,20,28,36],74601:[14,18,39,36],74751:[21,21,31,33],75311:[20,17,28,35] };
+function pcltMonIconSrc(id) {
+  var key = String(id);
+  return PCLT_MON_ICON_URL[key] || ('/assets/pokemon/' + key + '.png');
+}
+function pcltMonIconSwap(id, url) {
+  PCLT_MON_ICON_URL[String(id)] = url;
+  try {
+    if (!listEl) return;
+    var imgs = listEl.querySelectorAll('img[data-mon-id="' + String(id) + '"]');
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if (im.getAttribute('src') === url) continue;
+      if (im.complete && im.naturalWidth > 0) continue;
+      im.src = url;
+    }
+  } catch (e) { }
+}
+function pcltFetchMonIcon(id, tries, done) {
+  var finish = function () { if (done) { var d = done; done = null; d(); } };
+  try {
+    fetch('/assets/pokemon/' + String(id) + '.png', { credentials: 'same-origin', cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.blob(); })
+      .then(function (b) { if (!b || !b.size) throw new Error('empty'); pcltMonIconSwap(id, URL.createObjectURL(b)); finish(); })
+      .catch(function () { if (tries > 0) setTimeout(function () { pcltFetchMonIcon(id, tries - 1, finish); }, 800); else finish(); });
+  } catch (e) { finish(); }
+}
+function preloadMonIcons() {
+  if (PCLT_MON_ICON_STARTED) return;
+  PCLT_MON_ICON_STARTED = true;
+  if (typeof fetch !== 'function' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+  var ids = PCLT_MON_ICON_IDS.slice(), idx = 0, active = 0, MAX = 6;
+  function next() {
+    while (active < MAX && idx < ids.length) {
+      active++;
+      (function (id) { pcltFetchMonIcon(id, 1, function () { active--; next(); }); })(ids[idx++]);
+    }
+  }
+  next();
+}
+function megaIconTransform(id, kind) {
+  var bb = MEGA_ICON_BOX[Number(id)];
+  if (!bb) return '';
+  var maxW = kind === 'tile' ? 58 : (kind === 'dock' ? 48 : 54);
+  var maxH = kind === 'tile' ? 44 : (kind === 'dock' ? 46 : 50);
+  var k = Math.min(maxW / bb[2], maxH / bb[3]);
+  var tx = -k * ((bb[0] + bb[2] / 2) - 34);
+  var ty = -k * ((bb[1] + bb[3] / 2) - 28);
+  return 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
+}
+function megaTileHtml(e, save, selected) {
+  var info = megaEntryInfo(e, save), cond = megaEntryTargetCond(e, info);
+  var img = e.sprite ? pcltMonIconSrc(e.sprite) : '';
+  var live = info.done ? null : megaEntryNow(e);
+  var hasLive = live === true || live === false;
+  var liveTip = live === true ? ' · 当前可刷' : (live === false ? ' · 当前未满足' : '');
+  return '<div class="mgx-tile' + (selected ? ' sel' : '') + (info.done ? ' done' : '') + (live === true ? ' hot' : '') + (hasLive ? ' has-now' : '') + '" data-mg-key="' + esc(e.key) + '" title="' + esc(cond + ' · ' + info.txt + liveTip) + '">' +
+    '<span class="mgx-stone"><img src="/assets/items/' + esc(e.key) + '.png" alt="" draggable="false"></span>' +
+    '<span class="mgx-badge ' + info.bcls + '">' + info.badge + '</span>' +
+    '<div class="mgx-ico">' + (img ? '<img src="' + img + '" data-mon-id="' + e.sprite + '" alt="" draggable="false" style="transform:' + megaIconTransform(e.sprite, 'tile') + '">' : '') + '</div>' +
+    '<div class="mgx-name">' + (hasLive ? '<span class="mgx-hot-dot" aria-hidden="true"></span>' : '') + esc(e.label) + (megaPinned(e.key) ? '<span class="mgx-pin-mark" aria-hidden="true">★</span>' : '') + '</div>' +
+    '<div class="mgx-next ' + info.tcls + '">' + esc(info.txt) + '</div>' +
+    '</div>';
+}
+function megaDockHtml(e, save) {
+  var info = megaEntryInfo(e, save), cond = megaEntryTargetCond(e, info), pinned = megaPinned(e.key);
+  return '<div class="mgx-dock">' +
+    '<div class="mgx-dock-ico"><img src="' + pcltMonIconSrc(e.sprite) + '" data-mon-id="' + e.sprite + '" alt="" draggable="false" style="transform:' + megaIconTransform(e.sprite, 'dock') + '"><span class="mgx-dock-stone"><img src="/assets/items/' + esc(e.key) + '.png" alt="" draggable="false"></span></div>' +
+    '<div class="mgx-dock-main"><div class="mgx-dock-top"><button type="button" class="mgx-pin-btn' + (pinned ? ' on' : '') + '" data-mg-act="pin" title="' + (pinned ? '取消置顶' : '置顶') + '" aria-label="' + (pinned ? '取消置顶' : '置顶') + '" aria-pressed="' + (pinned ? 'true' : 'false') + '">' + (pinned ? '★' : '☆') + '</button><span class="mgx-dock-name">' + esc(e.label) + '</span><span class="mgx-status ' + info.bcls + '">' + info.stTxt + '</span></div>' +
+    '<div class="mgx-dock-sub">' + esc(cond + (info.done ? ' · 已收集完成' : ' · ' + info.txt)) + '</div></div>' +
+    '<button type="button" class="mgx-dock-btn" data-mg-act="dock">' + (MEGA_UI.detail ? '返回列表' : '查看详情 ›') + '</button></div>';
+}
+function megaDetailDualRaw(e, r, save) {
+  if (r.bossKey) { var bd = megaBossDual(e, r, save); return { kind: 'boss', g: bd.g, s: bd.s }; }
+  if (r.fam) { var wd = megaWildDual(e, r, save); return { kind: 'wild', g: wd.g, s: wd.s }; }
+  if (r.team) { var sd = megaSpotDual(e, r, save); return { kind: 'spot', g: sd.g, s: sd.s }; }
+  if (GEODE_KEYS.indexOf(e.key) >= 0) { var gd = megaGeodeDual(e.key, save); return { kind: 'geode', g: gd.g, s: gd.s }; }
+  return { kind: '', g: null, s: null };
+}
+function megaDetailVariantInfo(e, r, save, shiny, raw) {
+  var label = shiny ? '异色' : '普通', kind = raw ? raw.kind : '', obj = raw ? (shiny ? raw.s : raw.g) : null;
+  if (r.prog) {
+    var have = Number(shiny ? r.prog.s : r.prog.g) || 0, need = Number(r.prog.need) || 0, left = Math.max(0, need - have);
+    return { main: left > 0 ? ('约 ' + left + ' 个' + label + '蛋') : ('已满 ' + need + ' 次'), note: '' };
+  }
+  if (kind === 'boss') {
+    if (!obj) return { main: megaDetailMissingNeed(e, shiny), note: '' };
+    if (typeof obj !== 'object') return { main: String(obj), note: '' };
+    var d = Number(obj.dist) || 0;
+    return { main: d === 0 ? '下一场超级 Boss 战就会出' : ('约 ' + d + ' 场超级 Boss 战'), note: '' };
+  }
+  if (kind === 'wild') {
+    if (!obj) return { main: megaDetailMissingNeed(e, shiny), note: '' };
+    if (typeof obj !== 'object') return { main: String(obj), note: '' };
+    var d = Number(obj.dist) || 0;
+    return { main: d === 0 ? '下一只同家族宝可梦被击败后就会出' : ('再击败 ' + d + ' 只，下一只同家族宝可梦就会出'), note: '' };
+  }
+  if (kind === 'spot') {
+    if (obj == null) return { main: megaDetailMissingNeed(e, shiny), note: '' };
+    if (typeof obj !== 'object') return { main: String(obj), note: '' };
+    var d = Number(obj.dist) || 0;
+    return { main: d === 0 ? '下一次定点仪式就会出' : ('约 ' + d + ' 次定点仪式'), note: '' };
+  }
+  if (kind === 'geode') {
+    if (!obj) return { main: megaDetailMissingNeed(e, shiny), note: '' };
+    if (typeof obj !== 'object') return { main: String(obj), note: '' };
+    var d = Number(obj.dist) || 0;
+    return { main: d === 0 ? '下一个至尊晶洞就会开出' : ('开启约 ' + d + ' 个至尊晶洞'), note: '' };
+  }
+  if (e.key === 'metagrossite') {
+    var top = Number(((save.tower || {}).top) || 0), needFloor = shiny ? 200 : 165;
+    return { main: '需 ' + needFloor + ' 层（当前 ' + top + ' 层' + (top >= needFloor ? '，已达到' : '，还差 ' + (needFloor - top) + ' 层') + '）', note: '' };
+  }
+  return { main: megaDetailMissingNeed(e, shiny), note: '' };
+}
+function megaDetailAlakaziteHtml(e, r, save, o) {
+  var mc = Math.max(0, Number((((save.casino || {}).push || {}).mc) || 0));
+  var target = o.g ? '必出异色' : (o.s ? '必出普通' : '随机');
+  return '<div class="mgx-prog-line"><span class="mgx-prog-k">推币机超级槽：</span><b class="mgx-prog-miss">' + Math.min(3300, mc) + '/3300</b><span class="mgx-prog-txt"> · 下一枚：' + esc(target) + '</span></div>';
+}
+function megaDetailAudiniteHtml(e, r, o) {
+  var p = r.prog || { g: 0, s: 0, need: 25 };
+  var need = Number(p.need) || 25;
+  var val = function (own, have) { return '<span class="mgx-prog-val">' + (own ? '<b class="mgx-ok">已获得</b>' : '<b class="mgx-prog-miss">未获得</b>（' + (Number(have) || 0) + '/' + need + '）') + '</span>'; };
+  return '<div class="mgx-prog-line"><span class="mgx-prog-k">普通：</span>' + val(o.g, p.g) + '<span class="mgx-prog-sep">·</span><span class="mgx-prog-k">异色：</span>' + val(o.s, p.s) + '</div>';
+}
+function megaDetailProgressHtml(e, save, info) {
+  var r = e.row, o = info.owned;
+  if (o.g && o.s) return '<div class="mgx-prog-statusline"><span class="mgx-prog-k">普通：</span><b class="mgx-ok">已获得</b><span class="mgx-prog-sep">·</span><span class="mgx-prog-k">异色：</span><b class="mgx-ok">已获得</b></div>';
+  if (e.key === 'alakazite') return megaDetailAlakaziteHtml(e, r, save, o);
+  if (e.key === 'audinite' && r.prog) return megaDetailAudiniteHtml(e, r, o);
+  var raw = megaDetailDualRaw(e, r, save), parts = [], shinies = [false, true];
+  for (var si = 0; si < shinies.length; si++) {
+    var shiny = shinies[si], own = shiny ? o.s : o.g, label = shiny ? '异色' : '普通';
+    var txt = '';
+    if (!own) {
+      var d = megaDetailVariantInfo(e, r, save, shiny, raw);
+      txt = d.main || '';
+    }
+    parts.push('<div class="mgx-prog-line"><span class="mgx-prog-k">' + label + '：</span>' + (own ? '<b class="mgx-ok">已获得</b>' : '<b class="mgx-prog-miss">未获得</b>') + (!own && txt ? '<span class="mgx-prog-txt"> · ' + esc(txt) + '</span>' : '') + '</div>');
+  }
+  if (raw.kind === 'spot') {
+    var qb = Number((((save.mega || {}).qb || {})[e.key]) || 0), battles = Number((save.stats || {}).battles) || 0;
+    var passed = Math.max(0, Math.min(15, battles - qb)), remain = 15 - passed;
+    parts.push('<div class="mgx-prog-cool">15场冷却进度：' + passed + ' / 15 场' + (remain > 0 ? '（还剩 ' + remain + ' 场）' : '（已就绪）') + '</div>');
+  }
+  return parts.join('');
+}
+function megaDetailHtml(e, save, catTitle) {
+  var info = megaEntryInfo(e, save), r = e.row, cond = megaEntryTargetCond(e, info);
+  var h = '<div class="mgx-detail">';
+  h += '<div class="mgx-detail-head"><span class="mgx-detail-cat">' + esc(catTitle) + '</span></div>';
+  h += '<div class="mgx-d-head"><div class="mgx-d-ico"><img src="' + pcltMonIconSrc(e.sprite) + '" data-mon-id="' + e.sprite + '" alt="" draggable="false" style="transform:' + megaIconTransform(e.sprite, 'detail') + '"></div><div class="mgx-d-t"><b>' + esc(e.label) + '</b><small>' + esc(cond) + '</small></div></div>';
+  h += '<div class="mgx-d-sec"><div class="mgx-d-label">获取条件</div><div class="mgx-d-val">' + esc(r.cond || cond) + '</div></div>';
+  h += '<div class="mgx-d-sec"><div class="mgx-d-label">收集进度</div><div class="mgx-d-val">' + megaDetailProgressHtml(e, save, info) + '</div></div>';
+  if (!info.done) {
+    h += '<div class="mgx-d-sec"><div class="mgx-d-label">前往章节</div>';
+    if (r.alts && r.alts.length) {
+      r.alts.forEach(function (a, i) {
+        var chTxt = a.chapter != null ? '第' + (Number(a.chapter) + 1) + '章' : (a.region ? '地区地标' : '章节未知');
+        h += '<div class="mgx-alt"><span class="mgx-alt-name">' + esc(a.label || '地点') + '<small>' + esc(chTxt) + '</small></span><button type="button" class="mgx-go" data-mg-act="go" data-alt="' + i + '">跳转</button></div>';
+      });
+    } else if (r.region && r.chapter != null) {
+      h += '<div class="mgx-alt"><span class="mgx-alt-name">' + esc(cond) + '<small>第' + (Number(r.chapter) + 1) + '章</small></span><button type="button" class="mgx-go" data-mg-act="go" data-alt="0">跳转</button></div>';
+    } else if (r.region || r.chapter != null) {
+      h += '<div class="mgx-alt"><span class="mgx-alt-name">' + esc(cond) + '<small>' + (r.chapter != null ? '第' + (Number(r.chapter) + 1) + '章' : '地区地标') + '</small></span><button type="button" class="mgx-go" data-mg-act="go" data-alt="0">跳转</button></div>';
+    } else {
+      h += '<div class="mgx-d-note">特殊途径，无固定章节可跳转</div>';
+    }
+    h += '</div>';
+  } else {
+    h += '<div class="mgx-d-note">普通与异色均已获得，无需再刷。</div>';
+  }
+  h += '</div>';
+  return h;
+}
+function megaGo(e, altIdx) {
+  var r = e.row, save = readSave(), info = megaEntryInfo(e, save);
+  if (info.done) return showMsNotice('mega', '该进化石已获得（普通 + 异色），无需再刷', 'info');
+  var sel = r.alts && r.alts.length ? Math.max(0, Math.min(r.alts.length - 1, Number(altIdx) || 0)) : 0;
+  var alt = r.alts ? r.alts[sel] : null;
+  var region = alt ? alt.region : r.region;
+  var chapter = alt ? alt.chapter : r.chapter;
+  if (r.fam) { var famSt = megaFamState(r, sel); if (famSt && famSt.known && !famSt.ok) return showMsNotice('mega', '现在不是' + r.famName + '家族出现时间', 'warn'); }
+  if (r.when === 'day' || r.when === 'night') {
+    var isDay = (new Date().getHours() >= 8 && new Date().getHours() < 20);
+    if ((r.when === 'day') !== isDay) return showMsNotice('mega', r.when === 'day' ? '现在是夜晚，需要白天' : '现在是白天，需要夜晚', 'warn');
+  }
+  var wxKey = r.wxKey || (alt && alt.raw) || '';
+  if (r.when && WX_WEATHER[r.when] && wxKey) {
+    var cur = wxAt(wxKey, slotNow());
+    if (cur !== r.when) {
+      var wsw = aliveWin(wxWindows(wxKey, r.when));
+      var msg = wsw.length ? ('今日可打：' + fmtWin(wsw)) : '今日该地点没有所需天气';
+      return showMsNotice('mega', '现在不是' + (WEATHER_CN[r.when] || r.when) + ' · ' + msg, 'warn');
+    }
+  }
+  if (r.bossKey && !megaBossNow(r.bossKey, slotNow())) {
+    var bspec = MEGA_BOSS[r.bossKey] || {};
+    var bwhen = bspec.when || r.when;
+    var bwlabel = WEATHER_CN[bwhen] || bwhen || '';
+    var bplace = megaBossWeatherPlace(bspec);
+    var braw = bplace ? wxAt(bplace, slotNow()) : null;
+    var ws = aliveWin(todayWindows(r.bossKey));
+    var wtxt = ws.length ? ('今日可打：' + fmtWin(ws)) : '今日暂无出现时段';
+    if (bwhen && braw === bwhen) return showMsNotice('mega', '现在正是' + bwlabel + '，但超级BOSS本时段没有出现 · ' + wtxt, 'warn');
+    return showMsNotice('mega', (bwhen ? '现在不是' + bwlabel + ' · ' : '') + wtxt, 'warn');
+  }
+  if (!(region || chapter != null)) return showMsNotice('mega', '获取条件：' + (r.cond || megaEntryCond(e)), 'info');
+  if (inRaidRun() || document.querySelector('#screen-raid.active')) return showMsNotice('mega', '活动进行中，暂时无法跳转！', 'warn');
+  openMap(region, chapter, (r.team || []).map(function (id) { return POKE_CN[id] || id; }).join('和'), 'mega');
 }
 function renderMega(keepStatus) {
-var save = readSave();
-if (!save || !save.trainer) { listEl.innerHTML = '<div style="padding:8px 10px;color:#8a94a6">还没读到存档</div>'; return; }
-megaLiveSig = megaLiveSignature(save); megaLiveRaw = ''; try { megaLiveRaw = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { }
-SEED = save.trainer.since + ':' + save.trainer.id;
-var groups = buildGroups(save);
-var mg = save.mega || {};
-var mgG = mg.g || {}, mgS = mg.s || {};
-var ownG = 0, ownS = 0;
-MEGA_KEYS.forEach(function (k) {
-var a = mgG[k], b = mgS[k];
-if (a && (+a[0] || 0) + (+a[1] || 0) > 0) ownG++;
-if (b && (+b[0] || 0) + (+b[1] || 0) > 0) ownS++;
-});
-var doneAll = ownG, totalAll = MEGA_KEYS.length;
-var html = groups.map(function (g) {
-var ci = groups.indexOf(g);
-var done = 0;
-g.rows.forEach(function (r) { if (r.owned.g && r.owned.s) done++; });
-var collapsed = !!secCollapsed[ci];
-var pct = g.rows.length ? Math.round(done * 1000 / g.rows.length) / 10 : 0;
-var head = '<div class="mg-sec-h" data-sec="' + ci + '" style="--mg-pct:' + pct + '%"><span class="mg-sec-title">' + g.title + '<span class="ul-info mg-cat-info" tabindex="0" data-tip="mega-cat" data-cat="' + ci + '" aria-label="' + g.title + '说明">?</span></span>' +
-'<span class="mg-sec-r"><small>' + done + ' / ' + g.rows.length + '</small>' +
-'<button class="mg-tog" data-sec="' + ci + '" aria-label="' + (collapsed ? '展开' : '收起') + '">' + (collapsed ? '▸' : '▾') + '</button></span>' +
-'<span class="mg-sec-track" aria-hidden="true"><i></i></span></div>';
-var body = g.rows.map(function (r) {
-var st = statusOf(r);
-var owned = r.owned.g && r.owned.s;
-var sel = (r.alts && r.alts.length) ? (altChoice[r.key] || 0) % r.alts.length : 0; var famSt = r.fam ? megaFamState(r, sel) : null;
-var alt = (r.alts && r.alts[sel]) ? r.alts[sel] : null;
-var region = alt ? alt.region : r.region;
-var chapter = alt ? alt.chapter : r.chapter;
-var altBtn = '';
-if (r.alts && r.alts.length > 1) {
-if (!ROW_ALTS[r.key]) ROW_ALTS[r.key] = r.alts;
-var opts = r.alts.map(function (a, i) {
-return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(a.label) + '</option>';
-}).join('');
-altBtn = '<select class="g-loc" data-key="' + esc(r.key || '') + '">' + opts + '</select>';
+  var save = readSave();
+  if (!save || !save.trainer) { listEl.innerHTML = '<div style="padding:8px 10px;color:#8a94a6">还没读到存档</div>'; return; }
+  var prevSc = listEl.querySelector('.mgx-scroll');
+  if (prevSc) {
+    if (MEGA_UI.detail && prevSc.classList.contains('mgx-detail') && MEGA_UI.detailKey === MEGA_UI.sel) MEGA_UI.detailScroll = prevSc.scrollTop;
+    else if (!MEGA_UI.detail && !prevSc.classList.contains('mgx-detail')) MEGA_UI.scroll = prevSc.scrollTop;
+  }
+  megaLiveSig = megaLiveSignature(save); megaLiveRaw = ''; try { megaLiveRaw = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { }
+  SEED = save.trainer.since + ':' + save.trainer.id;
+  var built = megaAllEntries(save), entries = built.entries;
+  var mg = save.mega || {}, mgG = mg.g || {}, mgS = mg.s || {}, ownG = 0, ownS = 0;
+  MEGA_KEYS.forEach(function (k) {
+    var a = mgG[k], b = mgS[k];
+    if (a && (+a[0] || 0) + (+a[1] || 0) > 0) ownG++;
+    if (b && (+b[0] || 0) + (+b[1] || 0) > 0) ownS++;
+  });
+  var doneEntries = entries.filter(function (e) { return megaEntryInfo(e, save).done; });
+  var catKey = MEGA_UI.cat || 'all';
+  if (catKey === 'done') catKey = 'all';
+  MEGA_UI.cat = catKey;
+  var catNames = { all: '全部', boss: '超级 Boss', drop: '野生掉落', spot: '定点仪式', special: '特殊途径', done: '已完成' };
+  var catIndex = { all: -1, boss: 0, drop: 1, spot: 2, special: 3 };
+  var visible;
+  if (catKey === 'done') visible = doneEntries.slice();
+  else {
+    var ci = catIndex[catKey]; if (ci == null) ci = -1;
+    visible = entries.filter(function (e) { return ci < 0 || e.cat === ci; });
+    visible.sort(function (a, b) {
+      var ad = megaEntryInfo(a, save).done, bd = megaEntryInfo(b, save).done;
+      if (ad !== bd) return ad ? 1 : -1;
+      var ap = megaPinned(a.key), bp = megaPinned(b.key);
+      if (ap !== bp) return ap ? -1 : 1;
+      return 0;
+    });
+  }
+  var selEntry = null;
+  for (var si = 0; si < visible.length; si++) if (visible[si].key === MEGA_UI.sel) { selEntry = visible[si]; break; }
+  if (!selEntry) {
+    MEGA_UI.sel = visible[0] ? visible[0].key : '';
+    selEntry = visible[0] || null;
+    if (MEGA_UI.detail) MEGA_UI.detail = false;
+  }
+  if (MEGA_UI.detail && !selEntry) MEGA_UI.detail = false;
+  var chips = '';
+  [['all', '全部 ' + entries.length], ['boss', '超级 Boss'], ['drop', '野生掉落'], ['spot', '定点仪式'], ['special', '特殊途径']].forEach(function (x) {
+    chips += '<button type="button" class="mgx-chip' + (catKey === x[0] ? ' on' : '') + '" data-mg-cat="' + x[0] + '">' + x[1] + '</button>';
+    var chi = catIndex[x[0]];
+    if (!MEGA_UI.detail && catKey === x[0] && chi >= 0) chips += '<span class="ul-info mgx-cat-help" tabindex="0" role="button" data-tip="mega-cat" data-cat="' + chi + '" aria-label="' + esc(MEGA_CAT_TIP_TITLES[chi]) + '">?</span>';
+  });
+  var content;
+  if (MEGA_UI.detail && selEntry) content = megaDetailHtml(selEntry, save, catNames[['boss','drop','spot','special'][selEntry.cat]] || 'Mega 石');
+  else if (!visible.length) content = '<div class="mgx-empty">' + (catKey === 'done' ? '还没有已完成的 Mega 石' : '该分类暂无 Mega 石') + '<br><button type="button" class="mgx-empty-btn" data-mg-cat="' + (catKey === 'done' ? 'all' : 'done') + '">' + (catKey === 'done' ? '查看全部' : '查看已完成') + '</button></div>';
+  else content = '<div class="mgx-grid">' + visible.map(function (e) { return megaTileHtml(e, save, selEntry && e.key === selEntry.key); }).join('') + '</div>';
+  var html = '<div class="mgx-wrap">' +
+    '<div class="mgx-top"><div class="mgx-title">Mega 石</div>' +
+    '<div class="mgx-count"><span class="mgx-cnt-main">' + ownG + ' / ' + MEGA_KEYS.length + ' 普通</span><span class="mgx-shiny">异色 ' + ownS + ' / ' + MEGA_KEYS.length + '</span></div></div>' +
+    '<div class="mgx-filters">' + chips + '</div>' + msNoticeHtml(MEGA_UI.notice) +
+    '<div class="mgx-scroll-wrap"><div class="mgx-scroll' + (MEGA_UI.detail ? ' mgx-detail' : '') + '">' + content + '</div>' + (MEGA_UI.detail ? '' : '<div class="mgx-fade"></div>') + '</div>' +
+    (selEntry ? megaDockHtml(selEntry, save) : '') +
+    '</div>';
+  listEl.innerHTML = html;
+  var scEl = listEl.querySelector('.mgx-scroll');
+  if (scEl) {
+    if (MEGA_UI.detail) {
+      if (MEGA_UI.detailKey !== MEGA_UI.sel) { MEGA_UI.detailKey = MEGA_UI.sel; MEGA_UI.detailScroll = 0; }
+      scEl.scrollTop = MEGA_UI.detailScroll || 0;
+      scEl.onscroll = function () { MEGA_UI.detailScroll = scEl.scrollTop; };
+    } else {
+      if (MEGA_UI.detailKey) { MEGA_UI.detailKey = ''; MEGA_UI.detailScroll = 0; }
+      scEl.scrollTop = MEGA_UI.scroll || 0;
+      scEl.onscroll = function () { MEGA_UI.scroll = scEl.scrollTop; };
+    }
+  }
+  listEl.onclick = function (ev) {
+    var t = ev.target;
+    var catEl = t && t.closest ? t.closest('[data-mg-cat]') : null;
+    if (catEl) {
+      ev.preventDefault();
+      var c = catEl.getAttribute('data-mg-cat');
+      if (c === 'done' && MEGA_UI.cat === 'done') c = 'all';
+      MEGA_UI.cat = c; MEGA_UI.detail = false; MEGA_UI.detailKey = ''; MEGA_UI.detailScroll = 0; MEGA_UI.scroll = 0; renderMega(true); return;
+    }
+    var pinEl = t && t.closest ? t.closest('[data-mg-act="pin"]') : null;
+    if (pinEl) {
+      ev.preventDefault();
+      if (!MEGA_UI.sel) return;
+      megaPinToggle(MEGA_UI.sel);
+      renderMega(true);
+      return;
+    }
+    var dockEl = t && t.closest ? t.closest('[data-mg-act="dock"]') : null;
+    if (dockEl) {
+      ev.preventDefault(); if (!MEGA_UI.sel) return;
+      if (MEGA_UI.detail) { MEGA_UI.detail = false; MEGA_UI.detailKey = ''; MEGA_UI.detailScroll = 0; }
+      else { MEGA_UI.detail = true; MEGA_UI.detailKey = ''; MEGA_UI.detailScroll = 0; }
+      renderMega(true); return;
+    }
+    var goEl = t && t.closest ? t.closest('[data-mg-act="go"]') : null;
+    if (goEl) {
+      ev.preventDefault();
+      var cur = null;
+      for (var i = 0; i < entries.length; i++) if (entries[i].key === MEGA_UI.sel) { cur = entries[i]; break; }
+      if (cur) megaGo(cur, Number(goEl.getAttribute('data-alt')) || 0);
+      return;
+    }
+    var tileEl = t && t.closest ? t.closest('.mgx-tile') : null;
+    if (tileEl) {
+      ev.preventDefault();
+      var mk = tileEl.getAttribute('data-mg-key') || '';
+      if (!mk || mk === MEGA_UI.sel) return;
+      MEGA_UI.sel = mk; MEGA_UI.detail = false; MEGA_UI.detailKey = ''; MEGA_UI.detailScroll = 0;
+      var tiles = listEl.querySelectorAll('.mgx-tile');
+      for (var ti = 0; ti < tiles.length; ti++) tiles[ti].classList.toggle('sel', tiles[ti].getAttribute('data-mg-key') === mk);
+      var nextEntry = null;
+      for (var vi = 0; vi < visible.length; vi++) if (visible[vi].key === mk) { nextEntry = visible[vi]; break; }
+      if (nextEntry) {
+        selEntry = nextEntry;
+        var dockNode = listEl.querySelector('.mgx-dock');
+        if (dockNode) dockNode.outerHTML = megaDockHtml(nextEntry, save);
+      }
+      return;
+    }
+  };
+  setFoot('Mega 石');
+  if (!keepStatus) defaultStatus();
 }
-var condHtml;
-if (r.anywhere) {
-var w0 = r.when ? esc(WEATHER_CN[r.when] || r.when) + '，' : '';
-if (altBtn) {
-condHtml = '<em class="g-cond">（' + w0 + '任意地点）</em>';
-} else {
-var only = (r.alts && r.alts[0]) ? esc(r.alts[0].label) : '';
-condHtml = '<em class="g-cond">（' + w0 + '任意地点' + (only ? '，' + only : '') + '）</em>';
-}
-} else if (r.alts && r.alts.length > 1) {
-var cw = r.when ? esc(WEATHER_CN[r.when] || r.when) : '';
-condHtml = cw ? '<em class="g-cond">（' + cw + '）</em>' : '';
-} else {
-condHtml = '<em class="g-cond">（' + condHtmlFor(r, sel) + '）</em>';
-}
-var effCh = (alt ? alt.chapter : r.chapter);
-var here = (effCh != null && curChapter() === effCh);
-var nameHtml = (here ? '<i class="g-here">📍</i>' : '') + esc(r.label) + condHtml;
-if (r.anywhere && !altBtn) {
-nameHtml = '<span class="g-n g-any">' + nameHtml + '</span>';
-} else if (altBtn) {
-nameHtml = '<span class="g-left"><span class="g-n">' + nameHtml + '</span>' + altBtn + '</span>';
-} else {
-nameHtml = '<span class="g-n">' + nameHtml + '</span>';
-}
-return '<div class="g-row' + (owned ? ' owned' : '') +
-(rowHot(r, sel, famSt) ? ' hot' : '') + '"' + (famSt && famSt.known && !famSt.ok ? ' data-famfail="' + esc('现在不是' + r.famName + '家族出现时间') + '"' : '') + ' title="' + esc(r.cond) + '"' +
-' data-label="' + esc(r.label) + '" data-cond="' + esc(r.cond) + '"' +
-' data-key="' + esc(r.key || '') + '" data-altn="' + (r.alts ? r.alts.length : 0) + '"' +
-(r.bossKey ? ' data-boss="' + esc(r.bossKey) + '" data-when="' + esc(r.when || '') + '"' : '') +
-(r.wxKey && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc(r.wxKey) + '" data-when="' + esc(r.when) + '"' : '') +
-(r.when === 'day' || r.when === 'night' ? ' data-time="' + esc(r.when) + '"' : '') +
-(r.alts && r.when && WX_WEATHER[r.when] ? ' data-wx="' + esc((r.alts[sel] || {}).raw || '') + '" data-wxalt="1" data-when="' + esc(r.when) + '"' : '') +
-' data-team="' + esc((r.team || []).map(function (id) { return POKE_CN[id] || id; }).join('和')) + '"' +
-(r.noHot ? ' data-nohot="1"' : '') +
-' data-region="' + esc(region || '') + '" data-chapter="' + (chapter != null ? chapter : '') + '">' +
-nameHtml +
-'<span class="g-t ' + st.cls + '">' + esc(st.t) + '</span>' +
-'</div>';
-}).join('');
-return head + '<div class="mg-sec-body" data-sec="' + ci + '"' + (collapsed ? ' style="display:none"' : '') + '>' + body + '</div>';
-}).join('');
-listEl.innerHTML = html;
-listEl.querySelectorAll('.g-row').forEach(function (el) {
-el.onclick = function (ev) {
-if (ev && ev.target && ev.target.closest && ev.target.closest('.g-loc')) return;
-lastRowEl = el;
-var full = el.dataset.label + '（' + el.dataset.cond + '）';
-el.classList.add('flash');
-setTimeout(function () { el.classList.remove('flash'); }, 700);
-var ch = el.dataset.chapter === '' ? null : Number(el.dataset.chapter);
-if (el.classList.contains('owned')) {
-return sayLong('该进化石已获得（普通 + 异色），无需再刷');
-}
-if (el.dataset.famfail) return sayLongWarn(el.dataset.famfail);
-var tm = el.dataset.time;
-if (tm) {
-var isDay = (new Date().getHours() >= 8 && new Date().getHours() < 20);
-if ((tm === 'day') !== isDay) {
-return sayLongWarn(tm === 'day' ? '现在是夜晚，需要白天' : '现在是白天，需要夜晚');
-}
-}
-var wk = el.dataset.wx;
-if (wk && el.dataset.when) {
-var cur = wxAt(wk, slotNow());
-if (cur !== el.dataset.when) {
-var wsw = aliveWin(wxWindows(wk, el.dataset.when));
-var msg = wsw.length ? ('今日可打：' + fmtWin(wsw)) : '今日该地点没有所需天气';
-return sayLongWarn('现在不是' + (WEATHER_CN[el.dataset.when] || el.dataset.when) + ' · ' + msg);
-}
-}
-var bk = el.dataset.boss;
-if (bk && !megaBossNow(bk, slotNow())) {
-var bspec = MEGA_BOSS[bk] || {};
-var bwhen = bspec.when || el.dataset.when;
-var bwlabel = WEATHER_CN[bwhen] || bwhen || '';
-var bplace = megaBossWeatherPlace(bspec);
-var braw = bplace ? wxAt(bplace, slotNow()) : null;
-var ws = aliveWin(todayWindows(bk));
-var wtxt = ws.length ? ('今日可打：' + fmtWin(ws)) : '今日暂无出现时段';
-if (bwhen && braw === bwhen) return sayLongWarn('现在正是' + bwlabel + '，但超级BOSS本时段没有出现 · ' + wtxt);
-return sayLongWarn((bwhen ? '现在不是' + bwlabel + ' · ' : '') + wtxt);
-}
-if (!(el.dataset.region || ch != null)) return sayLong('获取条件：' + (el.dataset.cond || full));
-if (inRaidRun() || document.querySelector('#screen-raid.active')) {
-return sayWarn('活动进行中，暂时无法跳转！');
-}
-openMap(el.dataset.region, ch, el.dataset.team || '');
+
+/* ===== 特殊相遇 ===== */
+var SPECIAL_ROTOM_IDS = [479, 47901, 47902, 47903, 47904, 47905];
+var SPECIAL_ROTOM_META = {
+  479: { key: 'rotom-tv', name: '基础洛托姆', place: '老宅电视' },
+  47901: { key: 'rotom-heat', name: '加热洛托姆', place: '227号道路' },
+  47902: { key: 'rotom-wash', name: '清洗洛托姆', place: '213号道路' },
+  47903: { key: 'rotom-frost', name: '结冰洛托姆', place: '217号道路' },
+  47904: { key: 'rotom-fan', name: '旋转洛托姆', place: '风车群' },
+  47905: { key: 'rotom-mow', name: '切割洛托姆', place: '奖杯花园' }
 };
-});
-listEl.querySelectorAll('.g-loc').forEach(function (selEl) {
-selEl.onclick = function (ev) { ev.stopPropagation(); };
-selEl.onchange = function () {
-var key = selEl.dataset.key;
-var i = Number(selEl.value) || 0;
-altChoice[key] = i;
-var row = selEl.closest('.g-row');
-var alts = ROW_ALTS[key] || [];
-var a = alts[i];
-if (row && a) {
-row.dataset.region = a.region || '';
-row.dataset.chapter = (a.chapter != null ? a.chapter : '');
-var sc = listEl.scrollTop; renderMega(true); listEl.scrollTop = sc;
+function specialApi() { try { return window.__pcAPI || null; } catch (e) { return null; } }
+function specialAdv() {
+  var A = specialApi(), G = A && A.Game, S = G && G.S;
+  var adv = (S && S.adv) || ((readSave() || {}).adv) || {};
+  return adv || {};
 }
-};
-});
-listEl.querySelectorAll('.mg-sec-h').forEach(function (h) {
-h.onclick = function (ev) {
-if (ev && ev.target && ev.target.closest && ev.target.closest('.mg-cat-info')) return;
-var i = Number(h.dataset.sec);
-var body = listEl.querySelector('.mg-sec-body[data-sec="' + i + '"]');
-var btn = h.querySelector('.mg-tog');
-if (!body) return;
-var hide = body.style.display !== 'none';
-body.style.display = hide ? 'none' : '';
-secCollapsed[i] = hide;
-if (btn) { btn.textContent = hide ? '▸' : '▾'; btn.setAttribute('aria-label', hide ? '展开' : '收起'); }
-};
-});
-var phaseCN = { night: '夜晚', day: '白天', morning: '早晨' };
-setFoot('Mega 石 · 进化石 ' + ownG + '/' + MEGA_KEYS.length + ' · 异色 ' + ownS + '/' + MEGA_KEYS.length);
-if (!keepStatus) defaultStatus();
+function specialDex() {
+  var A = specialApi(), G = A && A.Game, S = G && G.S;
+  var dex = (S && S.dex) || ((readSave() || {}).dex) || {};
+  return dex || {};
+}
+function specialGift(key) { var g = specialAdv().gifts || {}; return !!(g && g[key]); }
+function specialOwnedDex(id) { var d = specialDex(); return !!(d && (d[id] || d[String(id)])); }
+function specialBagCount(item) {
+  try {
+    var A = specialApi(), G = A && A.Game, S = G && G.S;
+    if (G && typeof G.itemCount === 'function') return Number(G.itemCount(item)) || 0;
+    if (S && S.items && S.items[item] != null) return Number(S.items[item]) || 0;
+  } catch (e) { }
+  var sv = readSave() || {};
+  return Number(sv.items && sv.items[item]) || 0;
+}
+function specialChapterSteps() {
+  var A = specialApi(), ST = A && A.STORY;
+  return (ST && ST.CHAPTERS) || [];
+}
+function specialPosText(i, cur) { return i < cur ? '已走过（第' + (i + 1) + '站）' : i === cur ? '当前站（第' + (i + 1) + '站）' : '后续第' + (i + 1) + '站（还差' + (i - cur) + '站）'; }
+function specialFindNode(nodes, cur, test) {
+  for (var i = cur; i < nodes.length; i++) if (nodes[i] && test(nodes[i])) return i;
+  for (var j = 0; j < cur && j < nodes.length; j++) if (nodes[j] && test(nodes[j])) return j;
+  return -1;
+}
+function specialRotomForms() {
+  var C = specialChapterSteps(), found = {};
+  C.forEach(function (ch, ci) {
+    (ch.steps || []).forEach(function (st, si) {
+      if (!st || st.kind !== 'static') return;
+      var id = Number(st.id);
+      if (SPECIAL_ROTOM_IDS.indexOf(id) < 0 || found[id]) return;
+      found[id] = { chapter: ci, chapterNo: ci + 1, stepIndex: si, step: st, wxStep: Object.assign({}, st, { ch: ci }) };
+    });
+  });
+  return SPECIAL_ROTOM_IDS.map(function (id) {
+    var meta = SPECIAL_ROTOM_META[id] || {}, loc = found[id] || {}, st = loc.step || {};
+    return {
+      id: id, key: meta.key || st.once || '', name: meta.name || ('洛托姆 ' + id), place: meta.place || '',
+      chapter: loc.chapter != null ? loc.chapter : null, chapterNo: loc.chapterNo != null ? loc.chapterNo : null,
+      step: loc.step || null, wxStep: loc.wxStep || null,
+      night: !!st.night || id === 479 || id === 47903,
+      day: !!st.day || id === 47905,
+      skies: Array.isArray(st.skies) ? st.skies.slice() : [],
+      needsBase: id !== 479 && Array.isArray(st.caught) && st.caught.indexOf(479) >= 0
+    };
+  });
+}
+function specialRotomCondText(f) {
+  var p = [];
+  if (f.night) p.push('夜晚');
+  if (f.day) p.push('白天');
+  (f.skies || []).forEach(function (k) { p.push(WEATHER_CN[k] || k); });
+  return p.join(' + ');
+}
+function specialRotomDone(f) { return specialGift(f.key) || specialOwnedDex(f.id); }
+function specialRotomBaseOwned() { return specialOwnedDex(479) || specialGift('rotom-tv'); }
+function specialRotomTimeOk(f) {
+  var h = new Date().getHours(), isDay = h >= 8 && h < 20;
+  if (f.night && isDay) return false;
+  if (f.day && !isDay) return false;
+  return true;
+}
+function specialRotomWeatherNow(f) {
+  var A = specialApi();
+  try { return (A && A.WEATHER && f.wxStep && A.WEATHER.current(f.wxStep)) || ''; } catch (e) { return ''; }
+}
+function specialRotomWeatherOk(f) {
+  if (!f.skies || !f.skies.length) return true;
+  var w = specialRotomWeatherNow(f);
+  return !!w && f.skies.indexOf(w) >= 0;
+}
+function specialWeatherWindows(step, skies, timeReq) {
+  var A = specialApi(), wx = A && A.WEATHER, out = [];
+  if (!wx || !step || !skies || !skies.length) return out;
+  var hours = [];
+  try { hours = wx.hours(step, 24) || []; } catch (e) { return out; }
+  var today = new Date().toDateString(), start = -1, prev = -1;
+  hours.forEach(function (o) {
+    var dt = new Date(o.at), hh = dt.getHours();
+    var ok = dt.toDateString() === today && skies.indexOf(o.key) >= 0;
+    if (timeReq === 'night') ok = ok && (hh >= 20 || hh < 8);
+    if (timeReq === 'day') ok = ok && hh >= 8 && hh < 20;
+    if (!ok) return;
+    if (start < 0) start = hh;
+    else if (hh !== prev + 1) { out.push([start, prev + 1]); start = hh; }
+    prev = hh;
+  });
+  if (start >= 0) out.push([start, prev + 1]);
+  return out;
+}
+function specialInChapter(ch) {
+  if (ch == null) return false;
+  var adv = specialAdv(); if (!adv) return false;
+  var cur = Number(adv.chapter);
+  return isFinite(cur) && cur === Number(ch);
+}
+function specialRotomHere(f) { return !!(f && f.chapter != null && specialInChapter(f.chapter)); }
+function specialRotomChapterOpen(f) {
+  if (!f || f.chapter == null) return false;
+  var adv = specialAdv(); if (!adv) return false;
+  var u = Number(adv.unlocked);
+  if (!isFinite(u)) u = Number(adv.chapter);
+  return isFinite(u) && Number(f.chapter) <= u;
+}
+function specialRotomReadyNow(f) { return specialRotomTimeOk(f) && specialRotomWeatherOk(f); }
+function specialRestartChapter(chapter) {
+  if (chapter == null) return false;
+  var A = specialApi(), scr = A && A.Screens && A.Screens.adventure;
+  try {
+    if (scr && typeof scr.restartChapter === 'function') { scr.restartChapter(chapter); return true; }
+    var adv = A && A.Adventure;
+    if (adv && typeof adv.setChapter === 'function' && adv.setChapter(chapter)) {
+      if (A.App && typeof A.App.show === 'function') A.App.show('adventure');
+      return true;
+    }
+  } catch (e) { }
+  return false;
+}
+function specialRotomWeatherWord(k) {
+  if (k === 'sun') return '晴天';
+  if (k === 'rain') return '雨天';
+  return WEATHER_CN[k] || k;
+}
+function specialRotomReadyWeather(f) {
+  if (!f || !f.skies || !f.skies.length || !specialRotomReadyNow(f)) return '';
+  var w = specialRotomWeatherNow(f);
+  return w && f.skies.indexOf(w) >= 0 ? w : '';
+}
+function specialRotomReadyText(f) {
+  var rw = specialRotomReadyWeather(f);
+  if (rw) return '现在是' + specialRotomWeatherWord(rw) + '！';
+  if (f && f.day) return '现在是白天！';
+  if (f && f.night) return '现在是夜晚！';
+  return '当前满足 ✓';
+}
+function specialRotomNowTag(f) {
+  if (!f.night && !f.day && (!f.skies || !f.skies.length)) return '';
+  if (specialRotomReadyNow(f)) return specialRotomReadyText(f);
+  var req = f.night ? 'night' : (f.day ? 'day' : '');
+  if (f.skies && f.skies.length) {
+    var wins = specialWeatherWindows(f.wxStep, f.skies, req);
+    if (wins.length) return '今日 ' + fmtWin(wins);
+  }
+  if (f.skies && f.skies.length) {
+    var w = specialRotomWeatherNow(f);
+    if (w) return '当前' + (WEATHER_CN[w] || w);
+  }
+  return '当前不满足';
+}
+function specialRotomGo(f) {
+  if (specialRotomDone(f)) return showMsNotice('special', '该洛托姆形态已完成，无需再捕捉', 'info');
+  if (specialRotomHere(f)) {
+    if (inRaidRun() || document.querySelector('#screen-raid.active')) return showMsNotice('special', '活动进行中，暂时无法重新开始！', 'warn');
+    if (!specialRestartChapter(f.chapter)) return showMsNotice('special', '重新开始失败，请稍后重试', 'warn');
+    showMsNotice('special', '已重新开始第' + (f.chapterNo != null ? f.chapterNo : (Number(f.chapter) + 1)) + '章', 'info');
+    try { renderSpecial(true); } catch (e) { }
+    return;
+  }
+  if (f.needsBase && !specialRotomBaseOwned()) return showMsNotice('special', '尚未捕获基础洛托姆，无法前往对应地图', 'warn');
+  var h = new Date().getHours(), isDay = h >= 8 && h < 20;
+  if (f.night && isDay) return showMsNotice('special', '现在是白天，需要夜晚', 'warn');
+  if (f.day && !isDay) return showMsNotice('special', '现在是夜晚，需要白天', 'warn');
+  if (f.skies && f.skies.length) {
+    var A = specialApi(), wx = A && A.WEATHER, nowKey = '';
+    try { nowKey = wx && wx.current(f.wxStep); } catch (e) { }
+    if (!wx || f.skies.indexOf(nowKey) < 0) {
+      var wins = specialWeatherWindows(f.wxStep, f.skies, f.night ? 'night' : (f.day ? 'day' : ''));
+      var label = specialRotomCondText(f).replace(/^(夜晚|白天)\s*[+＋]\s*/, '');
+      return showMsNotice('special', '现在不是' + label + ' · ' + (wins.length ? '今日可打：' + fmtWin(wins) : '今日该地点没有所需天气'), 'warn');
+    }
+  }
+  if (f.chapter == null) return showMsNotice('special', '未找到第 ' + f.name + ' 的对应章节数据', 'warn');
+  openMap('sinnoh', f.chapter, null, 'special');
+}
+function specialFindAxew() {
+  var C = specialChapterSteps(), out = { chapter: null, chapterNo: null, questStepIndex: -1, nestStepIndex: -1, questStep: null, nestStep: null };
+  for (var ci = 0; ci < C.length; ci++) {
+    var steps = C[ci].steps || [];
+    for (var si = 0; si < steps.length; si++) {
+      var st = steps[si];
+      if (st && st.once === 'axew-nest') {
+        out.chapter = ci; out.chapterNo = ci + 1; out.nestStepIndex = si; out.nestStep = st;
+        for (var qi = 0; qi < steps.length; qi++) {
+          if (steps[qi] && steps[qi].questFind && steps[qi].questFind.item === 'axew-fang') { out.questStepIndex = qi; out.questStep = steps[qi]; break; }
+        }
+        return out;
+      }
+    }
+  }
+  return out;
+}
+function specialFindManaphy() {
+  var C = specialChapterSteps(), routes = [], seen = {}, normalNeed = 20, shinyNeed = 100;
+  C.forEach(function (ch, ci) {
+    (ch.steps || []).forEach(function (st) {
+      if (!st || !st.loot || (!st.loot['egg:490'] && !st.loot['egg:490:shiny'])) return;
+      var nc = st.loot['egg:490'], sc = st.loot['egg:490:shiny'];
+      if (nc && +nc.eggs > 0) normalNeed = +nc.eggs;
+      if (sc && +sc.eggs > 0) shinyNeed = +sc.eggs;
+      var name = /Chenal\s*220/i.test(st.name) ? '220号水路' : /Chenal\s*223/i.test(st.name) ? '223号水路' : /Chenal\s*226/i.test(st.name) ? '226号水路' : st.name;
+      var k = ci + '|' + name;
+      if (seen[k]) return; seen[k] = 1;
+      routes.push({ chapter: ci, chapterNo: ci + 1, name: name, rawName: st.name || '', step: st });
+    });
+  });
+  return { routes: routes, normalNeed: normalNeed, shinyNeed: shinyNeed };
+}
+function specialFindLarvesta() {
+  var C = specialChapterSteps(), out = { chapter: null, chapterNo: null, step: null, name: '沙漠度假地', skies: ['sun'], config: null };
+  for (var ci = 0; ci < C.length; ci++) {
+    var steps = C[ci].steps || [];
+    for (var si = 0; si < steps.length; si++) {
+      var st = steps[si];
+      if (st && st.loot && st.loot['egg:636']) {
+        out.chapter = ci; out.chapterNo = ci + 1; out.step = Object.assign({}, st, { ch: ci });
+        out.config = st.loot['egg:636'];
+        out.skies = (st.loot['egg:636'] && st.loot['egg:636'].skies) || ['sun'];
+        return out;
+      }
+    }
+  }
+  return out;
+}
+function specialIsNightNow() { var h = new Date().getHours(); return h >= 20 || h < 8; }
+function specialBadgeOwned(name) {
+  var adv = specialAdv(), badges = adv.badges || [];
+  return badges.indexOf(name) >= 0;
+}
+function specialQuestEggs(key, badge, after, save) {
+  try {
+    var A = specialApi(), G = A && A.Game;
+    if (G && typeof G.questEggs === 'function') {
+      var n = G.questEggs(key, badge, after);
+      if (isFinite(Number(n))) return Math.max(0, Math.floor(Number(n)));
+    }
+  } catch (e) { }
+  var sv = save || readSave() || {}, qf = (sv.adv && sv.adv.questFrom) || {}, st = sv.stats || {};
+  if (after && !(sv.dex && (sv.dex[after] || sv.dex[String(after)]))) return 0;
+  if (qf[key] == null) return 0;
+  return Math.max(0, (Number(st.hatched) || 0) - (Number(qf[key]) || 0));
+}
+function specialSunInfo(step) {
+  var A = specialApi(), wx = A && A.WEATHER;
+  if (!wx || !step) return { sunny: false, at: 0 };
+  var cur = '';
+  try { cur = wx.current(step) || ''; } catch (e) { }
+  if (cur === 'sun') return { sunny: true, at: Date.now() };
+  var list = [];
+  try { list = wx.hours(step, 24 * 14) || []; } catch (e) { }
+  var now = Date.now();
+  for (var i = 0; i < list.length; i++) {
+    var o = list[i];
+    if (!o || o.key !== 'sun') continue;
+    var at = Number(o.at) || 0;
+    if (at > now) return { sunny: false, at: at };
+  }
+  return { sunny: false, at: 0 };
+}
+function fmtSunnyAt(at) {
+  if (!at) return '暂无预报';
+  var d = new Date(at), now = new Date();
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  var t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var diff = Math.round((d0 - t0) / 86400000);
+  if (diff === 0) return '今天 ' + hm;
+  if (diff === 1) return '明天 ' + hm;
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+}
+var SPECIAL_SPIRITOMB_GHOSTS = [92, 93, 94, 200, 429, 302, 353, 354, 355, 356, 477, 292, 425, 426, 478, 479];
+var SPECIAL_SPIRITOMB_NEED = 108;
+var SPECIAL_ZYGARDE_NEED = 100;
+function specialFindSpiritomb() {
+  var C = specialChapterSteps(), out = { chapter: null, chapterNo: null, step: null, stepIndex: -1, name: '神圣之塔', night: true, ghostIds: SPECIAL_SPIRITOMB_GHOSTS.slice(), need: SPECIAL_SPIRITOMB_NEED };
+  for (var ci = 0; ci < C.length; ci++) {
+    var steps = C[ci].steps || [];
+    for (var si = 0; si < steps.length; si++) {
+      var st = steps[si];
+      if (st && (st.once === 'spiritomb' || (st.kind === 'static' && Number(st.id) === 442))) {
+        out.chapter = ci; out.chapterNo = ci + 1; out.step = st; out.stepIndex = si;
+        if (Array.isArray(st.caught) && st.caught.length) out.ghostIds = st.caught.map(Number).filter(function (x) { return x > 0; });
+        if (Number(st.needN) > 0) out.need = Number(st.needN);
+        out.night = st.night !== false;
+        return out;
+      }
+    }
+  }
+  return out;
+}
+function specialFindZygarde() {
+  var C = specialChapterSteps(), out = { chapter: null, chapterNo: null, step: null, stepIndex: -1, name: '终结洞窟', need: SPECIAL_ZYGARDE_NEED, ownIds: [716, 717] };
+  for (var ci = C.length - 1; ci >= 0; ci--) {
+    var steps = C[ci].steps || [], reg = '';
+    try { var rr = specialApi().STORY.regionOf(ci); reg = rr && rr.key || ''; } catch (e) { }
+    if (reg && reg !== 'kalos') continue;
+    if (!/apr[eè]s\s*la\s*ligue/i.test(String(C[ci].name || ''))) continue;
+    for (var si = 0; si < steps.length; si++) {
+      var st = steps[si];
+      if (st && /grotte\s*coda/i.test(String(st.name || ''))) { out.chapter = ci; out.chapterNo = ci + 1; out.step = st; out.stepIndex = si; return out; }
+    }
+  }
+  return out;
+}
+function specialBuildData(save) {
+  var adv = specialAdv(), ch = Number(adv.chapter), nodes = Array.isArray(adv.nodes) ? adv.nodes : [], cur = Math.max(0, Number(adv.node) || 0);
+  var gifts = adv.gifts || {};
+  var rotomForms = specialRotomForms();
+  rotomForms.forEach(function (f) { f.done = specialRotomDone(f); f.nodeIdx = specialFindNode(nodes, cur, function (n) { return n && n.type === 'static' && Number(n.id) === f.id; }); });
+  var axew = specialFindAxew();
+  var axewFang = Math.max(0, Math.min(10, specialBagCount('axew-fang')));
+  var axewGift = !!gifts['axew-nest'], axewCaught = specialOwnedDex(610);
+  var axewFangNode = specialFindNode(nodes, cur, function (n) { return n && ((n.find && n.find.item === 'axew-fang') || n.item === 'axew-fang'); });
+  var axewNestNode = specialFindNode(nodes, cur, function (n) { return n && n.type === 'static' && Number(n.id) === 610; });
+  var manaphy = specialFindManaphy();
+  var manaNormal = !!gifts['egg:490'], manaShiny = !!gifts['egg:490:shiny'], manaCaught = specialOwnedDex(490);
+  var manaNormalEggs = manaNormal ? manaphy.normalNeed : Math.min(manaphy.normalNeed, specialQuestEggs('egg:490', 'Maître Sinnoh', null, save));
+  var manaShinyEggs = manaShiny ? manaphy.shinyNeed : Math.min(manaphy.shinyNeed, specialQuestEggs('egg:490:shiny', 'Maître Sinnoh', 490, save));
+  var larvesta = specialFindLarvesta();
+  var larvaEgg = !!gifts['egg:636'], larvaCaught = specialOwnedDex(636);
+  var spiritomb = specialFindSpiritomb();
+  var spGhostHave = 0, spMissingGhosts = [];
+  spiritomb.ghostIds.forEach(function (id) { if (specialOwnedDex(id)) spGhostHave++; else spMissingGhosts.push(id); });
+  var spGhostTotal = spiritomb.ghostIds.length, spAllGhost = spGhostHave >= spGhostTotal;
+  var spSoul = Math.max(0, Math.min(spiritomb.need, specialBagCount('soul')));
+  var spGift = !!gifts['spiritomb'], spCaught = specialOwnedDex(442);
+  var spNode = specialFindNode(nodes, cur, function (n) { return n && n.type === 'static' && Number(n.id) === 442; });
+  var zygarde = specialFindZygarde();
+  var zyCells = Math.max(0, Math.min(zygarde.need, specialBagCount('zygarde-cell')));
+  var zyOwnX = specialOwnedDex(716), zyOwnY = specialOwnedDex(717), zyCaught = specialOwnedDex(718);
+  var zyMissing = []; if (!zyOwnX) zyMissing.push(716); if (!zyOwnY) zyMissing.push(717);
+  return {
+    chapter: ch, nodes: nodes, cur: cur,
+    rotom: { forms: rotomForms, doneN: rotomForms.filter(function (f) { return f.done; }).length, doneAll: rotomForms.every(function (f) { return f.done; }) },
+    axew: { chapter: axew.chapter, chapterNo: axew.chapterNo, questStepIndex: axew.questStepIndex, nestStepIndex: axew.nestStepIndex, fang: axewFang, gift: axewGift, caught: axewCaught, done: axewGift || axewCaught, fangNode: axewFangNode, nestNode: axewNestNode },
+    manaphy: { routes: manaphy.routes, normalNeed: manaphy.normalNeed, shinyNeed: manaphy.shinyNeed, normalEggs: manaNormalEggs, shinyEggs: manaShinyEggs, normal: manaNormal, shiny: manaShiny, caught: manaCaught, done: manaNormal || manaShiny || manaCaught, allDone: manaNormal && manaShiny },
+    larvesta: { chapter: larvesta.chapter, chapterNo: larvesta.chapterNo, step: larvesta.step, skies: larvesta.skies, config: larvesta.config, egg: larvaEgg, caught: larvaCaught, done: larvaEgg || larvaCaught },
+    spiritomb: { chapter: spiritomb.chapter, chapterNo: spiritomb.chapterNo, step: spiritomb.step, ghostIds: spiritomb.ghostIds, ghostHave: spGhostHave, ghostTotal: spGhostTotal, missingGhosts: spMissingGhosts, allGhosts: spAllGhost, soul: spSoul, need: spiritomb.need, night: spiritomb.night, gift: spGift, caught: spCaught, done: spGift || spCaught, ready: spAllGhost && spSoul >= spiritomb.need, node: spNode },
+    zygarde: { chapter: zygarde.chapter, chapterNo: zygarde.chapterNo, step: zygarde.step, cells: zyCells, need: zygarde.need, ownX: zyOwnX, ownY: zyOwnY, hasLegends: zyOwnX && zyOwnY, missingLegends: zyMissing, caught: zyCaught, done: zyCaught, ready: zyOwnX && zyOwnY && zyCells >= zygarde.need }
+  };
+}
+function specialLiveSignature() {
+  var adv = specialAdv(), gifts = adv.gifts || {}, dex = specialDex();
+  var nodesSig = (Array.isArray(adv.nodes) ? adv.nodes : []).map(function (n) { return n ? ((n.type || '') + ':' + (n.id || '') + ':' + (n.find && n.find.item || '') + ':' + (n.name || '')) : ''; }).join('|');
+  var arr = [adv.chapter, adv.node, nodesSig, gifts['rotom-tv'], gifts['egg:490'], gifts['egg:490:shiny'], gifts['egg:636'], gifts['axew-nest'], gifts['spiritomb'], specialBagCount('axew-fang'), specialBagCount('soul'), specialBagCount('zygarde-cell'), dex[479], dex[47901], dex[47902], dex[47903], dex[47904], dex[47905], dex[610], dex[490], dex[636], dex[442], dex[716], dex[717], dex[718], new Date().getHours()];
+  var GS = (specialApi() && specialApi().Game && specialApi().Game.S) || {}, qf = adv.questFrom || {};
+  arr.push(GS.stats && GS.stats.hatched, qf['egg:490'], qf['egg:490:shiny'], (adv.badges || []).indexOf('Maître Sinnoh') >= 0);
+  var spGhostIds = SPECIAL_SPIRITOMB_GHOSTS;
+  try { var spSigInfo = specialFindSpiritomb(); if (spSigInfo && spSigInfo.ghostIds && spSigInfo.ghostIds.length) spGhostIds = spSigInfo.ghostIds; } catch (e) { }
+  spGhostIds.forEach(function (id) { arr.push(dex[id]); });
+  try {
+    var wx = specialApi() && specialApi().WEATHER;
+    if (wx) {
+      var lf = specialFindLarvesta();
+      if (lf.step) arr.push(wx.current(lf.step));
+      specialRotomForms().forEach(function (f) { if (f.wxStep) arr.push(wx.current(f.wxStep)); });
+    }
+  } catch (e) { }
+  return JSON.stringify(arr);
+}
+function specialTileHtml(key, data, selected) {
+  function tile(badge, cls, icoId, name, sub, pct, extraCls, sub2) {
+    return '<div class="spx-tile' + (selected ? ' sel' : '') + (cls === 'done' ? ' done' : '') + (extraCls ? ' ' + extraCls : '') + '" data-sp-key="' + key + '">' +
+      '<span class="spx-badge ' + cls + '">' + esc(badge) + '</span>' +
+      '<div class="spx-tile-ico"><img src="' + pcltMonIconSrc(icoId) + '" data-mon-id="' + icoId + '" alt="" draggable="false"></div>' +
+      '<div class="spx-tile-name">' + esc(name) + '</div>' +
+      '<div class="spx-tile-sub' + (sub2 ? ' two' : '') + '">' + esc(sub) + (sub2 ? '<br><span>' + esc(sub2) + '</span>' : '') + '</div>' +
+      (pct != null ? '<div class="spx-prog"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>' : '') +
+      '</div>';
+  }
+  if (key === 'rotom') {
+    var d = data.rotom.doneN;
+    return tile(d + '/6', data.rotom.doneAll ? 'done' : (d ? 'part' : 'num'), 479, '洛托姆', '形态 ' + d + '/6', Math.round(d * 100 / 6));
+  }
+  if (key === 'axew') {
+    var a = data.axew;
+    if (a.done) return tile(a.caught ? '已得' : '已完成', 'done', 610, '牙牙', a.caught ? '已捕获' : '巢穴已完成', null);
+    return tile(a.fang + '/10', a.fang > 0 ? 'part' : 'num', 610, '牙牙', '裂牙 ' + a.fang + '/10', a.fang * 10);
+  }
+  if (key === 'manaphy') {
+    var m = data.manaphy;
+    if (m.caught) return tile('已得', 'done', 490, '玛纳霏', '已捕获', null);
+    if (m.done) return tile('有蛋', 'part', 490, '玛纳霏', '蛋已获得 · 待孵化', null);
+    return tile('未得', 'todo', 490, '玛纳霏', '水路蛋事件', null);
+  }
+  if (key === 'spiritomb') {
+    var s = data.spiritomb;
+    if (s.caught) return tile('已得', 'done', 442, '花岩怪', '已捕获', null);
+    if (s.done) return tile('已完成', 'done', 442, '花岩怪', '事件已完成', null);
+    if (!s.allGhosts) return tile('幽' + s.ghostHave + '/' + s.ghostTotal, s.ghostHave ? 'part' : 'num', 442, '花岩怪', '灵魂 ' + s.soul + '/' + s.need, Math.round(s.ghostHave * 100 / s.ghostTotal));
+    if (s.ready) return tile('可遇', 'part', 442, '花岩怪', '夜晚 · 神圣之塔', 100);
+    return tile(s.soul + '/' + s.need, s.soul ? 'part' : 'num', 442, '花岩怪', '夜晚 · 神圣之塔', Math.round(s.soul * 100 / s.need));
+  }
+  if (key === 'zygarde') {
+    var z = data.zygarde, zPlace = z.chapterNo != null ? '第' + z.chapterNo + '章 · 终结洞窟' : '卡洛斯 · 终结洞窟';
+    if (z.caught) return tile('已得', 'done', 718, '基格尔德', '已捕获', null);
+    if (z.ready) return tile('可挑战', 'part', 718, '基格尔德', zPlace, 100);
+    return tile(z.cells + '/' + z.need, z.cells ? 'part' : 'num', 718, '基格尔德', z.hasLegends ? zPlace : ('缺 ' + z.missingLegends.length + ' 只传说宝可梦'), Math.round(z.cells * 100 / z.need));
+  }
+  var l = data.larvesta;
+  if (l.caught) return tile('已得', 'done', 636, '燃烧虫', '已捕获', null);
+  if (l.egg) return tile('有蛋', 'part', 636, '燃烧虫', '蛋已获得 · 待孵化', null);
+  var lsun = specialSunInfo(l.step);
+  if (lsun.sunny) return tile('未得', 'todo', 636, '燃烧虫', '现在是晴天！', null, 'sunny');
+  return tile('未得', 'todo', 636, '燃烧虫', '下一次晴天为', null, '', lsun.at ? fmtSunnyAt(lsun.at) : '暂无预报');
+}
+function specialDockHtml(key, data) {
+  var h = '', dockExtra = '', ico = 479, name = '洛托姆', stTxt = '', stCls = 'doing', sub = '', btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›', pips = '';
+  if (key === 'rotom') {
+    var r = data.rotom;
+    ico = 479; name = '洛托姆'; stTxt = '形态 ' + r.doneN + '/6'; stCls = r.doneAll ? 'done' : 'doing';
+    r.forms.forEach(function (f) { var c = f.done ? 'done' : (f.nodeIdx >= 0 ? 'gen' : 'wait'); pips += '<i class="' + c + '"></i>'; });
+    sub = r.doneN + '/6 形态已捕获 · 点击查看各形态引导';
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  } else if (key === 'axew') {
+    var a = data.axew;
+    ico = 610; name = '牙牙';
+    if (a.caught) { stTxt = '已得'; stCls = 'done'; sub = '已捕获 · 吹寄洞穴'; }
+    else if (a.done) { stTxt = '已完成'; stCls = 'done'; sub = '巢穴事件已完成'; }
+    else { stTxt = a.fang + '/10'; stCls = a.fang ? 'part' : 'todo'; sub = '裂牙 ' + a.fang + '/10 · 吹寄洞穴' + (a.chapterNo != null ? ' · 第' + a.chapterNo + '章' : ''); }
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  } else if (key === 'manaphy') {
+    var m = data.manaphy;
+    ico = 490; name = '玛纳霏';
+    if (m.caught) { stTxt = '已得'; stCls = 'done'; sub = '已捕获 · 神奥水路蛋事件'; }
+    else if (m.done) { stTxt = '有蛋'; stCls = 'part'; sub = '蛋已获得 · 待孵化'; }
+    else { stTxt = '未得'; stCls = 'todo'; sub = '神奥水路 220 / 223 / 226 蛋事件'; }
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  } else if (key === 'spiritomb') {
+    var s = data.spiritomb;
+    ico = 442; name = '花岩怪';
+    if (s.caught) { stTxt = '已得'; stCls = 'done'; sub = '已捕获 · 神奥神圣之塔'; }
+    else if (s.done) { stTxt = '已完成'; stCls = 'done'; sub = '事件已完成'; }
+    else if (!s.allGhosts) { stTxt = '幽' + s.ghostHave + '/' + s.ghostTotal; stCls = s.ghostHave ? 'part' : 'todo'; sub = '幽灵图鉴 ' + s.ghostHave + '/' + s.ghostTotal + ' · 灵魂 ' + s.soul + '/' + s.need + ' · 夜晚限定'; }
+    else if (s.ready) { stTxt = '可遇'; stCls = 'part'; sub = '幽灵图鉴 ' + s.ghostTotal + '/' + s.ghostTotal + ' · 灵魂 ' + s.need + '/' + s.need + ' · 夜晚可前往神圣之塔'; }
+    else { stTxt = s.soul + '/' + s.need; stCls = s.soul ? 'part' : 'todo'; sub = '幽灵图鉴已齐 · 灵魂 ' + s.soul + '/' + s.need + ' · 夜晚前往神圣之塔'; }
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  } else if (key === 'zygarde') {
+    var z = data.zygarde;
+    ico = 718; name = '基格尔德';
+    if (z.caught) { stTxt = '已得'; stCls = 'done'; sub = '已捕获 · 卡洛斯终结洞窟'; }
+    else if (z.ready) { stTxt = '可挑战'; stCls = 'part'; sub = '细胞 ' + z.cells + '/' + z.need + ' · 条件已满足 · 终结洞窟可挑战'; }
+    else if (!z.hasLegends) { var zm = []; if (!z.ownX) zm.push('哲尔尼亚斯'); if (!z.ownY) zm.push('伊裴尔塔尔'); stTxt = z.cells + '/' + z.need; stCls = z.cells ? 'part' : 'todo'; sub = '细胞 ' + z.cells + '/' + z.need + ' · 缺 ' + zm.join('、'); }
+    else { stTxt = z.cells + '/' + z.need; stCls = z.cells ? 'part' : 'todo'; sub = '细胞 ' + z.cells + '/' + z.need + ' · 卡洛斯击败野生宝可梦掉落（5%）'; }
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  } else if (key === 'larvesta') {
+    var l = data.larvesta;
+    ico = 636; name = '燃烧虫';
+    if (l.caught) { stTxt = '已得'; stCls = 'done'; sub = '已捕获 · 合众沙漠度假地'; }
+    else if (l.egg) { stTxt = '有蛋'; stCls = 'part'; sub = '蛋已获得 · 待孵化'; }
+    else {
+      stTxt = '未得'; stCls = 'todo';
+      var locTxt = '合众 · 沙漠度假地' + (l.chapterNo != null ? ' · 第' + l.chapterNo + '章' : '');
+      var ldsun = specialSunInfo(l.step);
+      if (ldsun.sunny) { sub = locTxt + ' · 现在是晴天！'; dockExtra = ' sunny'; }
+      else sub = locTxt + ' · 下一次晴天为 ' + (ldsun.at ? fmtSunnyAt(ldsun.at) : '暂无预报');
+    }
+    btn = SPECIAL_UI.detail ? '返回列表' : '查看详情 ›';
+  }
+  h += '<div class="spx-dock' + (dockExtra ? ' ' + dockExtra : '') + '" data-sp-key="' + key + '"><div class="spx-dock-ico"><img src="' + pcltMonIconSrc(ico) + '" data-mon-id="' + ico + '" alt="" draggable="false"></div>' +
+    '<div class="spx-dock-main"><div class="spx-dock-top"><span class="spx-dock-name">' + name + '</span><span class="spx-status ' + stCls + '">' + stTxt + '</span>' +
+    (pips ? '<span class="spx-pips">' + pips + '</span>' : '') + '</div><div class="spx-dock-sub">' + esc(sub) + '</div></div>' +
+    '<button type="button" class="spx-dock-btn" data-sp-act="dock">' + btn + '</button></div>';
+  return h;
+}
+function specialRotomDetailHtml(data) {
+  var r = data.rotom, h = '<div class="spx-detail-panel" data-sp-key="rotom">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(479) + '" data-mon-id="479" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">洛托姆 <span class="spx-status ' + (r.doneAll ? 'done' : 'doing') + '">形态 ' + r.doneN + '/6</span></div><div class="spx-d-sub">先捕获基础洛托姆，家电形态才会在地图出现；点右侧按钮可跳转对应章节。</div></div></div>';
+  h += '<div class="spx-form-list">';
+  r.forms.forEach(function (f) {
+    var here = f.chapter != null && String(f.chapter) === String(data.chapter);
+    var baseOk = !(f.needsBase && !specialRotomBaseOwned());
+    var readyNow = !f.done && baseOk && specialRotomChapterOpen(f) && specialRotomReadyNow(f);
+    var cls = 'wait', state = '未到章节', msg = '', btn = '跳转' + (f.chapterNo != null ? f.chapterNo + '章' : '');
+    var cond = specialRotomCondText(f);
+    if (f.done) {
+      cls = 'done'; state = '已捕获'; msg = '已完成，不再出现'; btn = '已完成';
+    } else if (!baseOk) {
+      cls = 'wait'; state = '需基础'; msg = '需先捕获基础洛托姆，才会在对应章节出现';
+    } else if (f.nodeIdx >= 0) {
+      cls = 'gen'; state = '本次已生成'; msg = '本次路线已生成 · ' + specialPosText(f.nodeIdx, data.cur);
+    } else if (here) {
+      cls = 'wait'; state = '本次未生成';
+      if (!specialRotomTimeOk(f)) msg = '本次路线未生成 · 当前时段不符，需等到' + (f.night ? '夜晚' : '白天');
+      else if (!specialRotomWeatherOk(f)) msg = '本次路线未生成 · 当前天气不符，需等待所需天气';
+      else msg = '本次路线未生成 · 当前条件满足';
+    } else if (readyNow) {
+      cls = 'gen'; state = '可前往'; msg = f.chapterNo != null ? '前往第' + f.chapterNo + '章 · ' + f.place : '';
+    } else {
+      cls = 'lock'; state = '未到章节'; msg = f.chapterNo != null ? '前往第' + f.chapterNo + '章 · ' + f.place : '未找到对应章节数据';
+    }
+    if (!f.done && here) btn = '重新开始';
+    var btnCls = f.done ? 'done' : (here ? 'gen' : cls);
+    var readyText = readyNow ? specialRotomReadyText(f) : '';
+    var rowCls = cls + (readyNow ? ' sunny' : '');
+    var tag = '', tagCls = '';
+    if (!f.done && baseOk) {
+      if (readyNow) {
+        tag = readyText; tagCls = 'ok';
+        if (f.nodeIdx < 0) {
+          if (here) msg = '本次路线未生成 · ' + readyText;
+          else if (f.chapter != null) msg = readyText + '可前往第' + f.chapterNo + '章' + (f.place ? ' · ' + f.place : '');
+        }
+      } else if (here) {
+        tag = specialRotomNowTag(f);
+        if (tag && tag.indexOf('今日 ') === 0) {
+          msg += (msg ? ' · ' : '') + '今日可打：' + tag.slice(3);
+          tag = '当前不满足';
+        }
+        if (tag) tagCls = tag.indexOf('✓') >= 0 ? 'ok' : 'bad';
+      } else {
+        var ww = specialWeatherWindows(f.wxStep, f.skies, f.night ? 'night' : (f.day ? 'day' : ''));
+        if (ww && ww.length) msg += (msg ? ' · ' : '') + '今日可打：' + fmtWin(ww);
+      }
+    }
+    h += '<div class="spx-form ' + rowCls + '">' +
+      '<div class="spx-fico"><img src="' + pcltMonIconSrc(f.id) + '" data-mon-id="' + f.id + '" alt="" draggable="false"></div>' +
+      '<div class="spx-fmain"><div class="spx-fline"><span class="spx-fname">' + esc(f.name) + '</span><span class="spx-fstate ' + cls + '">' + state + '</span>' + (tag ? '<span class="spx-fnow ' + tagCls + '">' + esc(tag) + '</span>' : '') + '</div>' +
+      '<div class="spx-fsub">' + (f.chapterNo != null ? '第' + f.chapterNo + '章' : '章节未知') + ' · ' + esc(cond) + (f.place ? ' · ' + esc(f.place) : '') + '</div>' +
+      (msg ? '<div class="spx-fdetail">' + esc(msg) + '</div>' : '') + '</div>' +
+      '<button type="button" class="spx-fbtn ' + btnCls + '" data-sp-act="rotom" data-form-id="' + f.id + '"' + (f.done ? ' disabled' : '') + '>' + btn + '</button></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+function specialAxewDetailHtml(data) {
+  var a = data.axew, chTxt = a.chapterNo != null ? '第' + a.chapterNo + '章' : '章节未知', here = data.chapter === a.chapter;
+  var h = '<div class="spx-detail-panel" data-sp-key="axew">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(610) + '" data-mon-id="610" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">牙牙 <span class="spx-status ' + (a.done ? 'done' : (a.fang ? 'part' : 'todo')) + '">' + (a.done ? (a.caught ? '已捕获' : '已完成') : '裂牙 ' + a.fang + '/10') + '</span></div><div class="spx-d-sub">合众 · ' + chTxt + ' · 吹寄洞穴</div></div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">获取方式</div><div class="spx-d-val">生成合众' + chTxt + '「吹寄洞穴」路线时，有 10% 概率在路线起点插入裂牙拾取点（最多 10 枚）。集齐 10 枚裂牙后，重新进入该章节并在吹寄洞穴深处触发牙牙巢穴。</div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">当前进度</div><div class="spx-d-val">';
+  if (a.done) h += '<b>' + (a.caught ? '已捕获牙牙' : '巢穴事件已完成') + '</b>';
+  else h += '裂牙 <b>' + a.fang + '/10</b><div class="spx-prog spx-prog-lg"><i style="width:' + (a.fang * 10) + '%"></i></div>';
+  if (a.done) h += '<div class="spx-d-msg done">' + (a.caught ? '已捕获牙牙，无需再收集。' : '牙牙巢穴事件已完成。') + '</div>';
+  else if (here) {
+    if (a.nestNode >= 0) h += '<div class="spx-d-msg gen">本次路线已生成牙牙巢穴 · ' + esc(specialPosText(a.nestNode, data.cur)) + '</div>';
+    else if (a.fangNode >= 0) h += '<div class="spx-d-msg gen">本次路线已生成裂牙拾取点 · ' + esc(specialPosText(a.fangNode, data.cur)) + '</div>';
+    else if (a.fang >= 10) h += '<div class="spx-d-msg wait">已集齐 10 枚裂牙 · 本次路线未生成牙牙巢穴，可重刷本章节继续尝试。</div>';
+    else h += '<div class="spx-d-msg wait">本次路线未生成裂牙拾取点（10% 概率）· 可重刷本章节继续尝试。</div>';
+  } else if (a.fang >= 10) h += '<div class="spx-d-msg gen">已集齐 10 枚裂牙 · 重新进入' + chTxt + '，在吹寄洞穴深处即可遇到牙牙。</div>';
+  else h += '<div class="spx-d-msg wait">当前不在' + chTxt + ' · 前往吹寄洞穴路线可拾取裂牙。</div>';
+  h += '</div></div>';
+  h += '<div class="spx-d-actions"><button type="button" class="spx-go-btn" data-sp-act="axew"' + (a.done ? ' disabled' : '') + '>' + (a.done ? '已完成' : (here ? '重新开始' : '跳转' + chTxt + ' · 吹寄洞穴')) + '</button></div>';
+  h += '</div>';
+  return h;
+}
+function specialManaphyDetailHtml(data) {
+  var m = data.manaphy;
+  var nNeed = m.normalNeed || 20, sNeed = m.shinyNeed || 100;
+  var nHave = Math.max(0, Math.min(nNeed, Number(m.normalEggs) || 0));
+  var sHave = Math.max(0, Math.min(sNeed, Number(m.shinyEggs) || 0));
+  var nOk = m.normal || nHave >= nNeed, sOk = m.shiny || sHave >= sNeed;
+  var badgeOk = specialBadgeOwned('Maître Sinnoh');
+  var nPct = Math.round(nHave * 100 / nNeed), sPct = Math.round(sHave * 100 / sNeed);
+  var h = '<div class="spx-detail-panel" data-sp-key="manaphy">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(490) + '" data-mon-id="490" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">玛纳霏 <span class="spx-status ' + (m.caught ? 'done' : (m.done ? 'part' : 'todo')) + '">' + (m.caught ? '已捕获' : (m.done ? '有蛋' : '未获得')) + '</span></div><div class="spx-d-sub">神奥 · 220 / 223 / 226 号水路蛋事件</div></div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">孵化进度</div><div class="spx-eggprog">';
+  h += '<div class="spx-eggrow' + (nOk ? ' ok' : '') + '"><div class="spx-eggtop"><span class="spx-eggname">普通蛋</span><b>' + (m.normal ? '已获得' : nHave + ' / ' + nNeed) + '</b></div><div class="spx-prog"><i style="width:' + nPct + '%"></i></div>' +
+    (!m.normal ? '<div class="spx-eggnote">' + (!badgeOk ? '成为神奥联盟冠军后开始累计' : (nHave >= nNeed ? '已满足条件，可前往水路拾取普通蛋' : '联盟后累计')) + '</div>' : '') + '</div>';
+  var sNote = '';
+  if (!m.shiny) {
+    if (!m.caught) sNote = '捕获玛纳霏后开始累计，并需队伍携带玛纳霏';
+    else if (sHave >= sNeed) sNote = '已满足条件，携带玛纳霏前往水路拾取异色蛋';
+    else sNote = '捕获后队伍携带玛纳霏累计';
+  }
+  h += '<div class="spx-eggrow' + (sOk ? ' ok' : '') + '"><div class="spx-eggtop"><span class="spx-eggname">异色蛋</span><b>' + (m.shiny ? '已获得' : (m.caught ? sHave + ' / ' + sNeed : '0 / ' + sNeed)) + '</b></div><div class="spx-prog"><i style="width:' + (m.caught || m.shiny ? sPct : 0) + '%"></i></div>' +
+    (sNote ? '<div class="spx-eggnote">' + sNote + '</div>' : '') + '</div>';
+  h += '</div>';
+  if (m.caught) h += '<div class="spx-d-msg done">已捕获玛纳霏。' + (!m.shiny ? (sHave >= sNeed ? '异色蛋孵化已达标，携带玛纳霏前往水路拾取。' : '异色蛋孵化还差 ' + (sNeed - sHave) + ' 枚（' + sHave + ' / ' + sNeed + '），需队伍携带玛纳霏。') : '') + '</div>';
+  else if (m.done) h += '<div class="spx-d-msg gen">' + (m.shiny ? '异色蛋已获得，前往寄放屋孵化即可获得异色玛纳霏。' : '普通蛋已获得，前往寄放屋孵化即可获得玛纳霏。') + '</div>';
+  else if (!badgeOk) h += '<div class="spx-d-msg wait">先成为神奥联盟冠军，联盟后才会开始累计孵化普通蛋（0 / ' + nNeed + '）。</div>';
+  else if (nHave >= nNeed) h += '<div class="spx-d-msg gen">普通蛋孵化已达标（' + nHave + ' / ' + nNeed + '），可前往水路结算道具拾取普通蛋。</div>';
+  else h += '<div class="spx-d-msg wait">普通蛋孵化还差 ' + (nNeed - nHave) + ' 枚（' + nHave + ' / ' + nNeed + '），累计完成后前往水路拾取。</div>';
+  h += '</div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">获取方式</div><div class="spx-d-val">① 普通蛋：成为神奥联盟冠军后，在 220 / 223 / 226 号水路路线结算道具时拾取；需联盟后累计孵化 ' + nNeed + ' 枚蛋。<br>② 异色蛋：已获得普通蛋后，捕获玛纳霏并在队伍中携带，再累计孵化 ' + sNeed + ' 枚蛋，在水路路线拾取。</div></div>';
+  if (!m.allDone && data.manaphy.routes.length) {
+    h += '<div class="spx-d-sec"><div class="spx-d-label">可前往水路</div>';
+    data.manaphy.routes.forEach(function (rt) {
+      h += '<div class="spx-alt"><span class="spx-alt-name">' + esc(rt.name) + '<small>第' + rt.chapterNo + '章</small></span><button type="button" class="spx-go-btn sm" data-sp-act="manaphy" data-chapter="' + rt.chapter + '">跳转</button></div>';
+    });
+    h += '</div>';
+  } else if (m.allDone) {
+    h += '<div class="spx-d-msg done">普通蛋与异色蛋事件均已完成。</div>';
+  } else {
+    h += '<div class="spx-d-msg wait">未找到水路章节数据，请稍后重试。</div>';
+  }
+  h += '</div>';
+  return h;
+}
+function specialLarvestaDetailHtml(data) {
+  var l = data.larvesta, chTxt = l.chapterNo != null ? '第' + l.chapterNo + '章' : '章节未知';
+  var h = '<div class="spx-detail-panel" data-sp-key="larvesta">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(636) + '" data-mon-id="636" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">燃烧虫 <span class="spx-status ' + (l.caught ? 'done' : (l.egg ? 'part' : 'todo')) + '">' + (l.caught ? '已捕获' : (l.egg ? '有蛋' : '未获得')) + '</span></div><div class="spx-d-sub">合众 · ' + chTxt + ' · 沙漠度假地 · 晴天限定</div></div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">获取方式</div><div class="spx-d-val">成为合众联盟冠军后，在' + chTxt + '「沙漠度假地」路线结算道具时，晴天会出现燃烧虫的蛋（100%）；拿到蛋后前往寄放屋孵化。</div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">当前进度</div><div class="spx-d-val spx-chips"><span class="' + (l.egg ? 'ok' : '') + '">蛋：' + (l.egg ? '已获得' : '未获得') + '</span><span class="' + (l.caught ? 'ok' : '') + '">已捕获燃烧虫：' + (l.caught ? '是' : '否') + '</span></div>';
+  if (l.caught) h += '<div class="spx-d-msg done">已捕获燃烧虫。</div>';
+  else if (l.egg) h += '<div class="spx-d-msg gen">蛋已获得，前往寄放屋孵化即可获得燃烧虫。</div>';
+  else if (data.chapter === l.chapter && l.step) {
+    var w = ''; try { w = (specialApi().WEATHER.current(l.step)) || ''; } catch (e) { }
+    if (w === 'sun') h += '<div class="spx-d-msg gen">当前为晴天，可前往沙漠度假地结算道具获得燃烧虫的蛋。</div>';
+    else {
+      var wins = specialWeatherWindows(l.step, ['sun'], '');
+      if (wins.length) h += '<div class="spx-d-msg wait">当前不是晴天 · 今日晴天：' + esc(fmtWin(wins)) + '。</div>';
+      else { var ns = specialSunInfo(l.step); h += '<div class="spx-d-msg wait">当前不是晴天 · 下一次晴天：' + esc(ns.at ? fmtSunnyAt(ns.at) : '暂无预报') + '。</div>'; }
+    }
+  } else {
+    var lsun = specialSunInfo(l.step);
+    h += '<div class="spx-d-msg wait">需要在晴天前往' + chTxt + '沙漠度假地' + (lsun.sunny ? '（现在是晴天）' : (lsun.at ? '（下一次晴天：' + esc(fmtSunnyAt(lsun.at)) + '）' : '')) + '。</div>';
+  }
+  h += '</div>';
+  h += '<div class="spx-d-actions"><button type="button" class="spx-go-btn" data-sp-act="larvesta"' + (l.done ? ' disabled' : '') + '>' + (l.done ? '已完成' : '跳转' + chTxt + ' · 沙漠度假地') + '</button></div>';
+  h += '</div>';
+  return h;
+}
+function specialSpiritombDetailHtml(data) {
+  var s = data.spiritomb, chTxt = s.chapterNo != null ? '第' + s.chapterNo + '章' : '章节未知';
+  var nightNow = specialIsNightNow();
+  var stTxt = '幽灵 ' + s.ghostHave + '/' + s.ghostTotal, stCls = 'todo';
+  if (s.caught) { stTxt = '已捕获'; stCls = 'done'; }
+  else if (s.done) { stTxt = '已完成'; stCls = 'done'; }
+  else if (s.ready) { stTxt = '可遇'; stCls = 'part'; }
+  else if (s.allGhosts) { stTxt = '灵魂 ' + s.soul + '/' + s.need; stCls = s.soul ? 'part' : 'todo'; }
+  else if (s.ghostHave) { stCls = 'part'; }
+  var h = '<div class="spx-detail-panel" data-sp-key="spiritomb">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(442) + '" data-mon-id="442" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">花岩怪 <span class="spx-status ' + stCls + '">' + stTxt + '</span></div><div class="spx-d-sub">神奥 · ' + chTxt + ' · 神圣之塔 · 夜晚限定</div></div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">获取方式</div><div class="spx-d-val">① 先捕获全部 ' + s.ghostTotal + ' 种指定幽灵系宝可梦；② 之后在神奥击败幽灵系野生宝可梦，每次 20% 概率掉落「灵魂」（最多 ' + s.need + ' 个）；③ 集齐 ' + s.need + ' 个灵魂后，在夜晚前往' + chTxt + '「神圣之塔」触发花岩怪（Lv.30）。</div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">当前进度</div><div class="spx-d-val spx-chips"><span class="' + (s.allGhosts ? 'ok' : '') + '">幽灵图鉴：' + s.ghostHave + '/' + s.ghostTotal + '</span><span class="' + (s.soul >= s.need ? 'ok' : '') + '">灵魂：' + s.soul + '/' + s.need + '</span><span class="' + (s.caught ? 'ok' : '') + '">已捕获花岩怪：' + (s.caught ? '是' : '否') + '</span></div>';
+  if (s.caught) h += '<div class="spx-d-msg done">已捕获花岩怪，无需再收集。</div>';
+  else if (s.done) h += '<div class="spx-d-msg gen">花岩怪事件已完成。</div>';
+  else if (!s.allGhosts) {
+    var missNames = s.missingGhosts.map(function (id) { return MON_CN[id - 1] || ('No.' + id); }).join('、');
+    h += '<div class="spx-d-msg wait">还差 ' + s.missingGhosts.length + ' 种幽灵系：' + esc(missNames) + '。补齐后，在神奥击败幽灵系野生宝可梦才会掉落灵魂。</div>';
+  } else if (s.node >= 0 && data.chapter === s.chapter) h += '<div class="spx-d-msg gen">本次路线已生成花岩怪 · ' + esc(specialPosText(s.node, data.cur)) + '</div>';
+  else if (s.ready) {
+    if (!nightNow) h += '<div class="spx-d-msg wait">已满足幽灵图鉴与灵魂条件，但现在是白天 · 需等到夜晚（20:00 后）再前往' + chTxt + '「神圣之塔」。</div>';
+    else if (data.chapter === s.chapter) h += '<div class="spx-d-msg wait">条件已满足，但本次路线未生成花岩怪 · 重刷' + chTxt + '即可。</div>';
+    else h += '<div class="spx-d-msg gen">条件已满足 · 夜晚前往' + chTxt + '「神圣之塔」即可遇到花岩怪。</div>';
+  } else h += '<div class="spx-d-msg wait">幽灵图鉴已齐 · 在神奥击败幽灵系野生宝可梦，每次 20% 概率掉落灵魂，还差 ' + (s.need - s.soul) + ' 个。</div>';
+  h += '</div>';
+  h += '<div class="spx-d-actions"><button type="button" class="spx-go-btn" data-sp-act="spiritomb"' + (s.done ? ' disabled' : '') + '>' + (s.done ? '已完成' : '跳转' + chTxt + ' · 神圣之塔') + '</button></div>';
+  h += '</div>';
+  return h;
+}
+function specialZygardeDetailHtml(data) {
+  var z = data.zygarde, chTxt = z.chapterNo != null ? '第' + z.chapterNo + '章' : '章节未知';
+  var stTxt = '未获得', stCls = 'todo';
+  if (z.caught) { stTxt = '已捕获'; stCls = 'done'; }
+  else if (z.ready) { stTxt = '可挑战'; stCls = 'part'; }
+  else if (z.hasLegends) { stTxt = '细胞 ' + z.cells + '/' + z.need; stCls = z.cells ? 'part' : 'todo'; }
+  var h = '<div class="spx-detail-panel" data-sp-key="zygarde">';
+  h += '<div class="spx-d-head"><div class="spx-d-ico"><img src="' + pcltMonIconSrc(718) + '" data-mon-id="718" alt="" draggable="false"></div><div class="spx-d-main"><div class="spx-d-title">基格尔德 <span class="spx-status ' + stCls + '">' + stTxt + '</span></div><div class="spx-d-sub">卡洛斯 · ' + chTxt + ' · 终结洞窟 · Lv.100</div></div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">获取方式</div><div class="spx-d-val">① 先拥有哲尔尼亚斯与伊裴尔塔尔；② 之后在卡洛斯击败野生宝可梦，每次 5% 概率掉落「基格尔德细胞」（最多 ' + z.need + ' 个）；③ 集齐 ' + z.need + ' 个细胞后，在' + chTxt + '「终结洞窟」挑战基格尔德（Lv.100）。</div></div>';
+  h += '<div class="spx-d-sec"><div class="spx-d-label">当前进度</div><div class="spx-d-val spx-chips"><span class="' + (z.cells >= z.need ? 'ok' : '') + '">基格尔德细胞：' + z.cells + '/' + z.need + '</span><span class="' + (z.ownX ? 'ok' : '') + '">哲尔尼亚斯：' + (z.ownX ? '已拥有' : '未拥有') + '</span><span class="' + (z.ownY ? 'ok' : '') + '">伊裴尔塔尔：' + (z.ownY ? '已拥有' : '未拥有') + '</span><span class="' + (z.caught ? 'ok' : '') + '">已捕获基格尔德：' + (z.caught ? '是' : '否') + '</span></div>';
+  if (z.caught) h += '<div class="spx-d-msg done">已捕获基格尔德。</div>';
+  else if (!z.hasLegends) {
+    var zm = []; if (!z.ownX) zm.push('哲尔尼亚斯'); if (!z.ownY) zm.push('伊裴尔塔尔');
+    h += '<div class="spx-d-msg wait">还缺：' + zm.join('、') + '。先拥有两者，卡洛斯野生宝可梦才会开始掉落基格尔德细胞。</div>';
+  } else if (z.cells < z.need) h += '<div class="spx-d-msg wait">细胞还差 ' + (z.need - z.cells) + ' 个 · 在卡洛斯击败野生宝可梦，每次 5% 概率掉落。</div>';
+  else h += '<div class="spx-d-msg gen">条件已满足 · 前往' + chTxt + '「终结洞窟」可挑战基格尔德。</div>';
+  h += '</div>';
+  h += '<div class="spx-d-actions"><button type="button" class="spx-go-btn" data-sp-act="zygarde"' + (z.caught ? ' disabled' : '') + '>' + (z.caught ? '已完成' : '跳转' + chTxt + ' · 终结洞窟') + '</button></div>';
+  h += '</div>';
+  return h;
+}
+function specialDetailHtml(key, data) {
+  if (key === 'rotom') return specialRotomDetailHtml(data);
+  if (key === 'axew') return specialAxewDetailHtml(data);
+  if (key === 'manaphy') return specialManaphyDetailHtml(data);
+  if (key === 'spiritomb') return specialSpiritombDetailHtml(data);
+  if (key === 'zygarde') return specialZygardeDetailHtml(data);
+  return specialLarvestaDetailHtml(data);
+}
+function specialEntries(data) {
+  return [
+    { key: 'rotom', name: '洛托姆', done: data.rotom.doneAll, avail: true },
+    { key: 'axew', name: '牙牙', done: data.axew.done, avail: true },
+    { key: 'manaphy', name: '玛纳霏', done: data.manaphy.done, avail: true },
+    { key: 'larvesta', name: '燃烧虫', done: data.larvesta.done, avail: true },
+    { key: 'spiritomb', name: '花岩怪', done: data.spiritomb.done, avail: true },
+    { key: 'zygarde', name: '基格尔德', done: data.zygarde.done, avail: true }
+  ];
+}
+function specialGoAxew(data) {
+  if (data.axew.done) return showMsNotice('special', '牙牙巢穴事件已完成，无需再前往', 'info');
+  if (data.axew.chapter == null) return showMsNotice('special', '未找到牙牙对应章节数据', 'warn');
+  if (specialInChapter(data.axew.chapter)) {
+    if (inRaidRun() || document.querySelector('#screen-raid.active')) return showMsNotice('special', '活动进行中，暂时无法重新开始！', 'warn');
+    if (!specialRestartChapter(data.axew.chapter)) return showMsNotice('special', '重新开始失败，请稍后重试', 'warn');
+    showMsNotice('special', '已重新开始第' + (data.axew.chapterNo != null ? data.axew.chapterNo : (Number(data.axew.chapter) + 1)) + '章', 'info');
+    try { renderSpecial(true); } catch (e) { }
+    return;
+  }
+  openMap('unova', data.axew.chapter, null, 'special');
+}
+function specialGoManaphy(chapter) {
+  if (chapter == null || !isFinite(Number(chapter))) return showMsNotice('special', '未找到对应水路章节数据', 'warn');
+  openMap('sinnoh', Number(chapter), null, 'special');
+}
+function specialGoLarvesta(data) {
+  if (data.larvesta.done) return showMsNotice('special', '燃烧虫事件已完成，无需再前往', 'info');
+  if (data.larvesta.chapter == null) return showMsNotice('special', '未找到燃烧虫对应章节数据', 'warn');
+  openMap('unova', data.larvesta.chapter, null, 'special');
+}
+function specialGoSpiritomb(data) {
+  var s = data.spiritomb;
+  if (s.done) return showMsNotice('special', s.caught ? '已捕获花岩怪，无需再前往' : '花岩怪事件已完成，无需再前往', 'info');
+  if (s.chapter == null) return showMsNotice('special', '未找到花岩怪对应章节数据', 'warn');
+  if (s.ready && !specialIsNightNow()) return showMsNotice('special', '现在是白天，需要夜晚（20:00 后）再前往神圣之塔', 'warn');
+  openMap('sinnoh', s.chapter, null, 'special');
+}
+function specialGoZygarde(data) {
+  var z = data.zygarde;
+  if (z.done) return showMsNotice('special', '已捕获基格尔德，无需再前往', 'info');
+  if (z.chapter == null) return showMsNotice('special', '未找到基格尔德对应章节数据', 'warn');
+  openMap('kalos', z.chapter, null, 'special');
+}
+function renderSpecial(keepStatus) {
+  var save = readSave();
+  if (!save || !save.trainer) { listEl.innerHTML = '<div style="padding:8px 10px;color:#8a94a6">还没读到存档</div>'; return; }
+  var prevSp = listEl.querySelector('.spx-scroll');
+  if (prevSp) {
+    if (SPECIAL_UI.detail && prevSp.classList.contains('spx-detail') && SPECIAL_UI.detailKey === SPECIAL_UI.sel) SPECIAL_UI.detailScroll = prevSp.scrollTop;
+    else if (!SPECIAL_UI.detail && !prevSp.classList.contains('spx-detail')) SPECIAL_UI.scroll = prevSp.scrollTop;
+  }
+  specialLiveSig = specialLiveSignature();
+  var data = specialBuildData(save);
+  var entries = specialEntries(data);
+  SPECIAL_UI.filter = 'all';
+  var visible = entries.slice();
+  var selEntry = null;
+  for (var i = 0; i < visible.length; i++) if (visible[i].key === SPECIAL_UI.sel) { selEntry = visible[i]; break; }
+  if (!selEntry) {
+    SPECIAL_UI.sel = visible[0] ? visible[0].key : '';
+    selEntry = visible[0] || null;
+    if (SPECIAL_UI.detail) SPECIAL_UI.detail = false;
+  }
+  if (SPECIAL_UI.detail && !selEntry) SPECIAL_UI.detail = false;
+  var content;
+  if (SPECIAL_UI.detail && selEntry) content = specialDetailHtml(selEntry.key, data);
+  else content = '<div class="spx-grid">' + visible.map(function (e) { return specialTileHtml(e.key, data, selEntry && e.key === selEntry.key); }).join('') + '</div>';
+  var html = '<div class="spx-wrap">' +
+    '<div class="spx-top"><div class="spx-title">特殊相遇</div></div>' + msNoticeHtml(SPECIAL_UI.notice) +
+    '<div class="spx-scroll-wrap"><div class="spx-scroll' + (SPECIAL_UI.detail ? ' spx-detail' : '') + '">' + content + '</div>' + (SPECIAL_UI.detail ? '' : '<div class="spx-fade"></div>') + '</div>' +
+    (selEntry ? specialDockHtml(selEntry.key, data) : '') +
+    '</div>';
+  listEl.innerHTML = html;
+  var scEl = listEl.querySelector('.spx-scroll');
+  if (scEl) {
+    if (SPECIAL_UI.detail) {
+      if (SPECIAL_UI.detailKey !== SPECIAL_UI.sel) { SPECIAL_UI.detailKey = SPECIAL_UI.sel; SPECIAL_UI.detailScroll = 0; }
+      scEl.scrollTop = SPECIAL_UI.detailScroll || 0;
+      scEl.onscroll = function () { SPECIAL_UI.detailScroll = scEl.scrollTop; };
+    } else {
+      if (SPECIAL_UI.detailKey) { SPECIAL_UI.detailKey = ''; SPECIAL_UI.detailScroll = 0; }
+      scEl.scrollTop = SPECIAL_UI.scroll || 0;
+      scEl.onscroll = function () { SPECIAL_UI.scroll = scEl.scrollTop; };
+    }
+  }
+  listEl.onclick = function (ev) {
+    var t = ev.target;
+    var dockEl = t && t.closest ? t.closest('[data-sp-act="dock"]') : null;
+    if (dockEl) {
+      ev.preventDefault(); if (!SPECIAL_UI.sel) return;
+      if (SPECIAL_UI.detail) { SPECIAL_UI.detail = false; SPECIAL_UI.detailKey = ''; SPECIAL_UI.detailScroll = 0; }
+      else { SPECIAL_UI.detail = true; SPECIAL_UI.detailKey = ''; SPECIAL_UI.detailScroll = 0; }
+      renderSpecial(true); return;
+    }
+    var rotomEl = t && t.closest ? t.closest('[data-sp-act="rotom"]') : null;
+    if (rotomEl) {
+      ev.preventDefault();
+      if (rotomEl.disabled) return;
+      var fid = Number(rotomEl.getAttribute('data-form-id'));
+      var forms = specialRotomForms();
+      for (var k = 0; k < forms.length; k++) if (forms[k].id === fid) { specialRotomGo(forms[k]); break; }
+      return;
+    }
+    var axewEl = t && t.closest ? t.closest('[data-sp-act="axew"]') : null;
+    if (axewEl) { ev.preventDefault(); if (axewEl.disabled) return; specialGoAxew(specialBuildData(readSave())); return; }
+    var manaEl = t && t.closest ? t.closest('[data-sp-act="manaphy"]') : null;
+    if (manaEl) { ev.preventDefault(); specialGoManaphy(Number(manaEl.getAttribute('data-chapter'))); return; }
+    var larvaEl = t && t.closest ? t.closest('[data-sp-act="larvesta"]') : null;
+    if (larvaEl) { ev.preventDefault(); if (larvaEl.disabled) return; specialGoLarvesta(specialBuildData(readSave())); return; }
+    var spiEl = t && t.closest ? t.closest('[data-sp-act="spiritomb"]') : null;
+    if (spiEl) { ev.preventDefault(); if (spiEl.disabled) return; specialGoSpiritomb(specialBuildData(readSave())); return; }
+    var zygEl = t && t.closest ? t.closest('[data-sp-act="zygarde"]') : null;
+    if (zygEl) { ev.preventDefault(); if (zygEl.disabled) return; specialGoZygarde(specialBuildData(readSave())); return; }
+    var tileEl = t && t.closest ? t.closest('.spx-tile') : null;
+    if (tileEl) {
+      ev.preventDefault();
+      var sk = tileEl.getAttribute('data-sp-key') || '';
+      if (!sk || sk === SPECIAL_UI.sel) return;
+      SPECIAL_UI.sel = sk; SPECIAL_UI.detail = false; SPECIAL_UI.detailKey = ''; SPECIAL_UI.detailScroll = 0; renderSpecial(true); return;
+    }
+  };
+  setFoot('');
+  if (footEl) footEl.style.display = 'none';
+  if (!keepStatus) defaultStatus();
 }
 function renderChapterLoops() {
 defaultStatus();
@@ -3643,7 +4983,7 @@ var nf = ''; try { nf = SA.chapterMeta(i).faces[0] || ''; } catch (e) { } nf = n
 if (!LOOP_CAT || !cats[LOOP_CAT]) { LOOP_CAT = 'kanto'; try { var curR = ST.regionOf(adv.chapter); if (curR && cats[curR.key]) LOOP_CAT = curR.key; } catch (e) { } }
 function isOn(it) { try { return !!A.isLooping(it.key); } catch (e) { return false; } }
 var totalOn = 0; LOOP_ORDER.forEach(function (reg) { cats[reg].items.forEach(function (it) { if (isOn(it)) totalOn++; }); });
-var h = '<div class="lc"><div class="lc-m-head"><h1>循环章节</h1><span>选择要循环的章节</span></div><div class="lc-m-sum"><i></i>全部已循环 <b>' + totalOn + '</b> 章</div><div class="lc-cats"><label for="lc-region">地区</label><select id="lc-region" class="lc-region" aria-label="选择地区分类">';
+var h = '<div class="lc"><div class="lc-m-sum"><i></i>全部已循环 <b>' + totalOn + '</b> 章</div><div class="lc-cats"><label for="lc-region">地区</label><select id="lc-region" class="lc-region" aria-label="选择地区分类">';
 LOOP_ORDER.forEach(function (reg) { var cc = cats[reg], nn = cc.items.filter(isOn).length; h += '<option value="' + reg + '"' + (reg === LOOP_CAT ? ' selected' : '') + '>' + esc(cc.name + ' ' + nn + '/' + cc.items.length) + '</option>'; });
 h += '</select></div>'; var cat = cats[LOOP_CAT], available = cat.items.filter(function (it) { return it.ok; }), onN = available.filter(isOn).length;
 h += '<div class="lc-head"><b>' + esc(cat.name) + '</b><small>本分类已循环 ' + onN + ' / ' + available.length + ' 项</small></div><div class="lc-list">';
@@ -3685,7 +5025,7 @@ var bar = document.getElementById('pclt-mg-updbar');
 if (!el || !bar) return;
 if (v && verNewer(v, VERSION)) {
 latestVer = v;
-el.href = UPDATE_URL;
+el.href = UPDATE_MIRROR_URL;
 el.innerHTML = '发现新版 v' + esc(v);
 bar.style.display = 'flex';
 } else {
@@ -3698,18 +5038,60 @@ var v = localStorage.getItem(UPD_KEY) || '';
 if (v && verNewer(v, VERSION)) showUpdateBadge(v);
 } catch (e) { }
 }
-function checkLatestVersion() {
-var attempt = 0;
-function go() {
-attempt++;
+function fetchUpdateText(url, ms) {
+return new Promise(function (resolve) {
+var done = false, ctl = null, timer = null;
+function finish(t) { if (done) return; done = true; clearTimeout(timer); resolve(t || ''); }
+var full = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+timer = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) { } finish(''); }, ms || 6000);
 try {
-fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
-.then(function (r) { return r.ok ? r.text() : ''; })
-.then(function (t) {
-if (!t) { if (attempt < 3) setTimeout(go, 8000); return; }
-var m = t.match(/@version\s+([\d.]+)/);
-if (!m) { if (attempt < 3) setTimeout(go, 8000); return; }
-latestVer = m[1];
+var gm = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : null;
+if (!gm && typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function') gm = GM.xmlHttpRequest.bind(GM);
+if (gm) {
+var reply = gm({ method: 'GET', url: full, timeout: ms || 6000, onload: function (r) { finish(r && r.status >= 200 && r.status < 300 ? r.responseText : ''); }, onerror: function () { finish(''); }, ontimeout: function () { finish(''); } });
+try { if (reply && typeof reply.abort === 'function') ctl = reply; } catch (e1) { }
+try { if (reply && typeof reply.then === 'function') reply.then(function (r) { finish(r && r.status >= 200 && r.status < 300 ? (r.responseText || r.response || '') : ''); }, function () { finish(''); }); } catch (e2) { }
+return;
+}
+} catch (e) { }
+try { ctl = window.AbortController ? new window.AbortController() : null; } catch (e) { }
+try {
+var opt = { cache: 'no-store' };
+if (ctl) opt.signal = ctl.signal;
+fetch(full, opt)
+.then(function (r) { return r && r.ok ? r.text() : ''; })
+.then(finish).catch(function () { finish(''); });
+} catch (e) { finish(''); }
+});
+}
+function fetchUpdateVersion(url, ms) {
+return fetchUpdateText(url, ms).then(function (t) {
+var m = t && t.match(/@version\s+([\d.]+)/);
+return m ? m[1] : '';
+});
+}
+function checkUpdateVersion(manual) {
+if (!manual) {
+return new Promise(function (resolve) {
+var i = 0;
+function next() {
+if (i >= UPDATE_CHECK_URLS.length) { resolve(''); return; }
+fetchUpdateVersion(UPDATE_CHECK_URLS[i++], 7000).then(function (v) { if (v) resolve(v); else next(); });
+}
+next();
+});
+}
+var jobs = UPDATE_CHECK_URLS.map(function (u) { return fetchUpdateVersion(u, 6000); });
+return Promise.all(jobs).then(function (list) {
+var best = '';
+list.forEach(function (v) { if (v && (!best || verNewer(v, best))) best = v; });
+return best;
+});
+}
+function checkLatestVersion(cb, manual) {
+checkUpdateVersion(!!manual).then(function (v) {
+if (v) {
+latestVer = v;
 if (verNewer(latestVer, VERSION)) {
 try { localStorage.setItem(UPD_KEY, latestVer); } catch (e) { }
 showUpdateBadge(latestVer);
@@ -3717,13 +5099,11 @@ showUpdateBadge(latestVer);
 try { localStorage.removeItem(UPD_KEY); } catch (e) { }
 showUpdateBadge('');
 }
-})
-.catch(function () { if (attempt < 3) setTimeout(go, 8000); });
-} catch (e) {
-if (attempt < 3) setTimeout(go, 8000);
+cb && cb({ ok: true, ver: v });
+} else {
+cb && cb({ ok: false });
 }
-}
-go();
+});
 }
 function checkGameHash() {
 var urls = ['/boot.js', '/'];
@@ -4098,12 +5478,15 @@ pcltFgRemind = !!on;
 try { localStorage.setItem(PCLT_FG_REMIND_KEY, pcltFgRemind ? '1' : '0'); } catch (e) { }
 pcltFgDismiss = false; pcltFgMsg = ''; pcltFgSig = ''; pcltFgSync();
 }
+var PCLT_MS_CSS = "#pclt-mg .mgx-wrap,#pclt-mg .spx-wrap{padding:8px 10px 6px;display:flex;flex-direction:column;gap:5px;box-sizing:border-box;font:12px/1.45 system-ui,\"Microsoft YaHei\",sans-serif;color:#e9eef5;user-select:none}\n#pclt-mg .mgx-wrap *,#pclt-mg .spx-wrap *{box-sizing:border-box}\n#pclt-mg .mgx-top,#pclt-mg .spx-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}\n#pclt-mg .mgx-title,#pclt-mg .spx-title{font-size:15px;font-weight:800;color:#8ed2ff;letter-spacing:.2px;display:flex;align-items:center;gap:6px;line-height:1.3}\n#pclt-mg .mgx-title:before,#pclt-mg .spx-title:before{content:\"\";width:3px;height:14px;border-radius:2px;background:#5bb4ea;display:block}\n#pclt-mg .mgx-sub,#pclt-mg .spx-sub{color:#7891aa;font-size:10.5px;margin-top:1px;line-height:1.35}\n#pclt-mg .mgx-count{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;white-space:nowrap;flex:none;color:#eaf4ff;font-size:12px;line-height:1.35;font-weight:700;font-family:inherit}#pclt-mg .spx-count{font-size:10px;color:#8fa9c2;text-align:right;white-space:nowrap;padding-top:1px;line-height:1.15;flex:none}#pclt-mg .spx-count b{font-size:19px;color:#ffd46b;line-height:1;vertical-align:-2px;margin-right:4px}#pclt-mg .spx-count span{font-size:9.5px;color:#8fa9c2}\n#pclt-mg .mgx-shiny{font-size:inherit;font-weight:inherit;color:#ffd37a;margin-top:0}\n#pclt-mg .mgx-filters,#pclt-mg .spx-filters{display:flex;gap:4px;flex-wrap:wrap;align-items:center}\n#pclt-mg .mgx-chip,#pclt-mg .spx-chip{padding:1px 7px;border-radius:999px;border:1px solid #2c4561;background:#152436;color:#96adc7;font:inherit;font-size:10px;line-height:1.65;cursor:pointer;white-space:nowrap}\n#pclt-mg .mgx-chip.on,#pclt-mg .spx-chip.on{background:#2f6fe4;border-color:#74b5ff;color:#fff;font-weight:700}\n#pclt-mg .mgx-filters .mgx-cat-help{margin-left:-1px;width:14px;height:14px;flex:0 0 14px;font-size:10px;vertical-align:0}\n#pclt-mg .mgx-done-link{margin-left:auto;padding:1px 7px;border-radius:999px;border:1px solid rgba(95,145,200,.35);background:rgba(20,43,66,.65);color:#8fbbe8;font:inherit;font-size:10px;line-height:1.65;cursor:pointer;white-space:nowrap}\n#pclt-mg .mgx-done-link.on{border-color:#74b5ff;background:#2f6fe4;color:#fff;font-weight:700}\n#pclt-mg .mgx-scroll-wrap,#pclt-mg .spx-scroll-wrap{position:relative;min-height:0;flex:0 0 auto}\n#pclt-mg .mgx-scroll{height:252px;overflow-y:auto;overflow-x:hidden;padding-right:5px;margin-right:-2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#5f97d2 rgba(40,68,99,.5)}\n#pclt-mg .mgx-scroll.mgx-detail{height:252px}\n#pclt-mg .spx-scroll{max-height:236px;overflow-y:auto;overflow-x:hidden;padding-right:5px;margin-right:-2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#5f97d2 rgba(40,68,99,.5)}\n#pclt-mg .mgx-scroll::-webkit-scrollbar,#pclt-mg .spx-scroll::-webkit-scrollbar{width:4px}\n#pclt-mg .mgx-scroll::-webkit-scrollbar-track,#pclt-mg .spx-scroll::-webkit-scrollbar-track{background:rgba(40,68,99,.5);border-radius:99px}\n#pclt-mg .mgx-scroll::-webkit-scrollbar-thumb,#pclt-mg .spx-scroll::-webkit-scrollbar-thumb{background:#5f97d2;border-radius:99px}\n#pclt-mg .mgx-fade{position:absolute;left:0;right:7px;bottom:0;height:22px;background:linear-gradient(180deg,rgba(12,25,41,0),rgba(9,19,33,.97));pointer-events:none;border-radius:0 0 8px 8px}\n#pclt-mg .spx-fade{position:absolute;left:0;right:7px;bottom:0;height:18px;background:linear-gradient(180deg,rgba(12,25,41,0),rgba(9,19,33,.9));pointer-events:none;border-radius:0 0 8px 8px}\n#pclt-mg .mgx-grid,#pclt-mg .spx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-bottom:2px}\n#pclt-mg .mgx-tile,#pclt-mg .spx-tile{position:relative;border:1px solid rgba(86,130,176,.32);border-radius:9px;background:linear-gradient(160deg,rgba(26,48,73,.9),rgba(15,31,50,.88));padding:5px 4px 4px;text-align:center;cursor:pointer;min-width:0;overflow:hidden;transition:border-color .12s,background .12s}\n#pclt-mg .spx-tile{padding:6px 4px 5px}\n#pclt-mg .mgx-tile:hover,#pclt-mg .spx-tile:hover{border-color:rgba(111,177,239,.62);background:linear-gradient(160deg,rgba(33,62,94,.94),rgba(18,38,61,.9))}\n#pclt-mg .mgx-tile.sel,#pclt-mg .spx-tile.sel{border-color:#66b7ff;background:linear-gradient(160deg,rgba(37,80,125,.96),rgba(21,50,82,.94));box-shadow:0 0 0 1px rgba(89,167,243,.25),inset 0 1px 0 rgba(255,255,255,.08)}\n#pclt-mg .mgx-tile.done,#pclt-mg .spx-tile.done{opacity:.92}\n#pclt-mg .mgx-stone{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:5px;background:rgba(36,68,100,.94);border:1px solid rgba(129,187,245,.42);display:flex;align-items:center;justify-content:center;padding:0;overflow:visible;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.25)}\n#pclt-mg .mgx-stone img{width:38px;height:38px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block}\n#pclt-mg .mgx-badge,#pclt-mg .spx-badge{position:absolute;right:3px;top:3px;min-width:20px;height:15px;padding:0 4px;border-radius:999px;font-size:8.5px;line-height:15px;font-weight:800;text-align:center;white-space:nowrap;border:1px solid transparent;z-index:2}\n#pclt-mg .spx-badge{right:4px;top:4px;min-width:20px;height:16px;line-height:16px;font-size:8.6px}\n#pclt-mg .mgx-badge.done,#pclt-mg .spx-badge.done{color:#b9f5d3;background:rgba(24,105,68,.85);border-color:rgba(86,198,141,.5)}\n#pclt-mg .mgx-badge.part,#pclt-mg .spx-badge.part{background:#8a5b1b;color:#ffe2a0;border-color:rgba(255,211,122,.3)}\n#pclt-mg .mgx-badge.todo,#pclt-mg .spx-badge.todo{background:#2a3b4e;color:#9bb0c5;border-color:rgba(139,164,190,.25)}\n#pclt-mg .spx-badge.num{background:#284a6b;color:#c7e6ff;border-color:rgba(118,174,232,.35)}\n#pclt-mg .mgx-ico{height:48px;display:flex;align-items:center;justify-content:center;margin:3px 0 1px}\n#pclt-mg .mgx-ico img{width:68px;height:56px;max-width:none;object-fit:contain;image-rendering:pixelated;flex:none;display:block;transform-origin:center center}\n#pclt-mg .spx-tile-ico{height:54px;display:flex;align-items:center;justify-content:center;margin-bottom:2px}\n#pclt-mg .spx-tile-ico img{width:68px;height:54px;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform-origin:center center}\n#pclt-mg .spx-tile[data-sp-key=\"rotom\"] .spx-tile-ico img{transform:translateY(-14px) scale(1.6)}\n#pclt-mg .spx-tile[data-sp-key=\"axew\"] .spx-tile-ico img,#pclt-mg .spx-tile[data-sp-key=\"manaphy\"] .spx-tile-ico img,#pclt-mg .spx-tile[data-sp-key=\"larvesta\"] .spx-tile-ico img{transform:translateY(-21px) scale(1.9)}\n#pclt-mg .mgx-name{font-size:12px;line-height:1.3;font-weight:750;color:#edf5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .spx-tile-name{font-size:10.8px;line-height:1.25;font-weight:750;color:#edf5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .mgx-cond{font-size:8.5px;color:#8fa7be;line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .spx-tile-sub{font-size:8.8px;color:#95adc5;line-height:1.3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .mgx-next{font-size:10.2px;color:#ffd37a;line-height:1.3;margin-top:3px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .mgx-next.shiny{color:#ffd37a}\n#pclt-mg .mgx-next.part{color:#ffd37a}\n#pclt-mg .mgx-next.done{color:#7fe3af}\n#pclt-mg .spx-prog{height:3px;border-radius:3px;background:#0a1624;overflow:hidden;margin-top:4px}\n#pclt-mg .spx-prog i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#2f76e1,#71b8ff)}\n#pclt-mg .spx-prog.spx-prog-lg{height:4px;margin-top:4px}\n#pclt-mg .mgx-empty,#pclt-mg .spx-empty{padding:34px 10px;text-align:center;color:#8fa8c1;font-size:11px;line-height:1.8}\n#pclt-mg .mgx-empty-btn,#pclt-mg .spx-empty-btn{margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid #4c7ba7;background:#1d4366;color:#cbe7ff;font:inherit;font-size:10.5px;cursor:pointer}\n#pclt-mg .mgx-dock,#pclt-mg .spx-dock{display:flex;align-items:center;gap:8px;min-height:56px;padding:5px 7px;border:1px solid rgba(86,136,187,.35);border-radius:10px;background:rgba(10,22,37,.72)}\n#pclt-mg .mgx-dock-ico,#pclt-mg .spx-dock-ico{width:54px;height:54px;flex:0 0 54px;border-radius:11px;background:radial-gradient(circle at 50% 45%,#274766 0,#14263a 64%,#0c1828 100%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(104,164,224,.25);position:relative}\n#pclt-mg .spx-dock-ico{overflow:hidden}\n#pclt-mg .spx-dock-ico img{width:52px;height:43px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform-origin:center center}\n#pclt-mg .mgx-dock-ico>img{width:68px;height:56px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform-origin:center center}\n#pclt-mg .spx-dock[data-sp-key=\"rotom\"] .spx-dock-ico img{transform:translateY(-10px) scale(1.25)}\n#pclt-mg .spx-dock[data-sp-key=\"axew\"] .spx-dock-ico img{transform:translateY(-28px) scale(2.4)}\n#pclt-mg .spx-dock[data-sp-key=\"manaphy\"] .spx-dock-ico img{transform:translateY(-26px) scale(2.3)}\n#pclt-mg .spx-dock[data-sp-key=\"larvesta\"] .spx-dock-ico img{transform:translateY(-27px) scale(2.4)}\n#pclt-mg .mgx-dock-stone{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:5px;background:rgba(36,68,100,.96);border:1px solid rgba(129,187,245,.42);display:flex;align-items:center;justify-content:center;padding:0;overflow:visible;box-sizing:border-box}\n#pclt-mg .mgx-dock-stone img{width:34px;height:34px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block}\n#pclt-mg .mgx-dock-main,#pclt-mg .spx-dock-main{min-width:0;flex:1}\n#pclt-mg .mgx-dock-top,#pclt-mg .spx-dock-top{display:flex;align-items:center;gap:5px;min-width:0}\n#pclt-mg .mgx-picked,#pclt-mg .spx-picked{font-size:10.5px;color:#89a2ba;border:1px solid rgba(110,150,190,.3);border-radius:999px;padding:0 5px;line-height:1.55;flex:none}\n#pclt-mg .mgx-dock-name,#pclt-mg .spx-dock-name{font-size:13px;font-weight:750;color:#edf5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .mgx-status,#pclt-mg .spx-status{flex:none;padding:1px 6px;border-radius:999px;font-size:10px;line-height:1.55;border:1px solid transparent;white-space:nowrap}\n#pclt-mg .mgx-status.done,#pclt-mg .spx-status.done{color:#7fe3af;background:rgba(32,134,88,.2);border-color:rgba(76,192,136,.35)}\n#pclt-mg .mgx-status.part,#pclt-mg .spx-status.part{color:#ffe2a0;background:rgba(138,91,27,.28);border-color:rgba(255,211,122,.35)}\n#pclt-mg .mgx-status.todo,#pclt-mg .spx-status.todo{color:#8fa3b8;background:rgba(104,125,148,.16);border-color:rgba(120,143,168,.28)}\n#pclt-mg .spx-status.doing{color:#9dcfff;background:rgba(44,104,174,.22);border-color:rgba(83,153,228,.35)}\n#pclt-mg .spx-d-title .spx-status{font-size:10.5px;padding:1px 6px}\n#pclt-mg .spx-pips{display:inline-flex;gap:2px;margin-left:2px}\n#pclt-mg .spx-pips i{width:5px;height:5px;border-radius:50%;display:block}\n#pclt-mg .spx-pips i.done{background:#43b782}\n#pclt-mg .spx-pips i.gen{background:#58b6ef}\n#pclt-mg .spx-pips i.wait{background:#c08a3b}\n#pclt-mg .mgx-dock-sub,#pclt-mg .spx-dock-sub{font-size:10.8px;color:#9fb6cd;line-height:1.45;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .mgx-dock-btn,#pclt-mg .spx-dock-btn{flex:none;width:74px;height:31px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:9px;border:1px solid #6eaaf0;background:linear-gradient(180deg,#2e6ddb,#2559be);color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}\n#pclt-mg .mgx-dock-btn:hover,#pclt-mg .spx-dock-btn:hover{filter:brightness(1.08)}\n#pclt-mg .mgx-detail-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}\n#pclt-mg .mgx-back{all:unset;cursor:pointer;color:#8ec7ff;font-size:12.5px;line-height:1.5;padding:2px 5px;border-radius:6px}\n#pclt-mg .mgx-back:hover{background:rgba(80,140,210,.18)}\n#pclt-mg .mgx-detail-cat{font-size:11px;color:#8ba4bd}\n#pclt-mg .mgx-d-head,#pclt-mg .spx-d-head{display:flex;align-items:center;gap:10px;padding:7px 9px;border:1px solid rgba(86,136,187,.32);border-radius:10px;background:rgba(12,27,44,.65)}\n#pclt-mg .mgx-d-ico,#pclt-mg .spx-d-ico{width:60px;height:60px;flex:0 0 60px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#274766 0,#14263a 64%,#0c1828 100%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(104,164,224,.22)}\n#pclt-mg .spx-d-ico img{width:56px;height:46px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform-origin:center center}\n#pclt-mg .mgx-d-ico img{width:68px;height:56px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform-origin:center center}\n#pclt-mg .spx-detail-panel[data-sp-key=\"rotom\"] .spx-d-ico img{transform:translateY(-11px) scale(1.35)}\n#pclt-mg .spx-detail-panel[data-sp-key=\"axew\"] .spx-d-ico img{transform:translateY(-32px) scale(2.6)}\n#pclt-mg .spx-detail-panel[data-sp-key=\"manaphy\"] .spx-d-ico img{transform:translateY(-31px) scale(2.5)}\n#pclt-mg .spx-detail-panel[data-sp-key=\"larvesta\"] .spx-d-ico img{transform:translateY(-33px) scale(2.6)}\n#pclt-mg .mgx-d-t,#pclt-mg .spx-d-main{min-width:0;flex:1}\n#pclt-mg .mgx-d-t b{display:block;font-size:16px;color:#f0f7ff;line-height:1.3}\n#pclt-mg .mgx-d-t small{display:block;color:#96aec6;font-size:12px;line-height:1.5;margin-top:2px}\n#pclt-mg .mgx-d-sec,#pclt-mg .spx-d-sec{margin-top:6px;padding:7px 9px;border:1px solid rgba(80,125,171,.25);border-radius:9px;background:rgba(9,22,37,.55)}\n#pclt-mg .mgx-d-label,#pclt-mg .spx-d-label{font-size:11.5px;font-weight:700;color:#82b9e8;letter-spacing:.2px;margin-bottom:3px}\n#pclt-mg .mgx-d-val,#pclt-mg .spx-d-val{font-size:13px;line-height:1.7;color:#c5d7e8;overflow-wrap:anywhere}\n#pclt-mg .spx-d-val b{color:#e8f2ff}\n#pclt-mg .mgx-ok{color:#7fe3af}\n#pclt-mg .mgx-d-next{display:block;margin-top:3px;color:#7fb6eb;font-weight:700;font-size:12.5px}\n#pclt-mg .mgx-d-note{padding:6px 9px;border-radius:8px;background:rgba(100,73,165,.16);border:1px solid rgba(159,134,231,.25);color:#cfc2ee;font-size:12px;line-height:1.6;margin-top:6px}\n#pclt-mg .mgx-alt,#pclt-mg .spx-alt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed rgba(115,147,177,.16)}\n#pclt-mg .mgx-alt:first-of-type,#pclt-mg .spx-alt:first-of-type{border-top:0}\n#pclt-mg .mgx-alt-name,#pclt-mg .spx-alt-name{min-width:0;flex:1;font-size:12.5px;color:#d6e5f4;line-height:1.45}\n#pclt-mg .mgx-alt-name small,#pclt-mg .spx-alt-name small{margin-left:6px;color:#88a2bb;font-size:10.5px}\n#pclt-mg .mgx-go,#pclt-mg .spx-fbtn{flex:none;padding:4px 9px;border-radius:8px;border:1px solid #6eaaf0;background:#2a63c6;color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}\n#pclt-mg .mgx-go:hover,#pclt-mg .spx-fbtn:hover{filter:brightness(1.1)}\n#pclt-mg .spx-detail-panel{padding-bottom:4px}\n#pclt-mg .spx-d-title{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:#f0f7ff;line-height:1.35;min-width:0}\n#pclt-mg .spx-back-link{all:unset;cursor:pointer;margin-left:auto;flex:none;color:#8ec7ff;font-size:12px;font-weight:600;padding:2px 4px;border-radius:5px}\n#pclt-mg .spx-back-link:hover{background:rgba(80,140,210,.18)}\n#pclt-mg .spx-d-sub{color:#96aec6;font-size:12px;line-height:1.5;margin-top:3px}\n#pclt-mg .spx-form-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}\n#pclt-mg .spx-form{display:flex;align-items:center;gap:8px;padding:6px 7px;border:1px solid rgba(82,126,172,.28);border-radius:9px;background:rgba(11,26,43,.62);min-width:0}\n#pclt-mg .spx-form.gen{border-color:rgba(88,182,239,.45);background:rgba(20,54,82,.62)}\n#pclt-mg .spx-form.done{opacity:.82}\n#pclt-mg .spx-fico{width:52px;height:52px;flex:0 0 52px;border-radius:10px;background:radial-gradient(circle at 50% 45%,#274766 0,#14263a 64%,#0c1828 100%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(104,164,224,.18);overflow:hidden}\n#pclt-mg .spx-fico img{width:48px;height:40px;flex:none;max-width:none;object-fit:contain;image-rendering:pixelated;display:block;transform:translateY(-11px) scale(1.45);transform-origin:center center}\n#pclt-mg .spx-fmain{min-width:0;flex:1}\n#pclt-mg .spx-fline{display:flex;align-items:center;gap:5px;row-gap:2px;flex-wrap:wrap;min-width:0;line-height:1.3}\n#pclt-mg .spx-fname{font-size:13px;font-weight:750;color:#ecf5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#pclt-mg .spx-fstate{font-size:10.5px;line-height:1.4;padding:1px 5px;border-radius:999px;border:1px solid transparent;white-space:nowrap;flex:none}\n#pclt-mg .spx-fstate.done{color:#7fe3af;background:rgba(32,134,88,.18);border-color:rgba(76,192,136,.32)}\n#pclt-mg .spx-fstate.gen{color:#9fe1ff;background:rgba(35,115,158,.24);border-color:rgba(87,184,235,.38)}\n#pclt-mg .spx-fstate.wait{color:#ffd37a;background:rgba(153,101,25,.2);border-color:rgba(213,159,72,.35)}\n#pclt-mg .spx-fstate.lock{color:#8fa3b8;background:rgba(104,125,148,.16);border-color:rgba(120,143,168,.28)}#pclt-mg .spx-fnow{font-size:10.5px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#pclt-mg .spx-fnow.ok{color:#7fe3af}#pclt-mg .spx-fnow.bad{color:#ffcf7a}\n#pclt-mg .spx-fsub{font-size:11.5px;color:#94acc4;line-height:1.5;margin-top:2px;white-space:normal;overflow:visible;text-overflow:clip}\n#pclt-mg .spx-fsub b{color:#8fe3b2;font-weight:700}\n#pclt-mg .spx-fdetail{font-size:11.5px;color:#a9c0d7;line-height:1.55;margin-top:2px}\n#pclt-mg .spx-fbtn{padding:4px 9px;border-radius:7px;border-color:#5d95cc;background:rgba(34,83,132,.72);color:#d9efff;font-size:11.5px;line-height:1.45}\n#pclt-mg .spx-fbtn.gen{border-color:#6db8ee;background:#27649a;color:#fff}\n#pclt-mg .spx-fbtn.lock{opacity:.7}\n#pclt-mg .spx-fbtn.done{border-color:rgba(86,160,122,.35);background:rgba(25,74,54,.4);color:#88c8a7;cursor:default}\n#pclt-mg .spx-fbtn[disabled]{cursor:default;opacity:.72}\n#pclt-mg .spx-d-msg{margin-top:6px;font-size:12px;line-height:1.6;padding:6px 8px;border-radius:7px}\n#pclt-mg .spx-d-msg.done{color:#9ee6bd;background:rgba(27,96,64,.32);border:1px solid rgba(76,167,122,.3)}\n#pclt-mg .spx-d-msg.gen{color:#9fe1ff;background:rgba(24,79,112,.34);border:1px solid rgba(87,170,219,.3)}\n#pclt-mg .spx-d-msg.wait{color:#ffd88a;background:rgba(104,72,25,.26);border:1px solid rgba(190,144,67,.3)}\n#pclt-mg .spx-chips{display:flex;flex-wrap:wrap;gap:5px}\n#pclt-mg .spx-chips span{display:inline-block;padding:2px 8px;border-radius:7px;border:1px solid rgba(110,145,180,.25);background:rgba(19,44,68,.6);color:#a9c2da;font-size:11.5px;line-height:1.7}\n#pclt-mg .spx-chips span.ok{color:#9ee6bd;border-color:rgba(76,167,122,.35);background:rgba(27,86,61,.32)}\n#pclt-mg .spx-d-actions{margin-top:8px;display:flex;gap:8px}\n#pclt-mg .spx-go-btn{flex:1;padding:8px 10px;border-radius:9px;border:1px solid #6eaaf0;background:linear-gradient(180deg,#2e6ddb,#2559be);color:#fff;font:inherit;font-size:13px;font-weight:750;cursor:pointer;line-height:1.4}\n#pclt-mg .spx-go-btn.sm{flex:none;padding:4px 10px;font-size:11.5px}\n#pclt-mg .spx-go-btn:hover{filter:brightness(1.08)}\n#pclt-mg .spx-go-btn[disabled]{opacity:.5;cursor:default;filter:none}\n@media (max-width:900px){#pclt-mg .mgx-wrap,#pclt-mg .spx-wrap{padding:9px 10px 8px;gap:6px}#pclt-mg .mgx-scroll{height:258px}#pclt-mg .spx-scroll{max-height:236px}}\n#pclt-mg .mgx-top{align-items:center}\n#pclt-mg .mgx-prog-line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;line-height:1.7;padding:2px 0}\n#pclt-mg .mgx-prog-line .mgx-prog-k{color:#9fc2e0}\n#pclt-mg .mgx-prog-line .mgx-d-next{display:inline;margin-top:0}\n#pclt-mg .ms-notice{display:flex;align-items:flex-start;gap:5px;margin:0;padding:4px 8px;border-radius:7px;font-size:10px;line-height:1.5;font-weight:600;border:1px solid transparent;overflow-wrap:anywhere;word-break:break-word}\n#pclt-mg .ms-notice:before{content:\"!\";flex:0 0 14px;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;font-size:9px;font-weight:800;margin-top:1px}\n#pclt-mg .ms-notice.warn{background:rgba(132,42,42,.25);border-color:rgba(229,112,112,.5);color:#ffb8b8}\n#pclt-mg .ms-notice.warn:before{background:rgba(229,112,112,.28);color:#ffd0d0}\n#pclt-mg .ms-notice.info{background:rgba(38,91,148,.25);border-color:rgba(100,167,231,.42);color:#b7dbff}\n#pclt-mg .ms-notice.info:before{content:\"i\";background:rgba(100,167,231,.25);color:#dbeeff}\n#pclt-mg .spx-dock{gap:6px}\n#pclt-mg .spx-tile[data-sp-key=\"spiritomb\"] .spx-tile-ico img,#pclt-mg .spx-tile[data-sp-key=\"zygarde\"] .spx-tile-ico img{width:68px;height:56px}\n#pclt-mg .spx-tile[data-sp-key=\"spiritomb\"] .spx-tile-ico img{transform:translate(1px,-21px) scale(1.85)}\n#pclt-mg .spx-tile[data-sp-key=\"zygarde\"] .spx-tile-ico img{transform:translate(1px,-3px) scale(1.11)}\n#pclt-mg .spx-dock[data-sp-key=\"spiritomb\"] .spx-dock-ico img,#pclt-mg .spx-dock[data-sp-key=\"zygarde\"] .spx-dock-ico img{width:68px;height:56px}\n#pclt-mg .spx-dock[data-sp-key=\"spiritomb\"] .spx-dock-ico img{transform:translate(1px,-18px) scale(1.59)}\n#pclt-mg .spx-dock[data-sp-key=\"zygarde\"] .spx-dock-ico img{transform:translate(1px,-3px) scale(1.02)}\n#pclt-mg .spx-detail-panel[data-sp-key=\"spiritomb\"] .spx-d-ico img,#pclt-mg .spx-detail-panel[data-sp-key=\"zygarde\"] .spx-d-ico img{width:68px;height:56px}\n#pclt-mg .spx-detail-panel[data-sp-key=\"spiritomb\"] .spx-d-ico img{transform:translate(1px,-21px) scale(1.86)}\n#pclt-mg .spx-detail-panel[data-sp-key=\"zygarde\"] .spx-d-ico img{transform:translate(1px,-3px) scale(1.16)}\n#pclt-mg .spx-dock .spx-dock-ico{width:50px;height:50px;flex:0 0 50px}\n#pclt-mg .spx-dock-top{gap:4px}\n#pclt-mg .spx-dock .spx-picked{font-size:9.8px;padding:0 4px;line-height:1.5}\n#pclt-mg .spx-dock .spx-dock-name{font-size:12.5px;flex:none}\n#pclt-mg .spx-dock .spx-status{font-size:9.5px;padding:0 5px;line-height:1.5}\n#pclt-mg .spx-dock .spx-pips{margin-left:0;gap:2px}\n#pclt-mg .spx-dock .spx-pips i{width:4px;height:4px}\n#pclt-mg .spx-dock .spx-dock-btn{padding:0 6px}\n#pclt-mg .spx-dock-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4;font-size:9.8px}\n#pclt-mg .mgx-hot-dot{display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:50%;border:1px solid rgba(150,170,192,.62);background:transparent;box-sizing:border-box;vertical-align:1px;pointer-events:none;flex:none}\n#pclt-mg .mgx-tile.hot:not(.sel){border-color:#5fe3a6;background:linear-gradient(160deg,rgba(24,65,51,.94),rgba(14,42,34,.9));box-shadow:0 0 0 1px rgba(95,227,166,.48),0 0 10px rgba(63,206,144,.24),inset 0 1px 0 rgba(194,255,226,.12)}#pclt-mg .mgx-tile.hot:not(.sel):hover{border-color:#8bf5c3;background:linear-gradient(160deg,rgba(29,81,62,.96),rgba(17,52,41,.93))}\n#pclt-mg .mgx-tile.hot .mgx-hot-dot{background:#66e6ab;border-color:#c8ffe4;box-shadow:0 0 4px rgba(85,225,165,.55)}\n#pclt-mg .mgx-pin-btn{flex:0 0 auto;width:26px;height:24px;padding:0;border-radius:8px;border:1px solid rgba(129,187,245,.35);background:rgba(36,68,100,.32);color:#9fb6ce;font:inherit;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;transition:border-color .15s,background .15s,color .15s}\n#pclt-mg .mgx-pin-btn:hover{border-color:rgba(255,196,84,.52);color:#ffe1a6}\n#pclt-mg .mgx-pin-btn.on{border-color:rgba(255,196,84,.58);background:rgba(255,196,84,.13);color:#ffd37a;box-shadow:0 0 0 1px rgba(255,196,84,.08),0 0 6px rgba(255,196,84,.16)}\n#pclt-mg .mgx-pin-mark{display:inline-block;margin-left:3px;color:#ffd166;font-size:10px;line-height:1;vertical-align:1px;text-shadow:0 0 4px rgba(255,196,84,.35);pointer-events:none}\n#pclt-mg .mgx-prog-block{padding:2px 0}\n#pclt-mg .mgx-prog-block+.mgx-prog-block{border-top:1px dashed rgba(115,147,177,.2);margin-top:5px;padding-top:6px}\n#pclt-mg .mgx-prog-miss{color:#ffd37a}\n#pclt-mg .mgx-prog-detail{margin-top:2px;font-size:13px;line-height:1.6;color:#9fd0ff;font-weight:700;overflow-wrap:anywhere}\n#pclt-mg .mgx-prog-meta{margin-top:1px;font-size:11.5px;line-height:1.55;color:#8fa9c2;overflow-wrap:anywhere}\n#pclt-mg .mgx-prog-cool{color:#ffcf8a}\n#pclt-mg .mgx-prog-rule{margin-top:2px;font-size:11.5px;line-height:1.55;color:#8fa9c2;overflow-wrap:anywhere}\n#pclt-mg .mgx-prog-statusline{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;line-height:1.7}\n#pclt-mg .mgx-prog-txt{color:#9fd0ff;font-weight:700;overflow-wrap:anywhere}\n#pclt-mg .mgx-prog-sep{color:#8fa9c2;flex:none}\n#pclt-mg .mgx-prog-cool{display:block;margin-top:2px;font-size:11.5px;line-height:1.55;color:#ffcf8a;overflow-wrap:anywhere}\n#pclt-mg span.m-ico-rotom{width:24px;max-width:24px;height:18px;flex:0 0 24px;overflow:hidden;position:relative;vertical-align:middle}\n#pclt-mg span.m-ico-rotom img{position:absolute;left:-7px;top:-12px;width:38px;height:31px;max-width:none;display:block;image-rendering:pixelated;pointer-events:none}\n@media (max-width:900px){#pclt-mg .mgx-wrap{height:100%;min-height:0}#pclt-mg .mgx-wrap .mgx-scroll-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}#pclt-mg .mgx-wrap .mgx-scroll{height:auto;min-height:0;flex:1 1 auto}#pclt-mg .mgx-wrap>.mgx-dock{flex:0 0 auto}}";
+var PCLT_MS_LIGHT_CSS = "html.pclt-theme-light body #pclt-mg .mgx-title,html.pclt-theme-light body #pclt-mg .spx-title{color:#173b5c}\nhtml.pclt-theme-light body #pclt-mg .mgx-title:before,html.pclt-theme-light body #pclt-mg .spx-title:before{background:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-sub,html.pclt-theme-light body #pclt-mg .spx-sub{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-count{color:#173b5c}\nhtml.pclt-theme-light body #pclt-mg .spx-count b{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .spx-count,html.pclt-theme-light body #pclt-mg .spx-count span{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-shiny{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-chip,html.pclt-theme-light body #pclt-mg .spx-chip,html.pclt-theme-light body #pclt-mg .mgx-done-link{background:#ffffff;border-color:#d4dfec;color:#405a73;box-shadow:0 1px 2px rgba(35,64,96,.07)}\nhtml.pclt-theme-light body #pclt-mg .mgx-chip.on,html.pclt-theme-light body #pclt-mg .spx-chip.on,html.pclt-theme-light body #pclt-mg .mgx-done-link.on{background:#2f6fe4;border-color:#2f6fe4;color:#fff}\nhtml.pclt-theme-light body #pclt-mg .mgx-scroll,html.pclt-theme-light body #pclt-mg .spx-scroll{scrollbar-color:#9bb9da rgba(195,212,232,.45)}\nhtml.pclt-theme-light body #pclt-mg .mgx-scroll::-webkit-scrollbar-track,html.pclt-theme-light body #pclt-mg .spx-scroll::-webkit-scrollbar-track{background:rgba(195,212,232,.55)}\nhtml.pclt-theme-light body #pclt-mg .mgx-scroll::-webkit-scrollbar-thumb,html.pclt-theme-light body #pclt-mg .spx-scroll::-webkit-scrollbar-thumb{background:#9bb9da}\nhtml.pclt-theme-light body #pclt-mg .mgx-fade{background:linear-gradient(180deg,rgba(237,243,250,0),rgba(237,243,250,.97))}\nhtml.pclt-theme-light body #pclt-mg .spx-fade{background:linear-gradient(180deg,rgba(237,243,250,0),rgba(237,243,250,.94))}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile,html.pclt-theme-light body #pclt-mg .spx-tile{border-color:#d7e2ef;background:linear-gradient(160deg,#ffffff,#f5f9fe);box-shadow:0 1px 3px rgba(30,58,90,.06)}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile:hover,html.pclt-theme-light body #pclt-mg .spx-tile:hover{border-color:#9cc4ea;background:linear-gradient(160deg,#f7fbff,#eaf4ff)}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile.sel,html.pclt-theme-light body #pclt-mg .spx-tile.sel{border-color:#4f93e0;background:linear-gradient(160deg,#eaf4ff,#dcecff);box-shadow:0 0 0 1px rgba(47,111,228,.18),0 2px 6px rgba(47,111,228,.12)}\nhtml.pclt-theme-light body #pclt-mg .mgx-stone{background:#eef5fd;border-color:#b8d2ec;box-shadow:0 1px 2px rgba(30,58,90,.08)}\nhtml.pclt-theme-light body #pclt-mg .mgx-badge.done,html.pclt-theme-light body #pclt-mg .spx-badge.done{background:#dff5e9;border-color:#9ad6ba;color:#0f6b47}\nhtml.pclt-theme-light body #pclt-mg .mgx-badge.part,html.pclt-theme-light body #pclt-mg .spx-badge.part{background:#fbefd3;border-color:#e3c27f;color:#8a5a00}\nhtml.pclt-theme-light body #pclt-mg .mgx-badge.todo,html.pclt-theme-light body #pclt-mg .spx-badge.todo{background:#eef3f9;border-color:#cfdbe8;color:#61778c}\nhtml.pclt-theme-light body #pclt-mg .spx-badge.num{background:#e6f1ff;border-color:#b8d2f2;color:#1f5fa8}\nhtml.pclt-theme-light body #pclt-mg .mgx-name,html.pclt-theme-light body #pclt-mg .spx-tile-name{color:#1f2f3f}\nhtml.pclt-theme-light body #pclt-mg .mgx-cond,html.pclt-theme-light body #pclt-mg .spx-tile-sub{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-next{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-next.shiny{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-next.part{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-next.done{color:#16835a}\nhtml.pclt-theme-light body #pclt-mg .spx-prog{background:#dbe7f3}\nhtml.pclt-theme-light body #pclt-mg .spx-prog i{background:linear-gradient(90deg,#2f6fe4,#78b6f7)}\nhtml.pclt-theme-light body #pclt-mg .mgx-empty,html.pclt-theme-light body #pclt-mg .spx-empty{color:#60758a}\nhtml.pclt-theme-light body #pclt-mg .mgx-empty-btn,html.pclt-theme-light body #pclt-mg .spx-empty-btn{background:#eef6ff;border-color:#a9c7e6;color:#1f5fa8}\nhtml.pclt-theme-light body #pclt-mg .mgx-dock,html.pclt-theme-light body #pclt-mg .spx-dock{background:#f8fafd;border-color:#d3deeb;box-shadow:0 1px 2px rgba(30,58,90,.05)}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-ico,html.pclt-theme-light body #pclt-mg .mgx-dock-ico,html.pclt-theme-light body #pclt-mg .spx-dock-ico,html.pclt-theme-light body #pclt-mg .spx-d-ico,html.pclt-theme-light body #pclt-mg .spx-fico{background:radial-gradient(circle at 50% 45%,#eef7ff 0,#d7e9fb 64%,#c3daf1 100%);border-color:#b6d0eb}\nhtml.pclt-theme-light body #pclt-mg .mgx-dock-stone{background:#eef5fd;border-color:#b8d2ec}\nhtml.pclt-theme-light body #pclt-mg .mgx-picked,html.pclt-theme-light body #pclt-mg .spx-picked{color:#5d7389;border-color:#cfdbea;background:#f2f7fc}\nhtml.pclt-theme-light body #pclt-mg .mgx-dock-name,html.pclt-theme-light body #pclt-mg .spx-dock-name{color:#1f2f3f}\nhtml.pclt-theme-light body #pclt-mg .mgx-dock-sub,html.pclt-theme-light body #pclt-mg .spx-dock-sub{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-status.done,html.pclt-theme-light body #pclt-mg .spx-status.done{color:#0f6b47;background:#dff5e9;border-color:#9ad6ba}\nhtml.pclt-theme-light body #pclt-mg .mgx-status.part,html.pclt-theme-light body #pclt-mg .spx-status.part{color:#8a5a00;background:#fbefd3;border-color:#e3c27f}\nhtml.pclt-theme-light body #pclt-mg .mgx-status.todo,html.pclt-theme-light body #pclt-mg .spx-status.todo{color:#61778c;background:#eef3f9;border-color:#cfdbe8}\nhtml.pclt-theme-light body #pclt-mg .spx-status.doing{color:#1f5fa8;background:#e6f1ff;border-color:#b8d2f2}\nhtml.pclt-theme-light body #pclt-mg .spx-pips i.done{background:#2fae7a}\nhtml.pclt-theme-light body #pclt-mg .spx-pips i.gen{background:#4b9bfa}\nhtml.pclt-theme-light body #pclt-mg .spx-pips i.wait{background:#d6a548}\nhtml.pclt-theme-light body #pclt-mg .mgx-dock-btn,html.pclt-theme-light body #pclt-mg .spx-dock-btn,html.pclt-theme-light body #pclt-mg .mgx-go,html.pclt-theme-light body #pclt-mg .spx-go-btn{background:linear-gradient(180deg,#4b8ef0,#2f6fe4);border-color:#2f6fe4;color:#fff;box-shadow:0 2px 5px rgba(47,111,228,.22)}\nhtml.pclt-theme-light body #pclt-mg .mgx-go{background:#2f6fe4;border-color:#2f6fe4;color:#fff;box-shadow:none}\nhtml.pclt-theme-light body #pclt-mg .mgx-back{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-back:hover{background:rgba(47,111,228,.08)}\nhtml.pclt-theme-light body #pclt-mg .mgx-detail-cat{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-head,html.pclt-theme-light body #pclt-mg .spx-d-head{background:#f8fafd;border-color:#d3deeb}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-t b{color:#1f2f3f}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-t small{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-sec,html.pclt-theme-light body #pclt-mg .spx-d-sec{background:#ffffff;border-color:#d7e2ef}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-label,html.pclt-theme-light body #pclt-mg .spx-d-label{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-val,html.pclt-theme-light body #pclt-mg .spx-d-val{color:#33475b}\nhtml.pclt-theme-light body #pclt-mg .spx-d-val b{color:#173b5c}\nhtml.pclt-theme-light body #pclt-mg .mgx-ok{color:#16835a}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-next{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-d-note{background:#f2effb;border-color:#d7ccf0;color:#5b4a8a}\nhtml.pclt-theme-light body #pclt-mg .mgx-alt,html.pclt-theme-light body #pclt-mg .spx-alt{border-top-color:#dfe8f2}\nhtml.pclt-theme-light body #pclt-mg .mgx-alt-name,html.pclt-theme-light body #pclt-mg .spx-alt-name{color:#1f3347}\nhtml.pclt-theme-light body #pclt-mg .mgx-alt-name small,html.pclt-theme-light body #pclt-mg .spx-alt-name small{color:#60758a}\nhtml.pclt-theme-light body #pclt-mg .spx-d-title{color:#1f2f3f}\nhtml.pclt-theme-light body #pclt-mg .spx-back-link{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .spx-back-link:hover{background:rgba(47,111,228,.08)}\nhtml.pclt-theme-light body #pclt-mg .spx-d-sub{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .spx-form{background:#ffffff;border-color:#d7e2ef}\nhtml.pclt-theme-light body #pclt-mg .spx-form.gen{background:#eef8ff;border-color:#9ecdea}\nhtml.pclt-theme-light body #pclt-mg .spx-fname{color:#1f2f3f}\nhtml.pclt-theme-light body #pclt-mg .spx-fstate.done{color:#0f6b47;background:#dff5e9;border-color:#9ad6ba}\nhtml.pclt-theme-light body #pclt-mg .spx-fstate.gen{color:#1f5fa8;background:#e6f4ff;border-color:#a5cdee}\nhtml.pclt-theme-light body #pclt-mg .spx-fstate.wait{color:#8a5a00;background:#fbefd3;border-color:#e3c27f}\nhtml.pclt-theme-light body #pclt-mg .spx-fstate.lock{color:#61778c;background:#eef3f9;border-color:#cfdbe8}\nhtml.pclt-theme-light body #pclt-mg .spx-fnow.ok{color:#16835a}\nhtml.pclt-theme-light body #pclt-mg .spx-fnow.bad{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .spx-fsub{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .spx-fdetail{color:#4a6078}\nhtml.pclt-theme-light body #pclt-mg .spx-fbtn{background:#eef6ff;border-color:#a9c7e6;color:#1f5fa8}\nhtml.pclt-theme-light body #pclt-mg .spx-fbtn.gen{background:#2f6fe4;border-color:#2f6fe4;color:#fff}\nhtml.pclt-theme-light body #pclt-mg .spx-fbtn.done{background:#e7f6ee;border-color:#a6dcc2;color:#16835a}\nhtml.pclt-theme-light body #pclt-mg .spx-d-msg.done{color:#0f6b47;background:#e5f6ed;border-color:#a6dcc2}\nhtml.pclt-theme-light body #pclt-mg .spx-d-msg.gen{color:#1f5fa8;background:#e8f5ff;border-color:#a8d2ef}\nhtml.pclt-theme-light body #pclt-mg .spx-d-msg.wait{color:#8a5a00;background:#fff6e2;border-color:#e8cd91}\nhtml.pclt-theme-light body #pclt-mg .spx-chips span{background:#eef4fb;border-color:#d4e0ed;color:#46617b}\nhtml.pclt-theme-light body #pclt-mg .spx-chips span.ok{background:#e3f5eb;border-color:#a6dcc2;color:#0f6b47}\nhtml.pclt-theme-light body #pclt-mg .spx-go-btn[disabled]{opacity:.55}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-line .mgx-prog-k{color:#55708a}\nhtml.pclt-theme-light body #pclt-mg .ms-notice.warn{background:#fdeeee;border-color:#efbcbc;color:#a83232}\nhtml.pclt-theme-light body #pclt-mg .ms-notice.warn:before{background:#f4c8c8;color:#9e2626}\nhtml.pclt-theme-light body #pclt-mg .ms-notice.info{background:#eaf4ff;border-color:#b6d2ef;color:#1e5b9d}\nhtml.pclt-theme-light body #pclt-mg .ms-notice.info:before{background:#c9e0f8;color:#1a518f}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile.hot:not(.sel){border-color:#2f9e6c;background:linear-gradient(160deg,#f0fbf5,#e1f6eb);box-shadow:0 0 0 2px rgba(47,158,108,.22),0 3px 8px rgba(30,120,80,.12)}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile.hot:not(.sel):hover{border-color:#23875b;background:linear-gradient(160deg,#e9f9f1,#d8f3e5)}\nhtml.pclt-theme-light body #pclt-mg .mgx-hot-dot{border-color:#a6bbd0;background:transparent;box-shadow:none}\nhtml.pclt-theme-light body #pclt-mg .mgx-tile.hot .mgx-hot-dot{background:#239c6b;border-color:#f2fff8;box-shadow:0 0 3px rgba(32,145,96,.35)}\nhtml.pclt-theme-light body #pclt-mg .mgx-pin-btn{border-color:#c6d5e6;background:#f2f7fd;color:#7f97b0}\nhtml.pclt-theme-light body #pclt-mg .mgx-pin-btn:hover{border-color:#e0b35a;color:#b57a00}\nhtml.pclt-theme-light body #pclt-mg .mgx-pin-btn.on{border-color:#e0b35a;background:#fff6df;color:#b57a00;box-shadow:0 1px 3px rgba(160,110,20,.15)}\nhtml.pclt-theme-light body #pclt-mg .mgx-pin-mark{color:#b57a00;text-shadow:none}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-block+.mgx-prog-block{border-top-color:#dbe5f0}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-miss{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-detail{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-meta,html.pclt-theme-light body #pclt-mg .mgx-prog-rule{color:#5d7389}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-cool{color:#9a6500}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-txt{color:#2f6fe4}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-sep{color:#7f97b0}\nhtml.pclt-theme-light body #pclt-mg .mgx-prog-cool{color:#9a6500}";
 function mount() {
 var __pcltExisting=document.getElementById('pclt-mg');if(__pcltExisting)return;
 try{window.__pcltMountDone=1;}catch(e){}
 var style = document.createElement('style');
 style.textContent = CSS + PCLT_FG_CSS + "#pclt-mg .pclt-main-frame{flex:1;min-height:0;display:flex;flex-direction:column;margin:8px 9px 7px;border:1px solid rgba(86,134,177,.36);border-radius:11px;background:linear-gradient(180deg,rgba(27,46,68,.72),rgba(18,33,51,.66));overflow:hidden}" + "#pclt-mg .pclt-main-frame>#pclt-mg-candy,#pclt-mg .pclt-main-frame>#pclt-mg-bloc{padding:0 10px 8px;box-sizing:border-box} #pclt-mg.lc-mode .lc-cats{gap:10px;padding:7px 8px 7px 10px;margin:8px 0 9px;border:1px solid rgba(107,155,199,.32);border-radius:10px;background:rgba(15,30,47,.8);box-shadow:none} #pclt-mg.lc-mode .lc-cats label{display:inline-flex;align-items:center;gap:6px;padding:0 2px;font-size:12px;font-weight:700;color:#9fd0ff} #pclt-mg.lc-mode .lc-cats label:before{content:\"\";display:inline-block;width:6px;height:6px;border-radius:50%;background:#5bb4ea;box-shadow:0 0 0 2px rgba(91,180,234,.16)} #pclt-mg.lc-mode .lc-region{height:38px;font-size:13px;font-weight:700;border-radius:9px;padding:0 34px 0 12px;border:1px solid rgba(107,155,199,.4);background-color:rgba(15,31,49,.85);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238ed2ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 11px center;background-size:14px 14px;color:#eaf3fd;appearance:none;-webkit-appearance:none;-moz-appearance:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)} #pclt-mg.lc-mode .lc-region:hover{border-color:#5a9ad1;background-color:rgba(22,45,68,.92)} #pclt-mg.lc-mode .lc-region:focus{border-color:#70b2ff;box-shadow:0 0 0 2px rgba(47,111,228,.25)}" + "@media (max-width:900px){#pclt-mg:not(.lc-mode){left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto!important;max-width:none!important;height:min(92vh,820px);height:min(92dvh,820px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);background:#12161e;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.58)}#pclt-mg:not(.lc-mode) .hd{padding:12px 15px 8px}#pclt-mg:not(.lc-mode) .hd b{font-size:14px}#pclt-mg:not(.lc-mode) .gbar{padding:8px 13px 0;gap:6px}#pclt-mg:not(.lc-mode) .m-group{padding:7px 15px;font-size:14px}#pclt-mg:not(.lc-mode) .bar{gap:6px;padding:8px 13px 9px}#pclt-mg:not(.lc-mode) .bar .m-tab{padding:7px 10px;font-size:13px;border-radius:8px}#pclt-mg:not(.lc-mode) .mg-list{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#45576f transparent}#pclt-mg:not(.lc-mode) .mg-list::-webkit-scrollbar{width:4px}#pclt-mg:not(.lc-mode) .mg-list::-webkit-scrollbar-thumb{background:#45576f;border-radius:4px}#pclt-mg:not(.lc-mode) .mg-list::-webkit-scrollbar-track{background:transparent}#pclt-mg:not(.lc-mode) .mg-foot{padding:10px 15px 20px;font-size:12px;line-height:1.55;background:#101622;flex:0 0 auto}#pclt-mg:not(.lc-mode) .st{padding:0 15px 14px!important;font-size:12px!important;background:#101622}#pclt-mg:not(.lc-mode) .raid-host,#pclt-mg:not(.lc-mode) .candy-host,#pclt-mg:not(.lc-mode) .bloc-host{-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#45576f transparent}#pclt-mg:not(.lc-mode) .pclt-main-frame>.mg-cat-title{font-size:16px;margin-top:11px}#pclt-mg:not(.lc-mode) .pclt-main-frame>.mg-cat-title:before{height:16px}#pclt-mg.lc-mode .lc-cats{gap:10px;padding:9px 10px 9px 12px;margin:9px 0 10px;border-radius:11px}#pclt-mg.lc-mode .lc-cats label{font-size:14px}#pclt-mg.lc-mode .lc-region{height:50px;font-size:15px;border-radius:11px;padding:0 36px 0 13px;background-size:15px 15px;background-position:right 12px center}}" + "@media (max-width:900px){#pclt-mg-tab{touch-action:none!important;width:48px!important;height:48px!important;border-radius:10px!important}#pclt-mg-tab img{width:36px!important;height:36px!important}}" + "@media (max-width:900px){#pclt-mg .stg-drag-row{align-items:center;justify-content:space-between;gap:10px;margin-top:0;padding:0;border:0;border-radius:0;background:transparent}#pclt-mg .stg-drag-copy{min-width:0;flex:1}#pclt-mg .stg-drag-copy .stg-name{display:block;color:#e2eefb;font-size:13.5px;line-height:1.45;font-weight:750}#pclt-mg .stg-drag-copy small{display:block;margin-top:5px;color:#8fa9c2;font-size:11px;line-height:1.65;white-space:normal}#pclt-mg .stg-drag-toggle{position:relative;flex:none;margin-left:auto;width:46px;height:26px;padding:0;box-sizing:border-box;border:1px solid #3b5873;border-radius:999px;background:#1a2b3d;box-shadow:inset 0 2px 4px rgba(0,0,0,.22);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}#pclt-mg .stg-drag-toggle .stg-drag-knob{position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#8ca5be;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s,background .15s}#pclt-mg .stg-drag-toggle.on{background:#1f5fbd;border-color:#6eb3ff}#pclt-mg .stg-drag-toggle.on .stg-drag-knob{transform:translateX(20px);background:#fff}#pclt-mg .stg-drag-toggle:focus-visible{outline:2px solid #82c5ff;outline-offset:2px}#pclt-mg .stg-drag-toggle.on:focus-visible{outline-color:#9bd5ff}#pclt-mg .stg{display:flex;flex-direction:column;gap:10px}#pclt-mg .stg>.stg-row{margin-top:0;margin-bottom:0;min-height:34px}#pclt-mg .stg>.stg-parallel-note{margin:-6px 0 0}#pclt-mg .stg-switch{flex:none;margin-left:auto;width:46px;height:26px;min-width:46px;min-height:26px;padding:0;box-sizing:border-box;border-radius:999px;vertical-align:middle}#pclt-mg .stg-switch .stg-switch-knob{left:2px;top:2px;width:20px;height:20px}#pclt-mg .stg-switch.on .stg-switch-knob{transform:translateX(20px)}}" + "@media (max-width:900px){html.pclt-theme-light #pclt-mg{will-change:filter;backface-visibility:hidden;transform:translateZ(0)}html.pclt-theme-light #pclt-mg .m-tab,html.pclt-theme-light #pclt-mg .m-group,html.pclt-theme-light #pclt-mg .stg-opt{transition:none!important}#pclt-mg .mg-list{overflow-x:hidden!important}}@media (max-width:380px){#pclt-mg .hd{flex-wrap:nowrap;gap:1px}#pclt-mg .hd b{flex:0 0 auto;overflow:visible;text-overflow:clip}#pclt-mg .hd .hd-qq{flex:0 1 auto;order:2;min-width:0;margin-left:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.35}#pclt-mg .hd .hdr-r{order:3;margin-left:auto;margin-right:2px}#pclt-mg .hd .m-close{order:4}#pclt-mg .ng-parent .ng-rroster{grid-template-columns:1fr}}" + "@media (max-width:900px){#pclt-mg .stg-drag-row{align-items:center}#pclt-mg .stg-drag-copy .stg-name.stg-drag-label{display:inline-flex;align-items:center;gap:3px;color:#aebed3;font-size:12px;line-height:1.45;font-weight:650;white-space:nowrap}#pclt-mg .stg-drag-help{margin-left:1px;vertical-align:0;cursor:help}}" + "#pclt-mg .ng-parent .ng-rroster{grid-template-columns:1fr}" + "#pclt-mg .ng-peers .ng-peer>small{font-size:11.5px;line-height:19px;min-height:19px}#pclt-mg .ng-peers .ng-peer small.ng-peer-label{font-size:11.5px;line-height:19px;min-height:19px}html.pclt-theme-light #pclt-mg .ng-parent .ng-rroster .ng-rslot{border-color:rgba(108,153,196,.28);background:rgba(55,91,128,.2);color:#dcebf9}html.pclt-theme-light #pclt-mg .ng-parent .ng-rroster .ng-rno{color:#e9f5ff}html.pclt-theme-light #pclt-mg .ng-parent .ng-rroster .ng-rslot-ditto{border-color:rgba(159,134,231,.5);background:rgba(100,73,165,.23);color:#ddceff}html.pclt-theme-light #pclt-mg .ng-parent .ng-rroster .ng-rslot-shiny{color:#ffe299}html.pclt-theme-light #pclt-mg .ng-hero.gold .ng-slot-out{color:#d9f2ff;background:rgba(66,146,209,.24);border-color:rgba(116,196,250,.55)}";
 try { (document.head || document.documentElement || document.body).appendChild(style); } catch (e) { }
+try{(function(){var ms=document.createElement("style");ms.id="pclt-ms-css";ms.textContent=PCLT_MS_CSS;(document.head||document.documentElement||document.body).appendChild(ms);var ml=document.createElement("style");ml.id="pclt-ms-light-css";ml.textContent=PCLT_MS_LIGHT_CSS;(document.head||document.documentElement||document.body).appendChild(ml);})();}catch(e){}
 (function(){try{var ps=document.createElement('style');ps.id='pclt-raid-sim65-css';ps.textContent='#pclt-mg #pclt-mg-raid #pcra .sp-runrow{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:3px 0 2px;min-width:0}#pclt-mg #pclt-mg-raid #pcra .sp-runrow label{flex:none;margin:0;color:#93aec8;font-size:10.5px;line-height:1.4;font-weight:700;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .sp-run-num{flex:none;width:56px;height:26px;box-sizing:border-box;margin:0;padding:0 6px;border:1px solid #3b5b7f;border-radius:6px;background:linear-gradient(180deg,rgba(20,39,61,.94),rgba(13,28,46,.94));color:#edf6ff;font:700 12px/1.3 system-ui,"Microsoft YaHei",sans-serif;color-scheme:dark;appearance:textfield;-webkit-appearance:none;-moz-appearance:textfield}#pclt-mg #pclt-mg-raid #pcra .sp-run-num:focus{outline:none;border-color:#69b9ef;box-shadow:0 0 0 2px rgba(79,157,231,.16)}#pclt-mg #pclt-mg-raid #pcra .sp-run-num::-webkit-inner-spin-button,#pclt-mg #pclt-mg-raid #pcra .sp-run-num::-webkit-outer-spin-button{-webkit-appearance:none;display:none;margin:0}#pclt-mg #pclt-mg-raid #pcra .sp-run-unit{min-width:0;color:#89a8bf;font-size:10.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.pclt-theme-light body #pclt-mg #pclt-mg-raid #pcra .sp-runrow label{color:#587089!important}html.pclt-theme-light body #pclt-mg #pclt-mg-raid #pcra .sp-run-num{background:#ffffff!important;color:#1f3347!important;border-color:#b9cbde!important;color-scheme:light!important;appearance:textfield!important;-webkit-appearance:textfield!important;-moz-appearance:textfield!important;background-image:none!important}html.pclt-theme-light body #pclt-mg #pclt-mg-raid #pcra .sp-run-unit{color:#70869b!important}';(document.head||document.documentElement||document.body).appendChild(ps);}catch(e){}})();
 
 tabBtn = document.createElement('button');
@@ -4170,8 +5553,10 @@ box.innerHTML =
 '<div id="pclt-fg-banner" class="fg-b" role="region" aria-label="好友礼物提醒"></div>' +
 '<div class="upd-bar" id="pclt-mg-updbar" style="display:none"><a class="upd-link" id="pclt-mg-upd" target="_blank" rel="noopener"></a></div>' +
 '<div class="gbar"><button class="m-group on" data-group="predict">预测</button><button class="m-group" data-group="team">配队</button><button class="m-group" data-group="other">其他</button></div>' +
-'<div class="bar"><button class="m-tab" data-group="predict" data-tab="mega"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAMAAAAolt3jAAAAYFBMVEUgICAAAABKvf9KhP9KY62M7/86QkKlnKX///+1zv9Kpf9ChJwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADblRbIAAAAIHRSTlP/AP////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAPUuGdUAAABcSURBVHjaTc+BCoAwCATQS7256v//t9OxShj4FOSGowqq1TRGePRAD5an+2VWfWnO7Y+yAA0zIbq6pirazXu7SLNRFok6tfbh67LWtY8gOgY1UDBihyTHG/L/hQe87QGxp0qOGQAAAABJRU5ErkJggg==" alt="">Mega 石</button><button class="m-tab" data-group="other" data-tab="loop"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 12a8.2 8.2 0 0 1-14 5.8M3.8 12a8.2 8.2 0 0 1 14-5.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M20.5 4.6v5h-5M3.5 19.4v-5h5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>循环章节</button><button class="m-tab" data-group="other" data-tab="tools"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>每日总览</button><button class="m-tab" data-group="other" data-tab="dup"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z"/><path d="M19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg>重复异色</button><button class="m-tab" data-group="other" data-tab="sell"><img class="m-ico pclt-sell-ico" alt="" aria-hidden="true">一键出售</button><button class="m-tab" data-group="other" data-tab="settings"><svg class="m-ico m-ico-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>设置</button><button class="m-tab" data-group="predict" data-tab="under"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAWCAMAAAAYXScKAAAAYFBMVEUAAAAxMTFKSkqUvcXe7/f///+1xc5rhITOvWuthGNzYzqtnEL35rXOYzE6c8UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACk235/AAAAIHRSTlMA//////////////////8AAAAAAAAAAAAAAAAAAAAAAFkoFncAAAC0SURBVHjabdBRcgMhDANQpLUxCyX3P25lSMmkiT7feL3CpawA5TO4/ZPRvqiQhi8ofWXvFEp/nmkjGdeKoWWEbQ8rFPNWGtlxVidjjH968+ID0j7GUUbmgbsBf8rLzLxWsTY9X48q82ReoTq7Q5gvNU0fRk3cqvKxNEertApr4GgNMmoaicji2arTvXcdg3NqhUnBOeDO0eecmqUtDT1Rk2tWFfYp8xPPCvrZecE+2dvBSym/GD4F/RxxmCEAAAAASUVORK5CYII=" alt="">地下探险</button><button class="m-tab" data-group="predict" data-tab="shiny"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAWCAMAAAAVQ1dNAAAAYFBMVEUAAAAgICBSe+Y5zfac9vZanPb//9Wc/2opc5QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUgnykAAAAIHRSTlMA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAORL9MUAAAB7SURBVHjabdFJFsMwCANQxGTf/8QFZyjQapHFf7JDCNEbZKgFHA9ueuhotX8Y4WGX8zCcKzoJsthNAV+jpoLVDNtVNtog4h4oX4xzqq4ZQekl117ilryvviGGkHLutGKImK9uknNveGswM2bD/b3P3ths7idkEP38GPoAKE8Bko/qndkAAAAASUVORK5CYII=" alt="">野生闪光</button><button class="m-tab" data-group="predict" data-tab="nursery"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAQCAMAAAARSr4IAAAAYFBMVEUAAAD/7rQgICDFrHNzxYtBnFq95r3mzZSLrHP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACJ4QJZAAAAIHRSTlMA////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ+CjskAAABfSURBVHjaTc9ZEsAgCANQA3Hp/S/cAMVpPhyfiMsYEVPGjQHPc21cIqxFAlgs21IVYFGNGZabtdv8m2vYJjJa2TwzHXJxKlly92gOb+HMPFlSQZp1sXuxX5kLvz/dD77eqAH7vxxEmQAAAABJRU5ErkJggg==" alt="">培育屋</button><button class="m-tab" data-group="predict" data-tab="taste"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAMAAAAMCGV4AAAAYFBMVEUAAAAgICD/s+GMw/+4QTi4ly05lk3yg8eN4Z/yVkryyDxKm/I4dbhLx2aMMisrczuMdCMrWoz///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADKR5C5AAAAIHRSTlMA////////////////////////AAAAAAAAAAAAAAAAAG84GDUAAABnSURBVHjaVc/bEoAgCEVRUUvU6Pb/Hxvn5NjEC7P2E4TAEZHwjYiqzkJpSomFul0pxuhFzHQo5gz33odoZymFWhbYVeoO0VCtO7SusKu2E6Kh1k5o2wQHOO2gZBxodky95fo95GXsB61gA8laS1zKAAAAAElFTkSuQmCC" alt="">方块糖果</button><button class="m-tab" data-group="predict" data-tab="trade"><img class="m-ico" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48IS0tIHRoZSBMaW5rIENhYmxlICgxMy8xMiwgSnVsaWVuIMKrIE91aSwgRjMyIMK7KTogdGhlIHRyYWRlIGFuaW1hdGlvbidzIGNvcmQgYW5kIHBsdWdzIChqcy9saW5rLWZ4LmpzIENPUkQgLyBMSU5LKSwgMzIgcHggbGlrZSB0aGUgaXRlbSBzcHJpdGVzOyB0b29scy9wcmV2aWV3LXRyYWRlLWljb24uaHRtbCAtLT48cmVjdCB4PSI3IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjExIiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyMiIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjI0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSI4IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q0ZjRmZiIvPjxyZWN0IHg9IjEwIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTEiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSIxMiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSIyMSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIyIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDRmNGZmIi8+PHJlY3QgeD0iMjMiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyNCIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q0ZjRmZiIvPjxyZWN0IHg9IjI1IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSI4IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmZGNmZiIvPjxyZWN0IHg9IjEwIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTEiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSIxMiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSIyMSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIyIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkY2ZmIi8+PHJlY3QgeD0iMjMiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyNCIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmZGNmZiIvPjxyZWN0IHg9IjI1IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjYiIHk9IjgiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMiIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEzIiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iOCIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjI1IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjYiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI1IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iOSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjgiIHk9IjkiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZjliYmEiLz48cmVjdCB4PSIxMiIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iOSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSI5IiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjUiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIyNiIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMCIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMCIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMSIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMSIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTIiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMiIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMiIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMiIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTMiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMyIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjE0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTQiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIxMyIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOCIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iMTQiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIyNiIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI1IiB5PSIxNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjYiIHk9IjE1IiB3aWR0aD0iNyIgaGVpZ2h0PSIxIiBmaWxsPSIjMzgzZjVjIi8+PHJlY3QgeD0iMTMiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTkiIHk9IjE1IiB3aWR0aD0iNyIgaGVpZ2h0PSIxIiBmaWxsPSIjMzgzZjVjIi8+PHJlY3QgeD0iMjYiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTYiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTkiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIyIiB3aWR0aD0iMTAiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIxIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjIyIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjIzIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjI0IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI5IiB5PSIyMyIgd2lkdGg9IjE0IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZjliYmEiLz48cmVjdCB4PSIyMyIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSIyNCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjkiIHk9IjI0IiB3aWR0aD0iMTQiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjIzIiB5PSIyNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjkiIHk9IjI1IiB3aWR0aD0iMTQiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjwvc3ZnPgo=">交换预演</button><button class="m-tab" data-group="team" data-tab="super"><img class="m-ico m-ico-art m-ico-user" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAA1CAMAAAAjxtjyAAAAwFBMVEWjYF3q3a1kWmVaKTHcoIshGyLSWmKKLzunnoofISD48M+kjXbYi3ZbKTFwGh4qHiAsIyZXV1f/eXlOLTF0S0tuOEKiXFf/////AAC4uHFNQjxkREPbfoD//wCUXFGvPz/KxpX/v3/BQT//AP+9waCwtoe/v7+/mXWnn3uQQT///6qOL0B5h2VGQD1/fz9rOUJVAFUAAAA9N0IoJS3LQln8+9DIO1U3MzyxOU1YUmdMRlXSaG6SNENEO0bZg4LQeHUIfTdIAAAAQHRSTlP5/v72/vb+/P4a/vz+pQNVmQMCXpr2DgEBA/9n/QGuBqsE/wH/ogSheP8D/2+mBJoDAP7+/v7+/v7//v7+/v7+ID1AEgAABQZJREFUeNqVlomaojoQhSsLm2Brjzr7cvd9gwSIEOD932pOBVSc23Nnbn2tLZo/dWpJAZVftufl9k35MtuV5cPtS/oi9oJXYdmBspfl/wHLrNzRdCiP+lDuH78WfMYqy62NqSRNB5eV/3ytR6KsJGtp72JK4i22+hrwsdxN+vSHiJvYOxv7xmXf/xc4J+8xe/jwcBz1lNe6sS6x/Noix/8Cs4dnL5ZMfvtq+UR61CRE39jEWbzcrnz8BLwlLMvC++5w2G4BBtJaq/BKbJI9v4HvXr36Df8OxyPN9v7nHyVR3/c0sr0lcRHrIfZhBh8WUSjWqPVYiGBQyK7YYTGOPbHY3yHWX8TOUp//8k3Oa8YprdlE/nacppHo7RRcxi5HZkOYCmK5JJQdKReiFlpPMFFv+IJiNkV9HPf4tofGXNjGKghWs1gEpOFB8BrbEDita9EE855s0yAl/OZybZu5JhCLphAbcHXe8K8AwYlaQ5JzuBSioIDCHC2k9x5pZx8Qp8Ov7FFjJwYTWF5zmi5ow6T3nCCVPSPmLqDL63qzQZzUWM8+mMOfvZA5+8NvbguPczochLolpXjlrAnrJw2yFrFdSHKWXNOT2xKJeTVnacMOw+VGUIMoEbiGglr4xWdPtoccsp6aPCzd1AIiU5IyZVYIOQzDCQkqag6asBq7xH1eNDgj6aQAijSXKW+bnzt5lpXENX+CDY4TvRGxFpyiGD2oGzRP2itSvEh2MpW8VnZD1+GaKQk7caIZhFpgAAvuOt1vSYYVQxfWYYcKlLxZE0PLpoh1EZq+7/PeeadjgGzn1lRdMJCD7LrFIcBAiiKG2jy4JLQsg12HLAxVm0rTtlVbVSat8XHZR3FNuCBcbBFcUuxcAZCXG9Omm7Tr2o6DrdPzuWvDNsaFTp1msuhnskkIoBqqDuejrlOOFg0n0jmhiVIqcPiLg79wZGJU31H8N3nkghu9FhzXWcq5EOehWRrN8kGBXCEm9hdIT0dyA2qQcslzGVISMIkSLociIQwGGb2WOZor7lGUiTy9p+bE1QtneWYW6xwfNKdM+8OG45iMUiZSJ8DxxHPJ+jn3CDPtVlZ5i8ZXrUlDS6KOMYJuTdRGGGnjBTyjY3JBFQzZ5DfjEaMzg5F5ijiKoogT5VV2aHGKszfHAKKWWGwG+doEyrAp66w3fCG5FMUUk/IYN1n5IYxH6yumqtlZy6Tht3YBK/NasFJ2mHh1mdl/UaOqJwx6FU+odqhMm+c5HGKaQOrl1lGSMkP1pHHXuGhgAYYg1FLweL3NmaexaphB0yFKNfHsSO7Bz3BVG/G4gje0sBna5Dul/B3YfgY00QnNFRn47KpKJb+mp4TBywMEyXZ4UmgUKT0CZBtaFcmNxKRV1ycWejrIFq7UuIARXyhJALc3UKuWD/LSMRcuOJr0ZC4G0nwC8lE2K8MUMVLCVUQrEGSkvF+BE1pdmZWvLqXoAo5rUEVbtS2zC4jbky5UmDaz1kHIKFrWkrkjsyy7Pf/gCCN76/Yx0T7bmyUrKxBi1w9ONe7E47hu2P27slwTK5e72/Mjbgr9WGh5c4nzlt2D0RXcr0DMh37St2oOUfZYvnwCjNQQqVWMPPz6cbpp3ePbn+7BuQ0wdFdaGcRdSMv22jM7bLu/q+y8jaRU7m7lCDMw1te8Yv8o2i1gG6zisY76wv68PrnNoJ3kHRjtuZvaVVtglDAorzF+BAl8tfWxYWwNAAAAAElFTkSuQmCC" alt="">配队模拟</button><button class="m-tab" data-group="team" data-tab="tower"><img class="m-ico m-ico-art" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/0lEQVRYhe2VsQ3CMBBFMwal16BkhZSUKWkzglegpGSErECZNbLGoQ/60snYBuGzkZBP+pItJL93tmOGoVevXoXlnJNUmsDnReSyiuzP2yMYM1UlsDhBkEBu23M++WtdCcIJZnT3CITMBQg/jJOMJy9Hv7xIAIxgjmMxk9BwCiAYhyI6JjsRg+OsEc5TIsUCqc4pwDF/1yKAFx1DCh4T4C4whO/m9TuBHPydAN+GYji2UneVEzCH8xKFEuEl1F9DMZwCfNX0bY7thv4KTOAUwEL6eY2JmHeuBbAQ/2ByIqadxyRyInx2zeFaIidSFf6JSBN4TqQpPCbyE3ivXn9Xd9ZwpoXxo/riAAAAAElFTkSuQmCC" alt="">爬塔模拟</button><button class="m-tab" data-group="team" data-tab="candy"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAMAAACeyVWkAAAAYFBMVEUAAAAgICB7lO6cvf9ic9VSYsUpOZzV7v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPBrtpAAAAIHRSTlMA/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO2GcZQAAACFSURBVHjabZFbDgUxCEIHRd3/jgd7c6dtWj5PCPh4nl3AcwrOEyPKLtTLcwuBFF7mSwhgrbRw+0Igi0y0FPy8Ciyatz1isTZ0YZWtAaxBlwHQPQPGSjmoiv6052Qku2nCVKR5BqWYNMW1fkhzWZBZv4m2AzDJwnE+ZRxUWPxyVgSvn9nhCyo2AnrNsPbGAAAAAElFTkSuQmCC" alt="">糖果工厂</button><button class="m-tab" data-group="team" data-tab="bloc"><img class="m-ico m-ico-art" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAABDCAMAAADzo0ZpAAAAYFBMVEUAAAD3573nxq0xWnsAAAAQOUJSjK331r2lc1L///9jQiHOzs5zpb1zc3NzWiHGnFoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5H/QgAAAAIHRSTlMA////////////////////AAAAAAAAAAAAAAAAAAAAAEGSIDkAAAK2SURBVHjatdiLktsgDAXQGK5MsNfZ///bSiAEtvErO1Vn2m7DQUIBnPT1uhMAXt8Hjd4/8etkNI7jE87ZmglEP0ovxdrwpJ/wVCyPz6H6vk+cyP/8jCX8A08yfPyRaPVdz0sXo9rXuMfhJXvJOzhexxMPMdn7QcLRAy6aw5vmeODhXSJe/2w9jnZmy4d9aP0winjEXYev07OVQ9grYJM87bxt+rQVqVsAfB6veFmnh2nxB9mXOsGw56rHNrvN1O1c4UQw7S177mT+ac0Xt2o9c9MeVHhErSV3Pq95idgkr7tZEipPd4L+lNIvcRkc11Oya3KUw5D6oNmROffS0i/yfm13nejsV3sQUflI1G8eNcfWj5sDCD6SYzMB6Ezvjj8o2gGXFvB0LX73dT0/tqayLiJ6B6HBOekA0YnO3Le3IhKUCFo/HerifcWauOBOAzpcX+jvWkf+8NrEpV7nx/6Gu9KNJ7z6/kybp86liWvdlN/Jj0tunnznqsGVtuqpk579FQ967iXwWOf09BdO9Ac+EB35O9r9ifMpOubhv/KQzvBR9XDhht7xtP0g/NSHcv9secxPe7gTH5JG5nKZNpwfN3FGei2EY+w4iXDMxuVpEuOH+Yx8Ne4mCEG1ckllPMb58xkwzx+YDxurq+axMWUTLgtAWrkM+3ww5KXlCZpwJTAz5N+5UJ5E+Vw3W/HNDK4G3DRNQ3rwSiGZ81YNVm/1+0D7DnIhhYf6QAi40tZF6OMdwZ5G/BJOdbuYwpv1unMeVv9SPlxIS5oGdbUr2sbaJ5vp/X5PF1z1ZGPtc9UL78aDTrhgHVvv+Q2ne7w56Y2X7dzlVcvQ9U1hPO1m4Ff+Ptgv8YfJs5/KdtDvzDxH0elDeepcX8t4t+qHzYEyodO3rad18Ol3nNqIr77N633w/X8FYFvhPwp0I4D9wuN7AAAAAElFTkSuQmCC" alt="">宝可方块首领</button></div>' +
-'<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div><div class="chg-body">' + esc(CHANGELOG || '').replace('@@DATA_CHECK@@', '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>') +
+'<div class="bar"><button class="m-tab" data-group="predict" data-tab="mega"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAMAAAAolt3jAAAAYFBMVEUgICAAAABKvf9KhP9KY62M7/86QkKlnKX///+1zv9Kpf9ChJwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADblRbIAAAAIHRSTlP/AP////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAPUuGdUAAABcSURBVHjaTc+BCoAwCATQS7256v//t9OxShj4FOSGowqq1TRGePRAD5an+2VWfWnO7Y+yAA0zIbq6pirazXu7SLNRFok6tfbh67LWtY8gOgY1UDBihyTHG/L/hQe87QGxp0qOGQAAAABJRU5ErkJggg==" alt="">Mega 石</button><button class="m-tab" data-group="predict" data-tab="special"><span class="m-ico m-ico-rotom" aria-hidden="true"><img src="/assets/pokemon/479.png" alt="" draggable="false"></span>特殊相遇</button><button class="m-tab" data-group="other" data-tab="loop"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 12a8.2 8.2 0 0 1-14 5.8M3.8 12a8.2 8.2 0 0 1 14-5.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M20.5 4.6v5h-5M3.5 19.4v-5h5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>循环章节</button><button class="m-tab" data-group="other" data-tab="tools"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>每日总览</button><button class="m-tab" data-group="other" data-tab="dup"><svg class="m-ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z"/><path d="M19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg>重复异色</button><button class="m-tab" data-group="other" data-tab="sell"><img class="m-ico pclt-sell-ico" alt="" aria-hidden="true">一键出售</button><button class="m-tab" data-group="other" data-tab="settings"><svg class="m-ico m-ico-gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>设置</button><button class="m-tab" data-group="predict" data-tab="under"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAWCAMAAAAYXScKAAAAYFBMVEUAAAAxMTFKSkqUvcXe7/f///+1xc5rhITOvWuthGNzYzqtnEL35rXOYzE6c8UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACk235/AAAAIHRSTlMA//////////////////8AAAAAAAAAAAAAAAAAAAAAAFkoFncAAAC0SURBVHjabdBRcgMhDANQpLUxCyX3P25lSMmkiT7feL3CpawA5TO4/ZPRvqiQhi8ofWXvFEp/nmkjGdeKoWWEbQ8rFPNWGtlxVidjjH968+ID0j7GUUbmgbsBf8rLzLxWsTY9X48q82ReoTq7Q5gvNU0fRk3cqvKxNEertApr4GgNMmoaicji2arTvXcdg3NqhUnBOeDO0eecmqUtDT1Rk2tWFfYp8xPPCvrZecE+2dvBSym/GD4F/RxxmCEAAAAASUVORK5CYII=" alt="">地下探险</button><button class="m-tab" data-group="predict" data-tab="shiny"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAWCAMAAAAVQ1dNAAAAYFBMVEUAAAAgICBSe+Y5zfac9vZanPb//9Wc/2opc5QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUgnykAAAAIHRSTlMA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAORL9MUAAAB7SURBVHjabdFJFsMwCANQxGTf/8QFZyjQapHFf7JDCNEbZKgFHA9ueuhotX8Y4WGX8zCcKzoJsthNAV+jpoLVDNtVNtog4h4oX4xzqq4ZQekl117ilryvviGGkHLutGKImK9uknNveGswM2bD/b3P3ths7idkEP38GPoAKE8Bko/qndkAAAAASUVORK5CYII=" alt="">野生闪光</button><button class="m-tab" data-group="predict" data-tab="nursery"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAQCAMAAAARSr4IAAAAYFBMVEUAAAD/7rQgICDFrHNzxYtBnFq95r3mzZSLrHP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACJ4QJZAAAAIHRSTlMA////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ+CjskAAABfSURBVHjaTc9ZEsAgCANQA3Hp/S/cAMVpPhyfiMsYEVPGjQHPc21cIqxFAlgs21IVYFGNGZabtdv8m2vYJjJa2TwzHXJxKlly92gOb+HMPFlSQZp1sXuxX5kLvz/dD77eqAH7vxxEmQAAAABJRU5ErkJggg==" alt="">培育屋</button><button class="m-tab" data-group="predict" data-tab="taste"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAMAAAAMCGV4AAAAYFBMVEUAAAAgICD/s+GMw/+4QTi4ly05lk3yg8eN4Z/yVkryyDxKm/I4dbhLx2aMMisrczuMdCMrWoz///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADKR5C5AAAAIHRSTlMA////////////////////////AAAAAAAAAAAAAAAAAG84GDUAAABnSURBVHjaVc/bEoAgCEVRUUvU6Pb/Hxvn5NjEC7P2E4TAEZHwjYiqzkJpSomFul0pxuhFzHQo5gz33odoZymFWhbYVeoO0VCtO7SusKu2E6Kh1k5o2wQHOO2gZBxodky95fo95GXsB61gA8laS1zKAAAAAElFTkSuQmCC" alt="">方块糖果</button><button class="m-tab" data-group="predict" data-tab="trade"><img class="m-ico" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48IS0tIHRoZSBMaW5rIENhYmxlICgxMy8xMiwgSnVsaWVuIMKrIE91aSwgRjMyIMK7KTogdGhlIHRyYWRlIGFuaW1hdGlvbidzIGNvcmQgYW5kIHBsdWdzIChqcy9saW5rLWZ4LmpzIENPUkQgLyBMSU5LKSwgMzIgcHggbGlrZSB0aGUgaXRlbSBzcHJpdGVzOyB0b29scy9wcmV2aWV3LXRyYWRlLWljb24uaHRtbCAtLT48cmVjdCB4PSI3IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjExIiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyMiIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjI0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSI4IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q0ZjRmZiIvPjxyZWN0IHg9IjEwIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTEiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSIxMiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkNGY0ZmYiLz48cmVjdCB4PSIyMSIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIyIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDRmNGZmIi8+PHJlY3QgeD0iMjMiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyNCIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q0ZjRmZiIvPjxyZWN0IHg9IjI1IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSI4IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmZGNmZiIvPjxyZWN0IHg9IjEwIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTEiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSIxMiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZmRjZmYiLz48cmVjdCB4PSIyMSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIyIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGZkY2ZmIi8+PHJlY3QgeD0iMjMiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIyNCIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmZGNmZiIvPjxyZWN0IHg9IjI1IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjYiIHk9IjgiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMiIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEzIiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iOCIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjI1IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjYiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI1IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iOSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjgiIHk9IjkiIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZjliYmEiLz48cmVjdCB4PSIxMiIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iOSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSI5IiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjUiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIyNiIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMCIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMCIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMSIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMSIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMSIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTIiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMiIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMiIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMiIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTMiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI4IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjEyIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE4IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjE5IiB5PSIxMyIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjIxIiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjI1IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjI2IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjUiIHk9IjE0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTQiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIxMyIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOCIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSIxOSIgeT0iMTQiIHdpZHRoPSI3IiBoZWlnaHQ9IjEiIGZpbGw9IiM1ZDY3ODgiLz48cmVjdCB4PSIyNiIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI1IiB5PSIxNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjYiIHk9IjE1IiB3aWR0aD0iNyIgaGVpZ2h0PSIxIiBmaWxsPSIjMzgzZjVjIi8+PHJlY3QgeD0iMTMiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTgiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTkiIHk9IjE1IiB3aWR0aD0iNyIgaGVpZ2h0PSIxIiBmaWxsPSIjMzgzZjVjIi8+PHJlY3QgeD0iMjYiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNiIgeT0iMTYiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMTkiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE2IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIxOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjAiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iMjEiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMjIiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMjMiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjYzlkMmU2Ii8+PHJlY3QgeD0iMjQiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iNyIgeT0iMjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjkiIHk9IjIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjOGY5YmJhIi8+PHJlY3QgeD0iMTAiIHk9IjIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjNWQ2Nzg4Ii8+PHJlY3QgeD0iMTEiIHk9IjIyIiB3aWR0aD0iMTAiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjIxIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjIyIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzhmOWJiYSIvPjxyZWN0IHg9IjIzIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2M5ZDJlNiIvPjxyZWN0IHg9IjI0IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjciIHk9IjIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMWExZDJlIi8+PHJlY3QgeD0iOCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSI5IiB5PSIyMyIgd2lkdGg9IjE0IiBoZWlnaHQ9IjEiIGZpbGw9IiM4ZjliYmEiLz48cmVjdCB4PSIyMyIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNjOWQyZTYiLz48cmVjdCB4PSIyNCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMxYTFkMmUiLz48cmVjdCB4PSI4IiB5PSIyNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjkiIHk9IjI0IiB3aWR0aD0iMTQiIGhlaWdodD0iMSIgZmlsbD0iIzVkNjc4OCIvPjxyZWN0IHg9IjIzIiB5PSIyNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjxyZWN0IHg9IjkiIHk9IjI1IiB3aWR0aD0iMTQiIGhlaWdodD0iMSIgZmlsbD0iIzFhMWQyZSIvPjwvc3ZnPgo=">交换预演</button><button class="m-tab" data-group="team" data-tab="super"><img class="m-ico m-ico-art m-ico-user" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAA1CAMAAAAjxtjyAAAAwFBMVEWjYF3q3a1kWmVaKTHcoIshGyLSWmKKLzunnoofISD48M+kjXbYi3ZbKTFwGh4qHiAsIyZXV1f/eXlOLTF0S0tuOEKiXFf/////AAC4uHFNQjxkREPbfoD//wCUXFGvPz/KxpX/v3/BQT//AP+9waCwtoe/v7+/mXWnn3uQQT///6qOL0B5h2VGQD1/fz9rOUJVAFUAAAA9N0IoJS3LQln8+9DIO1U3MzyxOU1YUmdMRlXSaG6SNENEO0bZg4LQeHUIfTdIAAAAQHRSTlP5/v72/vb+/P4a/vz+pQNVmQMCXpr2DgEBA/9n/QGuBqsE/wH/ogSheP8D/2+mBJoDAP7+/v7+/v7//v7+/v7+ID1AEgAABQZJREFUeNqVlomaojoQhSsLm2Brjzr7cvd9gwSIEOD932pOBVSc23Nnbn2tLZo/dWpJAZVftufl9k35MtuV5cPtS/oi9oJXYdmBspfl/wHLrNzRdCiP+lDuH78WfMYqy62NqSRNB5eV/3ytR6KsJGtp72JK4i22+hrwsdxN+vSHiJvYOxv7xmXf/xc4J+8xe/jwcBz1lNe6sS6x/Noix/8Cs4dnL5ZMfvtq+UR61CRE39jEWbzcrnz8BLwlLMvC++5w2G4BBtJaq/BKbJI9v4HvXr36Df8OxyPN9v7nHyVR3/c0sr0lcRHrIfZhBh8WUSjWqPVYiGBQyK7YYTGOPbHY3yHWX8TOUp//8k3Oa8YprdlE/nacppHo7RRcxi5HZkOYCmK5JJQdKReiFlpPMFFv+IJiNkV9HPf4tofGXNjGKghWs1gEpOFB8BrbEDita9EE855s0yAl/OZybZu5JhCLphAbcHXe8K8AwYlaQ5JzuBSioIDCHC2k9x5pZx8Qp8Ov7FFjJwYTWF5zmi5ow6T3nCCVPSPmLqDL63qzQZzUWM8+mMOfvZA5+8NvbguPczochLolpXjlrAnrJw2yFrFdSHKWXNOT2xKJeTVnacMOw+VGUIMoEbiGglr4xWdPtoccsp6aPCzd1AIiU5IyZVYIOQzDCQkqag6asBq7xH1eNDgj6aQAijSXKW+bnzt5lpXENX+CDY4TvRGxFpyiGD2oGzRP2itSvEh2MpW8VnZD1+GaKQk7caIZhFpgAAvuOt1vSYYVQxfWYYcKlLxZE0PLpoh1EZq+7/PeeadjgGzn1lRdMJCD7LrFIcBAiiKG2jy4JLQsg12HLAxVm0rTtlVbVSat8XHZR3FNuCBcbBFcUuxcAZCXG9Omm7Tr2o6DrdPzuWvDNsaFTp1msuhnskkIoBqqDuejrlOOFg0n0jmhiVIqcPiLg79wZGJU31H8N3nkghu9FhzXWcq5EOehWRrN8kGBXCEm9hdIT0dyA2qQcslzGVISMIkSLociIQwGGb2WOZor7lGUiTy9p+bE1QtneWYW6xwfNKdM+8OG45iMUiZSJ8DxxHPJ+jn3CDPtVlZ5i8ZXrUlDS6KOMYJuTdRGGGnjBTyjY3JBFQzZ5DfjEaMzg5F5ijiKoogT5VV2aHGKszfHAKKWWGwG+doEyrAp66w3fCG5FMUUk/IYN1n5IYxH6yumqtlZy6Tht3YBK/NasFJ2mHh1mdl/UaOqJwx6FU+odqhMm+c5HGKaQOrl1lGSMkP1pHHXuGhgAYYg1FLweL3NmaexaphB0yFKNfHsSO7Bz3BVG/G4gje0sBna5Dul/B3YfgY00QnNFRn47KpKJb+mp4TBywMEyXZ4UmgUKT0CZBtaFcmNxKRV1ycWejrIFq7UuIARXyhJALc3UKuWD/LSMRcuOJr0ZC4G0nwC8lE2K8MUMVLCVUQrEGSkvF+BE1pdmZWvLqXoAo5rUEVbtS2zC4jbky5UmDaz1kHIKFrWkrkjsyy7Pf/gCCN76/Yx0T7bmyUrKxBi1w9ONe7E47hu2P27slwTK5e72/Mjbgr9WGh5c4nzlt2D0RXcr0DMh37St2oOUfZYvnwCjNQQqVWMPPz6cbpp3ePbn+7BuQ0wdFdaGcRdSMv22jM7bLu/q+y8jaRU7m7lCDMw1te8Yv8o2i1gG6zisY76wv68PrnNoJ3kHRjtuZvaVVtglDAorzF+BAl8tfWxYWwNAAAAAElFTkSuQmCC" alt="">配队模拟</button><button class="m-tab" data-group="team" data-tab="tower"><img class="m-ico m-ico-art" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/0lEQVRYhe2VsQ3CMBBFMwal16BkhZSUKWkzglegpGSErECZNbLGoQ/60snYBuGzkZBP+pItJL93tmOGoVevXoXlnJNUmsDnReSyiuzP2yMYM1UlsDhBkEBu23M++WtdCcIJZnT3CITMBQg/jJOMJy9Hv7xIAIxgjmMxk9BwCiAYhyI6JjsRg+OsEc5TIsUCqc4pwDF/1yKAFx1DCh4T4C4whO/m9TuBHPydAN+GYji2UneVEzCH8xKFEuEl1F9DMZwCfNX0bY7thv4KTOAUwEL6eY2JmHeuBbAQ/2ByIqadxyRyInx2zeFaIidSFf6JSBN4TqQpPCbyE3ivXn9Xd9ZwpoXxo/riAAAAAElFTkSuQmCC" alt="">爬塔模拟</button><button class="m-tab" data-group="team" data-tab="candy"><img class="m-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAMAAACeyVWkAAAAYFBMVEUAAAAgICB7lO6cvf9ic9VSYsUpOZzV7v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPBrtpAAAAIHRSTlMA/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO2GcZQAAACFSURBVHjabZFbDgUxCEIHRd3/jgd7c6dtWj5PCPh4nl3AcwrOEyPKLtTLcwuBFF7mSwhgrbRw+0Igi0y0FPy8Ciyatz1isTZ0YZWtAaxBlwHQPQPGSjmoiv6052Qku2nCVKR5BqWYNMW1fkhzWZBZv4m2AzDJwnE+ZRxUWPxyVgSvn9nhCyo2AnrNsPbGAAAAAElFTkSuQmCC" alt="">糖果工厂</button><button class="m-tab" data-group="team" data-tab="bloc"><img class="m-ico m-ico-art" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAABDCAMAAADzo0ZpAAAAYFBMVEUAAAD3573nxq0xWnsAAAAQOUJSjK331r2lc1L///9jQiHOzs5zpb1zc3NzWiHGnFoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5H/QgAAAAIHRSTlMA////////////////////AAAAAAAAAAAAAAAAAAAAAEGSIDkAAAK2SURBVHjatdiLktsgDAXQGK5MsNfZ///bSiAEtvErO1Vn2m7DQUIBnPT1uhMAXt8Hjd4/8etkNI7jE87ZmglEP0ovxdrwpJ/wVCyPz6H6vk+cyP/8jCX8A08yfPyRaPVdz0sXo9rXuMfhJXvJOzhexxMPMdn7QcLRAy6aw5vmeODhXSJe/2w9jnZmy4d9aP0winjEXYev07OVQ9grYJM87bxt+rQVqVsAfB6veFmnh2nxB9mXOsGw56rHNrvN1O1c4UQw7S177mT+ac0Xt2o9c9MeVHhErSV3Pq95idgkr7tZEipPd4L+lNIvcRkc11Oya3KUw5D6oNmROffS0i/yfm13nejsV3sQUflI1G8eNcfWj5sDCD6SYzMB6Ezvjj8o2gGXFvB0LX73dT0/tqayLiJ6B6HBOekA0YnO3Le3IhKUCFo/HerifcWauOBOAzpcX+jvWkf+8NrEpV7nx/6Gu9KNJ7z6/kybp86liWvdlN/Jj0tunnznqsGVtuqpk579FQ967iXwWOf09BdO9Ac+EB35O9r9ifMpOubhv/KQzvBR9XDhht7xtP0g/NSHcv9secxPe7gTH5JG5nKZNpwfN3FGei2EY+w4iXDMxuVpEuOH+Yx8Ne4mCEG1ckllPMb58xkwzx+YDxurq+axMWUTLgtAWrkM+3ww5KXlCZpwJTAz5N+5UJ5E+Vw3W/HNDK4G3DRNQ3rwSiGZ81YNVm/1+0D7DnIhhYf6QAi40tZF6OMdwZ5G/BJOdbuYwpv1unMeVv9SPlxIS5oGdbUr2sbaJ5vp/X5PF1z1ZGPtc9UL78aDTrhgHVvv+Q2ne7w56Y2X7dzlVcvQ9U1hPO1m4Ff+Ptgv8YfJs5/KdtDvzDxH0elDeepcX8t4t+qHzYEyodO3rad18Ol3nNqIr77N633w/X8FYFvhPwp0I4D9wuN7AAAAAElFTkSuQmCC" alt="">宝可方块首领</button></div>' +
+'<div class="chg" style="display:none"><div class="chg-h"><span>更新说明</span><button class="chg-x">×</button></div>' +
+'<div class="chg-updb"><button type="button" class="chg-updb-btn">检查更新</button><span class="chg-updb-msg">当前版本 v' + VERSION + '</span></div>' +
+'<div class="chg-body">' + esc(CHANGELOG || '').replace('@@DATA_CHECK@@', '<div class="chg-meta" id="pclt-mg-diff">数据校验：等待游戏更新时自动检查</div>') +
 '</div></div>' +
 '<div class="mg-list"></div>' +
 '<div class="mg-foot"></div>' +
@@ -4249,7 +5634,7 @@ infoTipKey = infoTipIdentity(el);
 if (infoTip.parentNode !== document.body || document.body.lastElementChild !== infoTip) {
 document.body.appendChild(infoTip);
 }
-infoTip.innerHTML = el.dataset && el.dataset.tip === 'nursery-slot-help' ? '<div class="tip-h">关于下一颗蛋闪和未来可闪蛋号中显示的X号位：</div><div class="tip-sub">X号位指的是培育屋中的寄放位置顺序，PC端为从上到下，手机端为从左到右，或者可以看左侧寄养屋亲代显示的序号，X号位不是指蛋的位置。</div><div class="tip-sub">PC端可以拖动宝可梦来交换寄放位置顺序，手机端可通过取回宝可梦再寄放宝可梦的方式交换寄放位置顺序。</div><div class="tip-sub">百变怪固定为一号位。</div><div class="tip-sub">例如：插件提示④号位出蛋闪，则需要将你想要蛋闪的亲代宝可梦放在寄养屋的4号位，1号位固定为百变怪，2,3号位可随意寄放任意宝可梦。</div><div class="tip-sub">如还有疑问，或者担心号位出错，可在下一颗为蛋闪时，寄养屋只保留百变怪+你想要蛋闪的亲代宝可梦。</div>' : el.dataset && el.dataset.tip === 'sell-scope' ? '<div class="tip-h">一键出售范围说明</div><div class="tip-sub">范围：仅当前游戏商店出售页归为「进化道具」、且背包持有数量大于 0 的道具。</div><div class="tip-note">经验糖果、神奇糖果、树果、化石及其它分类不在本次范围内。</div>' : el.dataset && el.dataset.tip === 'sell-opt-all' ? '<div class="tip-h">出售所有进化道具</div><div class="tip-sub">所有可出售的进化道具全部卖掉，一件不留。</div>' : el.dataset && el.dataset.tip === 'sell-opt-keep' ? '<div class="tip-h">出售所有进化道具（各留一个）</div><div class="tip-sub">每种进化道具各保留一个，出售多余数量。</div>' : el.dataset && el.dataset.tip === 'mega-cat' ? megaCatTipHtml(Number(el.dataset.cat) || 0) : el.dataset && el.dataset.tip === 'egg-prob' ? '<div class="tip-h">蛋闪预测说明</div><div class="tip-sub">基础 1/' + esc(el.getAttribute('data-rate') || '512') + '；闪光亲代与靛莓果会影响蛋闪概率。亲代闪=闪光亲代（1/16）；靛莓果闪=靛莓果（1/256）；靛莓果亲代闪=需要闪光亲代且使用靛莓果（1/8）；无条件闪=无需闪光亲代或靛莓果（1/512）。</div><div class="tip-note">存放或取出培育屋宝可梦，或者移动培育屋宝可梦位置后，请注意提示蛋闪条件是否与培育屋情况一致。</div>' : el.dataset && el.dataset.tip === 'nursery-spiky-help' ? '<div class="tip-h">刺刺耳皮丘条件</div><div class="tip-sub">寄养屋亲代中至少要有皮卡丘或雷丘；生蛋时有1%概率变成刺刺耳皮丘蛋。普通款与闪光款各可保留一只：先孵出普通款不会阻止以后获得闪光款；当刺刺耳和蛋闪为同一颗时（亲代需为皮卡丘/雷丘且满足蛋闪条件），将得到闪光刺刺耳！</div>' : el.dataset && el.dataset.tip === 'trade-wish-help' ? '<div class="tip-h">心愿单出现机会说明</div><div class="tip-sub">心愿只提高本地生成训练家报价的概率，不会预约或保证在某个时刻出现。具体报价还受已开放地区、图鉴状态和筛选影响。</div>' : el.dataset && el.dataset.tip === 'tower-estimate-help' ? '<div class="tip-h">层数预估说明（静态兜底）</div><div class="tip-sub">仅在当前环境无法使用精确试跑时显示。区间由 BOX 六只最高能力值合计与各层对手的等级／等阶／倍率折算，再做 10 层平滑；仅作大致强度参考，不计算属性克制、技能、状态、道具、回复与随机波动，也不能替代精确试跑。</div>' : el.dataset && el.dataset.tip === 'tower-trial-help' ? '<div class="tip-h">精确试跑说明</div><div class="tip-sub">使用当前官方游戏引擎实际模拟全盒爬塔，每局都会更换新的随机种子，一次可连续跑多局（5 / 10 / 20 局），直到战败或到达 500 层。结果会给出最低、平均、最高层数以及每局楼层分布点图；点“查看每局明细”可展开每局结果。</div><div class="tip-sub">运行中可随时停止，未完成的一局不计入结果，本批已完成的局会保留。模拟在后台进行，请保持页面开启；样本越多越接近真实波动，但仍存在随机波动，最低值可作偏保守参考。</div>' : el.dataset && el.dataset.tip === 'under-earn-help' ? '<div class="tip-h">今日收益说明</div><div class="tip-sub">只统计本机今日收益，跨设备无法继承。</div>' : el.dataset && el.dataset.tip === 'mobile-drag-help' ? '<div class="tip-h">允许自由拖动面板</div><div class="tip-sub">关闭时面板固定在屏幕底部；开启后可按住面板顶栏拖动位置，刷新页面或旋转屏幕后恢复默认位置。最小化后的电龙头像仍可随时拖动。</div>' : el.dataset && el.dataset.tip === 'under-prefer-friends' ? '<div class="tip-h">优先好友</div><div class="tip-sub">兼顾好友优先和实际强度。开启后，同种、同等级、同等阶的好友借用即使实际属性落后自有3%以内，也会优先推荐好友；差得更多则保留自有。</div>' : el.dataset && el.dataset.tip === 'parallel-accel-help' ? '<div class="tip-h">并行加速</div><div class="tip-sub">并行加速用于提高团战模拟、自由模拟、糖果工厂等模拟效率。档位越高，worker并发上限通常越高，占用CPU和内存也越多；过高可能导致耗电、发热、卡顿，甚至标签页崩溃。</div><div class="tip-sub">“自动”是安卓/PC的默认档：按浏览器报告的CPU逻辑线程数预留4个线程后取较稳妥的并发，安卓最高8、PC最高16，最低3，且不超过检测到的线程数；读取不到线程数时回退到4。自动档只参考CPU线程数，不检测可用内存。</div><div class="tip-sub">也可以手动选择档位；高配设备可尝试更高档位，但仍建议从低档逐步测试，过高的档位仍可能崩溃。iPhone/iPad固定为2/4档，默认2档。</div><div class="tip-sub">安卓新增「关闭」档：完全不起并行 worker，逐个顺序模拟。并发上限随之锁为 1，最省内存和发热，适合低配机型或模拟时还要刷网页的场景，代价是模拟耗时明显变长。</div><div class="tip-sub">模拟运行期间不能切换档位；模拟结束后多余的空闲worker会自动回收。</div>' : el.dataset && (el.dataset.tip === 'candy-help' || el.dataset.tip === 'bloc-help' || el.dataset.tip === 'under-help') ? simHelpTipHtml(el.dataset.tip.replace('-help', '')) : underValueTipHtml(); if (el.getAttribute && el.getAttribute('data-tip-title')) { infoTip.innerHTML = ''; var freeTipH = document.createElement('div'); freeTipH.className = 'tip-h'; freeTipH.textContent = el.getAttribute('data-tip-title'); var freeTipB = document.createElement('div'); freeTipB.className = 'tip-sub'; freeTipB.textContent = el.getAttribute('data-tip') || ''; infoTip.appendChild(freeTipH); infoTip.appendChild(freeTipB); }
+infoTip.innerHTML = el.dataset && el.dataset.tip === 'nursery-slot-help' ? '<div class="tip-h">关于下一颗蛋闪和未来可闪蛋号中显示的X号位：</div><div class="tip-sub">X号位指的是培育屋中的寄放位置顺序，PC端为从上到下，手机端为从左到右，或者可以看左侧寄养屋亲代显示的序号，X号位不是指蛋的位置。</div><div class="tip-sub">PC端可以拖动宝可梦来交换寄放位置顺序，手机端可通过取回宝可梦再寄放宝可梦的方式交换寄放位置顺序。</div><div class="tip-sub">百变怪固定为一号位。</div><div class="tip-sub">例如：插件提示④号位出蛋闪，则需要将你想要蛋闪的亲代宝可梦放在寄养屋的4号位，1号位固定为百变怪，2,3号位可随意寄放任意宝可梦。</div><div class="tip-sub">如还有疑问，或者担心号位出错，可在下一颗为蛋闪时，寄养屋只保留百变怪+你想要蛋闪的亲代宝可梦。</div>' : el.dataset && el.dataset.tip === 'sell-scope' ? '<div class="tip-h">一键出售范围说明</div><div class="tip-sub">范围：仅当前游戏商店出售页归为「进化道具」、且背包持有数量大于 0 的道具。</div><div class="tip-note">经验糖果、神奇糖果、树果、化石及其它分类不在本次范围内。</div>' : el.dataset && el.dataset.tip === 'sell-opt-all' ? '<div class="tip-h">出售所有进化道具</div><div class="tip-sub">所有可出售的进化道具全部卖掉，一件不留。</div>' : el.dataset && el.dataset.tip === 'sell-opt-keep' ? '<div class="tip-h">出售所有进化道具（各留一个）</div><div class="tip-sub">每种进化道具各保留一个，出售多余数量。</div>' : el.dataset && el.dataset.tip === 'mega-cat' ? megaCatTipHtml(Number(el.dataset.cat) || 0) : el.dataset && el.dataset.tip === 'fossil-shiny-help' ? '<div class="tip-h">化石闪光说明</div><div class="tip-sub">每领取 1 个地下通道化石消耗 1 个全局化石序号（从 0 开始）；化石闪光独立判定，不受星桃果影响。</div><div class="tip-sub">基础闪光概率 1/2048，来源地区图鉴完成后提升为 1/1024。</div><div class="tip-sub"><b>金色序号</b>：需要满足图鉴完成加成（1/1024）才会闪光；<b>普通字色序号</b>（浅色主题为黑字）：不依赖加成，基础 1/2048 也会闪光。</div>' : el.dataset && el.dataset.tip === 'egg-prob' ? '<div class="tip-h">蛋闪预测说明</div><div class="tip-sub">基础 1/' + esc(el.getAttribute('data-rate') || '512') + '；闪光亲代与靛莓果会影响蛋闪概率。亲代闪=闪光亲代（1/16）；靛莓果闪=靛莓果（1/256）；靛莓果亲代闪=需要闪光亲代且使用靛莓果（1/8）；无条件闪=无需闪光亲代或靛莓果（1/512）。</div><div class="tip-note">存放或取出培育屋宝可梦，或者移动培育屋宝可梦位置后，请注意提示蛋闪条件是否与培育屋情况一致。</div>' : el.dataset && el.dataset.tip === 'nursery-spiky-help' ? '<div class="tip-h">刺刺耳皮丘条件</div><div class="tip-sub">寄养屋亲代中至少要有皮卡丘或雷丘；生蛋时有1%概率变成刺刺耳皮丘蛋。普通款与闪光款各可保留一只：先孵出普通款不会阻止以后获得闪光款；当刺刺耳和蛋闪为同一颗时（亲代需为皮卡丘/雷丘且满足蛋闪条件），将得到闪光刺刺耳！</div>' : el.dataset && el.dataset.tip === 'trade-wish-help' ? '<div class="tip-h">心愿单出现机会说明</div><div class="tip-sub">心愿只提高本地生成训练家报价的概率，不会预约或保证在某个时刻出现。具体报价还受已开放地区、图鉴状态和筛选影响。</div>' : el.dataset && el.dataset.tip === 'tower-estimate-help' ? '<div class="tip-h">层数预估说明（静态兜底）</div><div class="tip-sub">仅在当前环境无法使用精确试跑时显示。区间由 BOX 六只最高能力值合计与各层对手的等级／等阶／倍率折算，再做 10 层平滑；仅作大致强度参考，不计算属性克制、技能、状态、道具、回复与随机波动，也不能替代精确试跑。</div>' : el.dataset && el.dataset.tip === 'tower-trial-help' ? '<div class="tip-h">精确试跑说明</div><div class="tip-sub">使用当前官方游戏引擎实际模拟全盒爬塔，每局都会更换新的随机种子，一次可连续跑多局（5 / 10 / 20 局），直到战败或到达 500 层。结果会给出最低、平均、最高层数以及每局楼层分布点图；点“查看每局明细”可展开每局结果。</div><div class="tip-sub">运行中可随时停止，未完成的一局不计入结果，本批已完成的局会保留。模拟在后台进行，请保持页面开启；样本越多越接近真实波动，但仍存在随机波动，最低值可作偏保守参考。</div>' : el.dataset && el.dataset.tip === 'under-earn-help' ? '<div class="tip-h">今日收益说明</div><div class="tip-sub">只统计本机今日收益，跨设备无法继承。</div>' : el.dataset && el.dataset.tip === 'mobile-drag-help' ? '<div class="tip-h">允许自由拖动面板</div><div class="tip-sub">关闭时面板固定在屏幕底部；开启后可按住面板顶栏拖动位置，刷新页面或旋转屏幕后恢复默认位置。最小化后的电龙头像仍可随时拖动。</div>' : el.dataset && el.dataset.tip === 'under-prefer-friends' ? '<div class="tip-h">优先好友</div><div class="tip-sub">兼顾好友优先和实际强度。开启后，同种、同等级、同等阶的好友借用即使实际属性落后自有3%以内，也会优先推荐好友；差得更多则保留自有。</div>' : el.dataset && el.dataset.tip === 'parallel-accel-help' ? '<div class="tip-h">并行加速</div><div class="tip-sub">并行加速用于提高团战模拟、自由模拟、糖果工厂等模拟效率。档位越高，worker并发上限通常越高，占用CPU和内存也越多；过高可能导致耗电、发热、卡顿，甚至标签页崩溃。</div><div class="tip-sub">“自动”是安卓/PC的默认档：按浏览器报告的CPU逻辑线程数预留4个线程后取较稳妥的并发，安卓最高8、PC最高16，最低3，且不超过检测到的线程数；读取不到线程数时回退到4。自动档只参考CPU线程数，不检测可用内存。</div><div class="tip-sub">也可以手动选择档位；高配设备可尝试更高档位，但仍建议从低档逐步测试，过高的档位仍可能崩溃。iPhone/iPad固定为2/4档，默认2档。</div><div class="tip-sub">安卓新增「关闭」档：完全不起并行 worker，逐个顺序模拟。并发上限随之锁为 1，最省内存和发热，适合低配机型或模拟时还要刷网页的场景，代价是模拟耗时明显变长。</div><div class="tip-sub">模拟运行期间不能切换档位；模拟结束后多余的空闲worker会自动回收。</div>' : el.dataset && (el.dataset.tip === 'candy-help' || el.dataset.tip === 'bloc-help' || el.dataset.tip === 'under-help') ? simHelpTipHtml(el.dataset.tip.replace('-help', '')) : underValueTipHtml(); if (el.getAttribute && el.getAttribute('data-tip-title')) { infoTip.innerHTML = ''; var freeTipH = document.createElement('div'); freeTipH.className = 'tip-h'; freeTipH.textContent = el.getAttribute('data-tip-title'); var freeTipB = document.createElement('div'); freeTipB.className = 'tip-sub'; freeTipB.textContent = el.getAttribute('data-tip') || ''; infoTip.appendChild(freeTipH); infoTip.appendChild(freeTipB); }
 infoTip.style.display = 'block';
 var r = el.getBoundingClientRect();
 var tw = infoTip.offsetWidth, th = infoTip.offsetHeight;
@@ -4308,6 +5693,7 @@ b.onclick = function () {
 tabName = b.dataset.tab;
 groupName = b.dataset.group || groupName;
 lastGroupTab[groupName] = tabName;
+clearMsNotice('mega'); clearMsNotice('special');
 setStatus('');
 setFoot('');
 syncGroupUI();
@@ -4325,6 +5711,7 @@ var first = box.querySelector('.m-tab[data-group="' + grp + '"]');
 want = first && first.dataset.tab;
 }
 if (want) tabName = want;
+clearMsNotice('mega'); clearMsNotice('special');
 setStatus('');
 setFoot('');
 syncGroupUI();
@@ -4342,6 +5729,22 @@ box.querySelector('.chg-x').onclick = function () {
 box.querySelector('.chg').style.display = 'none';
 box.classList.remove('chg-open');
 };
+var chgCheckBtn = box.querySelector('.chg-updb-btn'), chgCheckMsg = box.querySelector('.chg-updb-msg');
+if (chgCheckBtn) chgCheckBtn.onclick = function () {
+if (chgCheckBtn.disabled) return;
+chgCheckBtn.disabled = true; chgCheckBtn.textContent = '检查中…';
+chgCheckMsg.className = 'chg-updb-msg'; chgCheckMsg.textContent = '正在检查更新…';
+checkLatestVersion(function (res) {
+chgCheckBtn.disabled = false; chgCheckBtn.textContent = '检查更新';
+if (!res || !res.ok || !res.ver) {
+chgCheckMsg.className = 'chg-updb-msg err';
+chgCheckMsg.innerHTML = '检查失败（可能被页面联网限制），可<a class="chg-upd-open" href="' + UPDATE_MIRROR_URL + '" target="_blank" rel="noopener">打开更新页</a>查看最新版';
+return;
+}
+if (verNewer(res.ver, VERSION)) { chgCheckMsg.className = 'chg-updb-msg ok'; chgCheckMsg.textContent = '发现新版本 v' + res.ver + '，关闭更新说明后点顶部绿色提示更新'; }
+else { chgCheckMsg.className = 'chg-updb-msg ok'; chgCheckMsg.textContent = '当前已是最新版本 v' + VERSION; }
+}, true);
+};
 syncGroupUI();
 pcltSellSyncIcon();
 box.querySelector('.m-refresh').onclick = function () {
@@ -4352,6 +5755,7 @@ if (tabName === 'bloc' && window.__pcBloc) {
 try { window.__pcBloc.refresh(); } catch (e) { }
 }
 if (tabName === 'mega') { var sc = listEl.scrollTop; renderMega(true); listEl.scrollTop = sc; return; }
+if (tabName === 'special') { renderSpecial(true); return; }
 render();
 };
 box.querySelector('.m-close').onclick = function () {
@@ -4392,10 +5796,11 @@ pcltFgTimer = setInterval(function () { if (document.hidden) return; if (box && 
 try { window.addEventListener('focus', function () { try { pcltFgSync(); } catch (e) { } }); document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { pcltFgSync(); } catch (e) { } } }); } catch (e) { }
 }
 applyStoredUpdate();
+try { setTimeout(preloadMonIcons, 400); } catch (e) { }
 checkGameHash();
 checkLatestVersion();
 if (!gameHashTimer) gameHashTimer = setInterval(checkGameHash, 30 * 60 * 1000);
-setInterval(function(){if(!box||box.style.display==='none')return;if(window.__pcltSelectionInPanel(box))return;if(infoTip&&infoTip.style.display==='block')return;if(tabName==='loop'){var LA=window.__pcAPI,A=LA&&LA.Adventure;if(!A)return;var sg='';try{sg=JSON.stringify(LA.Game.S.adv.loops||[]);}catch(e){return;}if(sg===loopLiveSig)return;var ls=listEl.scrollTop;renderChapterLoops();listEl.scrollTop=ls;return;}if(tabName==='super'){if(window.__pcltSuperWaiting){var WA=window.__pcAPI;if(WA&&WA.LegendZones){window.__pcltSuperWaiting=false;render();}}return;}if(tabName!=='mega')return;var raw='';try{raw=localStorage.getItem(SAVE_KEY)||'';}catch(e){return;}if(raw===megaLiveRaw)return;var sv=readSave();if(!sv||!sv.trainer)return;var sg=megaLiveSignature(sv);if(sg===megaLiveSig){megaLiveRaw=raw;return;}if(infoTip&&infoTip.style.display==='block')return;var ae=document.activeElement,tg=ae&&ae.tagName;if(ae&&listEl.contains(ae)&&(tg==='SELECT'||tg==='INPUT'||tg==='TEXTAREA'||ae.isContentEditable))return;var sc=listEl.scrollTop;megaLiveRaw=raw;renderMega(true);listEl.scrollTop=sc;},500);
+setInterval(function(){if(!box||box.style.display==='none')return;if(window.__pcltSelectionInPanel(box))return;if(infoTip&&infoTip.style.display==='block')return;if(tabName==='loop'){var LA=window.__pcAPI,A=LA&&LA.Adventure;if(!A)return;var sg='';try{sg=JSON.stringify(LA.Game.S.adv.loops||[]);}catch(e){return;}if(sg===loopLiveSig)return;var ls=listEl.scrollTop;renderChapterLoops();listEl.scrollTop=ls;return;}if(tabName==='super'){if(window.__pcltSuperWaiting){var WA=window.__pcAPI;if(WA&&WA.LegendZones){window.__pcltSuperWaiting=false;render();}}return;}if(tabName==='special'){if(window.__pcltSelectionInPanel&&window.__pcltSelectionInPanel(box))return;var ssg=specialLiveSignature();if(ssg===specialLiveSig)return;var ssc=listEl.querySelector('.spx-scroll'),sst=ssc?ssc.scrollTop:0;renderSpecial(true);var snc=listEl.querySelector('.spx-scroll');if(snc&&!SPECIAL_UI.detail)snc.scrollTop=sst;return;}if(tabName!=='mega')return;var raw='';try{raw=localStorage.getItem(SAVE_KEY)||'';}catch(e){return;}if(raw===megaLiveRaw)return;var sv=readSave();if(!sv||!sv.trainer)return;var sg=megaLiveSignature(sv);if(sg===megaLiveSig){megaLiveRaw=raw;return;}if(infoTip&&infoTip.style.display==='block')return;var ae=document.activeElement,tg=ae&&ae.tagName;if(ae&&listEl.contains(ae)&&(tg==='SELECT'||tg==='INPUT'||tg==='TEXTAREA'||ae.isContentEditable))return;var sc=listEl.scrollTop;megaLiveRaw=raw;renderMega(true);listEl.scrollTop=sc;},500);
 setInterval(function () {
 try {
 if (!box || box.style.display === 'none' || tabName !== 'nursery' || !listEl) return;
@@ -4435,7 +5840,7 @@ el.classList.toggle('hot', on);
 setInterval(function () {
 if (!box || box.style.display === 'none') return;
 syncTeamHosts();
-if (tabName === 'mega') return;
+if (tabName === 'mega' || tabName === 'special') return;
 if (tabName === 'super') return;
 if (tabName === 'candy') return;
 if (tabName === 'bloc' || tabName === 'loop' || tabName === 'settings' || tabName === 'daily' || tabName === 'free') return;
@@ -5586,7 +6991,7 @@ show: showSuper, showSuper: showSuper, superTarget: superTarget, superCtx: super
 targetState: function () { return { region: SUPER.region, boss: SUPER.boss, diff: SUPER.diff, mode: SUPER.mode }; },
 setTarget: function (region, boss, diff) { if (SIM.busy) return false; region = region == null ? '' : String(region); boss = boss == null ? '' : String(boss); diff = diff == null ? '' : String(diff); if (SUPER.region === region && String(SUPER.boss) === boss && String(SUPER.diff) === diff) return false; SUPER.region = region; SUPER.boss = boss; SUPER.diff = diff; superReset(); if (MODE === 'super') { render(); renderSim(); } return true; },
 bossCard: bossCardHTML, showTip: showRaidTip, hideTip: hideRaidTip,
-hide: hideEmbedded, refresh: function () { if (MODE === 'super') { render(); renderSim(); } },
+hide: hideEmbedded,
 under: window.__pcUnder,
 name: nm,
 refresh: function () { if (box && box.style.display !== 'none') { render(); renderSim(); } }
@@ -5595,9 +7000,6 @@ refresh: function () { if (box && box.style.display !== 'none') { render(); rend
 (function () {
 'use strict';
 if (window.__pcCandy) return;
-var NAMES = window.__pcltSpeciesNames || [];
-var BOSS_CN = window.__pcltBossCn || {};
-var FORM_CN = window.__pcltFormCn || {};
 var nm = window.__pcltMonName;
 var getAPI = window.__pcltGetAPI;
 var TYPE_CN = {
@@ -5981,10 +7383,8 @@ if (teamNow().length) throw new Error('清空当前队伍失败');
 }
 async function setTeamOrder(list) {
 await clearTeam();
-var got = [];
 for (const uid of list) {
 await putIn(uid);
-got = teamNow();
 }
 var now = teamNow();
 if (now.length !== list.length || now.some(function (u, i) { return u !== list[i]; })) {
@@ -6084,9 +7484,6 @@ window.__pcCandy = { show: showCandy, hide: hideCandy, refresh: refreshCandy };
 (function () {
 'use strict';
 if (window.__pcBloc) return;
-var NAMES = window.__pcltSpeciesNames || [];
-var BOSS_CN = window.__pcltBossCn || {};
-var FORM_CN = window.__pcltFormCn || {};
 var nm = window.__pcltMonName;
 var getAPI = window.__pcltGetAPI;
 function esc(v) {
@@ -6435,10 +7832,8 @@ if (teamNow().length) throw new Error('清空当前队伍失败');
 }
 async function setTeamOrder(list) {
 await clearTeam();
-var got = [];
 for (const uid of list) {
 await putIn(uid);
-got = teamNow();
 }
 var now = teamNow();
 if (now.length !== list.length || now.some(function (u, i) { return u !== list[i]; })) {
@@ -6611,7 +8006,7 @@ function pctpMoodAt(t) {
   return null;
 } function gmcHash() { try { return localStorage.getItem('pclt-mg-gamehash') || ''; } catch (e) { return ''; } }
   function verifyTrade() { var A = api(), cfg = getConfig(), bad = [], ex = [['ON', true], ['BASE', 8], ['K', 2.5], ['MIN', 1], ['MAX', 60], ['JITTER', .2], ['PER_SPECIES', 5], ['PER_MAX', 10], ['HELD', .1], ['LIFE', 90], ['LIFE_MAX', 240], ['BOARD_SHINY', .2], ['SHINY_MORE', 3], ['SHINY_ONLINE', true], ['HOT', [.1, 7, 14]], ['SHINY_NEW', [[0, .15]]], ['SHINY_DAILY', 0], ['SHINY_DEMAND', [.45, .8, 2.5]], ['SHINY_WAIT', 1.5], ['SHINY_LAST', 3], ['SHINY_LAST_HALF', 18], ['SHINY_OFFERS', 3], ['SHINY_DUP', .08], ['OFFERS', 3], ['WISH_MAX', 5], ['WISH_RATE', .032], ['ANY_SHARE', .3], ['MYSTERY_SHARE', .02], ['FORM_SWAP', .5], ['SHINY_ACCEPT', .1], ['SHINY_FLOOR', .15], ['SHINY_TICK', [0, 20, 8, 12]], ['SHINY_TICK_FIRST', [0, .06, .13, .8]], ['SHINY_TICK_DECAY', .82], ['SHINY_TICK_P', [0, .009, .009, .12]], ['SHINY_SLOW', [3, 3, 3, 12]], ['SHINY_MIN', [3, 3, 3, 12]], ['SHINY_LIFE', 180], ['SHINY_TARGET', [180, 180, 90, 120]], ['SHINY_AFTER', .25], ['SHINY_SURE', [0, 0, 0, 1]], ['SHINY_MYST', {EVERY:[7.5,15,10],FIRST:[2,8],P:[.02,.108],BANDS:[[.8,1.25],[.5,1],[0,.8]],POP:2/3}], ['SHINY_MOOD', [[.15, .3, .6], [.6, 1, 1], [.2, 2, 1.6], [.05, 3, 2.5]]], ['SHINY_BAND', 1.8], ['NORMAL_BAND', 1.8], ['SHINY_GOLDEN', ['2026-12-19T15']]]; if (!cfg || !Object.keys(cfg).length) bad.push('交换配置未读取（接口未就绪）'); else ex.forEach(function (p) { if (p[0] === 'SHINY_ASK') { var av = JSON.stringify(cfg.SHINY_ASK); if (av !== '[0.6,0.25]') bad.push('SHINY_ASK'); } else if (JSON.stringify(cfg[p[0]]) !== JSON.stringify(p[1])) bad.push(p[0]); }); var wtObj = null, wtRead = true; try { wtObj = A && A.WorldTrade; } catch (e0) { wtRead = false; } if (wtRead && pctpDirectWorldTrade(wtObj)) { if (['delayMin', 'caps', 'shinyLeft', 'countShiny', 'day', 'tier', 'mood', 'speed', 'moodLevel', 'shinyDemand', 'mystPop', 'mystDemand', 'mystPick', 'mystTick', 'shinyLast', 'score', 'monScore', 'shinyScore', 'isLast', 'lastReg', 'trainer', 'trainerFor', 'worldForm', 'board', 'gotNew'].some(function (k) { return typeof wtObj[k] !== 'function'; })) bad.push('API'); } else if (!pctpBridgeReady()) bad.push('API'); try { var cached = JSON.parse(localStorage.getItem('pclt-mg-datacheck') || 'null'); var gk = (window.__pcltCheckGate || {});
-    if (cached && Array.isArray(cached.bad) && gk.ver && cached.ver === gk.ver && gk.mk && cached.mk === gk.mk && (!gmcHash() || cached.hash === gmcHash())) cached.bad.forEach(function (x) { if (String(x).indexOf('交换') === 0) bad.push(x); }); } catch (e) { } bad = bad.filter(function (x, i, a) { return a.indexOf(x) === i; }); try { window.__pcltTradeVerify = { ok: !bad.length, bad: bad }; } catch (e) { } return bad; } function monLabel(m) { return String(speciesName(m.id, m.name)) + (m.shiny ? ' ✨' : '') + ' <small>Lv.' + m.level + '</small>'; } function findOwned(offer) { var S = getState(), pools = []; try { pools.push(S.mons || []); } catch (e) { } var fallback = null; for (var p = 0; p < pools.length; p++) { for (var i = 0; i < pools[p].length; i++) { var m = pools[p][i]; if (Number(m.id) === Number(offer.id) && Number(m.level) === Number(offer.level)) { if (!!m.shiny === !!offer.shiny) return m; if (!fallback) fallback = m; } } } if (fallback) { var copy = Object.assign({}, fallback); copy.shiny = !!offer.shiny; return copy; } return { id: offer.id, level: offer.level, shiny: !!offer.shiny, name: offer.name }; } function pctpTickRand(key) { var n = 2166136261, s = String(key); for (var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); n ^= n >>> 15; n = Math.imul(n, 2246822507); n ^= n >>> 13; return (n >>> 0) / 4294967296; } function pctpTickPlan(to, WT) { var cfg = getConfig(), start = Number(to && to.at) || 0, expires = Number(to && to.expires) || 0; if (!to || to.myst || to.tx == null || !start || !expires) return null; if (to.no === true) return { state: 'fail', ready: 0, confirmed: true }; if (to.no === false || Number(to.ready) > 0) return { state: 'accept', ready: Number(to.ready) || 0, confirmed: to.no === false || Number(to.ready) > 0 }; var g = expires - 5 * 60000, deadline = Number(to.tt) > 0 ? start + Number(to.tt) * 60000 : Infinity, A = start; for (var i = 0; i < 1000; i++) { A += ((i === 0 && to.t0 || to.tx) * 60000) / (WT.speed(A) || 1); if (to.sure && A > Math.min(deadline, g)) return { state: 'accept', ready: Math.round(Math.min(deadline, g)), sure: true, confirmed: false, chance: 1 }; if (A > g) return { state: 'fail', ready: 0, failAt: g, confirmed: false }; var p = Math.max(Number(to.tp) || 0, (to.tf != null ? Number(to.tf) : Number(to.tp) || 0) * Math.pow(Number(to.tr) || 0, i)) * (A > deadline ? (to.ta != null ? Number(to.ta) : 1) : 1); if (pctpTickRand(to.id + ':' + i) < p) return { state: 'accept', ready: Math.round(A), confirmed: false, chance: p, tick: i }; } return { state: 'fail', ready: 0, failAt: g, confirmed: false }; } function pctpMystChance(cfg, pop) { var m = cfg && cfg.SHINY_MYST || {}, p = Array.isArray(m.P) ? m.P : [0, 0], a = Number(p[0]), b = Number(p[1]); if (!isFinite(a)) a = 0; if (!isFinite(b)) b = 0; return Math.max(0, Math.min(1, a + b * Math.max(0, Number(pop) || 0))); } function pctpShortNum(v, d) { var n = Number(v); if (!isFinite(n)) return d == null ? '' : String(d); return String(Math.round(n * 10) / 10); } function pctpCfgAt(v, idx, dflt) {
+    if (cached && Array.isArray(cached.bad) && gk.ver && cached.ver === gk.ver && gk.mk && cached.mk === gk.mk && (!gmcHash() || cached.hash === gmcHash())) cached.bad.forEach(function (x) { if (String(x).indexOf('交换') === 0) bad.push(x); }); } catch (e) { } bad = bad.filter(function (x, i, a) { return a.indexOf(x) === i; }); try { window.__pcltTradeVerify = { ok: !bad.length, bad: bad }; } catch (e) { } return bad; } function monLabel(m) { return String(speciesName(m.id, m.name)) + (m.shiny ? ' ✨' : '') + ' <small>Lv.' + m.level + '</small>'; } function findOwned(offer) { var S = getState(), pools = []; try { pools.push(S.mons || []); } catch (e) { } var fallback = null; for (var p = 0; p < pools.length; p++) { for (var i = 0; i < pools[p].length; i++) { var m = pools[p][i]; if (Number(m.id) === Number(offer.id) && Number(m.level) === Number(offer.level)) { if (!!m.shiny === !!offer.shiny) return m; if (!fallback) fallback = m; } } } if (fallback) { var copy = Object.assign({}, fallback); copy.shiny = !!offer.shiny; return copy; } return { id: offer.id, level: offer.level, shiny: !!offer.shiny, name: offer.name }; } function pctpTickRand(key) { var n = 2166136261, s = String(key); for (var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); n ^= n >>> 15; n = Math.imul(n, 2246822507); n ^= n >>> 13; return (n >>> 0) / 4294967296; } function pctpTickPlan(to, WT) { var start = Number(to && to.at) || 0, expires = Number(to && to.expires) || 0; if (!to || to.myst || to.tx == null || !start || !expires) return null; if (to.no === true) return { state: 'fail', ready: 0, confirmed: true }; if (to.no === false || Number(to.ready) > 0) return { state: 'accept', ready: Number(to.ready) || 0, confirmed: to.no === false || Number(to.ready) > 0 }; var g = expires - 5 * 60000, deadline = Number(to.tt) > 0 ? start + Number(to.tt) * 60000 : Infinity, A = start; for (var i = 0; i < 1000; i++) { A += ((i === 0 && to.t0 || to.tx) * 60000) / (WT.speed(A) || 1); if (to.sure && A > Math.min(deadline, g)) return { state: 'accept', ready: Math.round(Math.min(deadline, g)), sure: true, confirmed: false, chance: 1 }; if (A > g) return { state: 'fail', ready: 0, failAt: g, confirmed: false }; var p = Math.max(Number(to.tp) || 0, (to.tf != null ? Number(to.tf) : Number(to.tp) || 0) * Math.pow(Number(to.tr) || 0, i)) * (A > deadline ? (to.ta != null ? Number(to.ta) : 1) : 1); if (pctpTickRand(to.id + ':' + i) < p) return { state: 'accept', ready: Math.round(A), confirmed: false, chance: p, tick: i }; } return { state: 'fail', ready: 0, failAt: g, confirmed: false }; } function pctpMystChance(cfg, pop) { var m = cfg && cfg.SHINY_MYST || {}, p = Array.isArray(m.P) ? m.P : [0, 0], a = Number(p[0]), b = Number(p[1]); if (!isFinite(a)) a = 0; if (!isFinite(b)) b = 0; return Math.max(0, Math.min(1, a + b * Math.max(0, Number(pop) || 0))); } function pctpShortNum(v, d) { var n = Number(v); if (!isFinite(n)) return d == null ? '' : String(d); return String(Math.round(n * 10) / 10); } function pctpCfgAt(v, idx, dflt) {
 var x = Array.isArray(v) ? v[idx] : v;
 if (x == null) x = dflt;
 var n = Number(x);
@@ -6712,7 +8107,7 @@ else if (br && br.fee != null && isFinite(Number(br.fee))) fee = Number(br.fee);
 return { mon: mon, targetId: targetId, targetName: targetName, plus: '', shiny: shiny, raw: raw, pe: pe, demand: demand, expiryMin: life, jitter: jit, speedNow: speedNow, tick: profile, timing: timing, lo: lo, hi: hi, success: success, remaining: remaining, used: used, pendingShiny: pendingShiny, cap: cap, tierIdx: fTier, fee: fee };
 }
 function bars(d) { var s = '<span class="pctp-bars">'; for (var i = 0; i < 3; i++) s += '<i class="' + (i < d ? 'on' : '') + '"></i>'; return s + '</span>'; } function fmtMult(v) { v = Number(v); return String(Math.round(v * 100) / 100); } function renderForecast(f, mode, to) { var h = ''; if (mode === 'monitor' && to) { var A = api(), WT = null, now = Date.now(), ready = Number(to.ready) || 0, expires = Number(to.expires) || 0; try { WT = A && A.WorldTrade; } catch (e0) { } var shiny = !!(to.mon && to.mon.shiny); var ttLabel = Number(to.tt) > 0 ? Number(to.tt) + ' 分钟' : '目标时间内'; var nameA = f ? speciesName(f.mon.id, f.mon.name) : speciesName(to.mon && to.mon.id); var nameB = f ? f.targetName : (to.want === 0 ? (to.anyId ? speciesName(to.anyId) + ' ✨' : '任意缺失异色') : speciesName(to.want)); h += '<div class="pctp-route"><div class="pctp-mon">' + esc(nameA) + '<small>送出 · ' + (to.mon ? 'Lv.' + to.mon.level : '—') + '</small></div><div class="pctp-arrow">→</div><div class="pctp-mon">' + esc(nameB) + '<small>目标</small></div></div>'; if (!to.world) return h + '<div class="pctp-empty">当前报价不是「世界训练家」交换，预演仅支持本地世界交换。</div>'; if (shiny && to.myst) { var cfg = getConfig(), mcfg = cfg.SHINY_MYST || {}, firstR = Array.isArray(mcfg.FIRST) ? mcfg.FIRST : [2, 8], everyR = Array.isArray(mcfg.EVERY) ? mcfg.EVERY : [7.5, 15, 10], pop = Math.max(0, Math.min(1, Number(to.pop) || 0)), perP = pctpMystChance(cfg, pop), waitLeft = expires > now ? fmtCountdown(expires - now) : '即将返还', targetTxt = to.anyId ? speciesName(to.anyId) + ' ✨' : (Number(to.ready) > 0 ? '已选出目标' : '目标未锁定'), firstTxt = pctpShortNum(firstR[0]) + '–' + pctpShortNum(firstR[1]) + ' 分钟', everyTxt = everyR.map(function (v) { return pctpShortNum(v); }).join(' / ') + ' 分钟'; if (to.no === true) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次神秘异色挂单无人接受</div><div class="pctp-hero-big bad">' + esc(waitLeft) + '</div></div></div><div class="pctp-hero-sub">到期后返还 ' + esc(nameA) + '，不扣除今日异色交换次数，手续费一并退回。</div></div>'; h += '<div class="pctp-note">游戏已记录本次挂单未命中任何判定。到期后自动返还并退回手续费；到期返还或提前撤回都不扣今日异色次数。</div>'; } else if (Number(to.ready) > 0) { var rdy = Number(to.ready), readyTxt = rdy > now ? fmtCountdown(rdy - now) : '等待游戏结算'; h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次神秘异色判定已命中</div><div class="pctp-hero-big">' + esc(readyTxt) + '</div></div><span class="pctp-hero-state">目标：' + esc(targetTxt) + '</span></div><div class="pctp-hero-sub">命中时游戏已选出目标，成交后会收到这只异色；若期间该档今日异色交换额度已用完，仍可能被退回。</div></div>'; h += '<div class="pctp-note">挂出时没有锁定目标，本次是在判定命中时按候选池选出的具体异色。' + (rdy <= now ? '请保持页面开启，等待游戏处理成交。' : '预计 ' + esc(new Date(rdy).toLocaleTimeString('zh-CN', { hour12: false })) + ' 左右处理。') + '</div>'; } else { h += '<div class="pctp-hero"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次神秘异色挂单 · 等待判定</div><div class="pctp-hero-big" style="font-size:20px">目标未锁定</div></div><span class="pctp-hero-state">' + (to.sure ? '最高需求保障' : '每轮约 ' + pct(perP)) + '</span></div><div class="pctp-hero-sub">挂出时不会选择目标；每次判定命中后，才会从与你交出的宝可梦同档、通常是你尚未拥有的异色中挑选一只。</div></div>'; h += '<div class="pctp-note">首次判定约 ' + esc(firstTxt) + '；之后按候选池档位约每 ' + esc(everyTxt) + ' 判定一次。当前候选池热度每轮基础命中率约 ' + pct(perP) + '。' + (to.sure ? '最高需求档有保底，最迟到期前约 5 分钟成交。' : '若到期前没有命中，到期后自动返还并退回手续费。') + ' 报价到期还剩 ' + esc(waitLeft) + '。</div>'; } return h; } if (shiny && to.tx != null) { var plan = pctpTickPlan(to, pctpSpeedApi(WT)), actualWait = expires > now ? fmtCountdown(expires - now) : '即将返还'; if (!plan) return h + '<div class="pctp-empty">暂时无法读取这张挂单的判定参数。</div>'; var quotaNote = '若届时该档今日异色交换额度已用完，仍可能被退回；只有成交才消耗 1 次额度，失败或到期返还会退回手续费。'; if (plan.state === 'fail' && plan.confirmed) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次挂单无人接受</div><div class="pctp-hero-big bad">' + esc(actualWait) + '</div></div></div><div class="pctp-hero-sub">到期后返还 ' + esc(nameA) + '，不扣除今日异色交换次数，手续费一并退回。</div></div>'; h += '<div class="pctp-note">游戏已记录本次挂单未命中接受判定，不会在等待途中改判。到期后自动返还并退回手续费；到期返还或提前撤回都不扣今日异色次数。</div>'; } else if (plan.state === 'fail') { h += '<div class="pctp-hero warn"><div class="pctp-hero-top"><div><div class="pctp-hero-label">等待游戏确认失败</div><div class="pctp-hero-big">' + esc(actualWait) + '</div></div><span class="pctp-hero-state">脚本预计不会成交</span></div><div class="pctp-hero-sub">脚本已推算这张挂单直到截止都不会命中，目前是在等游戏写入最终失败结果。</div></div>'; h += '<div class="pctp-note">到期前约 5 分钟游戏确认失败后会变成红色「本次挂单无人接受」；到期返还时退回手续费，不扣今日异色次数。</div>'; } else if (plan.ready > now) { var wait = fmtCountdown(plan.ready - now); if (plan.sure && !plan.confirmed) { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">需求高 · 最迟此时成交</div><div class="pctp-hero-big">' + wait + '</div></div><span class="pctp-hero-state">最高需求保障</span></div><div class="pctp-hero-sub">' + new Date(plan.ready).toLocaleTimeString('zh-CN', { hour12: false }) + ' 左右为最迟成交时刻；期间也可能提前命中。游戏可能在下次刷新时才结算。</div></div>'; h += '<div class="pctp-note">该目标属于最高需求档：挂出后会在 ' + esc(ttLabel) + ' 内由游戏保证成交。若期间提前抽中，则会早于这个保底时刻。' + quotaNote + '</div>'; } else { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">' + (plan.confirmed ? '本次异色挂单已被接受 · 等待成交' : '预计成交时刻') + '</div><div class="pctp-hero-big">' + wait + '</div></div><span class="pctp-hero-state">' + (plan.confirmed ? '等待成交' : '随机判定将命中') + '</span></div><div class="pctp-hero-sub">' + new Date(plan.ready).toLocaleTimeString('zh-CN', { hour12: false }) + ' 左右处理成交。游戏可能在下次刷新时才结算。</div></div>'; h += '<div class="pctp-note">' + (plan.confirmed ? '游戏已记录本次挂单命中接受判定。' : '按这张挂单的参数、随机序列与届时市场速度推算，本次预计会在该时刻命中接受判定。') + quotaNote + '</div>'; } } else { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">' + (plan.confirmed ? '本次异色挂单已被接受' : '预计已可成交 · 等待游戏处理') + '</div><div class="pctp-hero-big">等待游戏处理</div></div><span class="pctp-hero-state">请保持页面开启</span></div><div class="pctp-hero-sub">报价到期还剩 ' + esc(actualWait) + '。游戏处理后会收到宝可梦；若对方宝可梦因故无法送达，你送出的宝可梦会留下，手续费也会退回。</div></div>'; h += '<div class="pctp-note">' + (plan.sure ? ('该目标属于最高需求档，最迟 ' + esc(ttLabel) + ' 内必成交。') : (plan.confirmed ? '游戏已记录本次挂单命中接受判定。' : '按挂单参数推算，接受判定已经命中。')) + quotaNote + '</div>'; } return h; } var hasRoll = shiny && to.ask != null && to.roll != null && ready > 0 && isFinite(Number(to.ask)) && isFinite(Number(to.roll)); var ask = hasRoll ? Math.max(0, Number(to.ask)) : null, moodMul = null, threshold = null, predicted = null; if (hasRoll) { try { var mm = pctpMoodAt(ready); moodMul = mm != null && isFinite(Number(mm)) && Number(mm) >= 0 ? Number(mm) : 1; } catch (e) { moodMul = 1; } threshold = Math.min(.95, ask * moodMul); predicted = Number(to.roll) < threshold; } var failed = to.no === true || (to.no == null && predicted === false); var accepted = to.no === false || (to.no == null && predicted === true); var waitEnd = expires > now ? fmtCountdown(expires - now) : '即将返还'; if (failed) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次交换未被接受</div><div class="pctp-hero-big bad">' + esc(waitEnd) + '</div></div></div><div class="pctp-hero-sub">到期后返还 ' + esc(nameA) + '，不扣除今日异色交换次数，手续费一并退回。</div></div>'; h += '<div class="pctp-note">本次接受判定未通过，到期后会自动返还，不会在等待期间重新变成功。挂单手续费会随返还原路退回。<b>到期返还或到期前主动撤回，都不会扣除今日异色交换次数。</b></div>'; } else if (accepted && ready > now) { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">' + (shiny ? '本次异色判定已通过 · 等待成交' : '等待成交时刻') + '</div><div class="pctp-hero-big">' + fmtCountdown(ready - now) + '</div></div><span class="pctp-hero-state">预计判定时刻</span></div><div class="pctp-hero-sub">' + new Date(ready).toLocaleTimeString('zh-CN', { hour12: false }) + ' 左右处理成交。游戏可能在下次刷新时才结算。</div></div>'; h += '<div class="pctp-note">' + (shiny ? (hasRoll ? '判定阈值 ' + pct(threshold) + '（基础接受率 ' + pct(ask) + ' × 判定时市场情绪 ×' + fmtMult(moodMul) + '，上限95%）；抽签值已通过。若期间该档今日异色额度已被用完，仍可能退回。' : '游戏已记录本次异色判定通过。若期间该档今日异色额度已被用完，仍可能退回。') : '普通报价没有随机接受判定，到点将由世界训练家接收。') + '</div>'; } else if (accepted) { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">' + (shiny ? '本次异色判定已通过' : '已到预计成交时刻') + '</div><div class="pctp-hero-big">等待游戏结算</div></div><span class="pctp-hero-state">请保持页面开启</span></div><div class="pctp-hero-sub">报价到期还剩 ' + fmtCountdown(Math.max(0, expires - now)) + '。游戏处理后会收到宝可梦；若对方宝可梦因故无法送达，你送出的宝可梦会留下，手续费也会退回。</div></div>'; } else if (ready === 0) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次已确定的接受结果：无人接受</div><div class="pctp-hero-big bad">' + fmtCountdown(Math.max(0, expires - now)) + '</div></div><span class="pctp-hero-state">等待过期返还</span></div><div class="pctp-hero-sub">到期后 ' + esc(nameA) + ' 回到你身边，手续费一并退回。</div></div>'; } else if (ready > now) { h += '<div class="pctp-hero' + (shiny ? '' : ' good') + '"><div class="pctp-hero-top"><div><div class="pctp-hero-label">' + (shiny ? '等待异色判定时刻' : '等待成交时刻') + '</div><div class="pctp-hero-big">' + fmtCountdown(ready - now) + '</div></div><span class="pctp-hero-state">预计判定时刻</span></div><div class="pctp-hero-sub">' + new Date(ready).toLocaleTimeString('zh-CN', { hour12: false }) + ' 左右处理。游戏可能在下次刷新时才结算。</div></div>'; if (shiny) h += '<div class="pctp-note">该挂单未记录可用的抽签结果，无法在本地提前判断；到点后由游戏按届时市场情绪和抽签值判定是否接受。</div>'; else h += '<div class="pctp-note">普通报价没有随机接受判定，到点将由世界训练家接收。</div>'; } else { h += '<div class="pctp-hero warn"><div class="pctp-hero-top"><div><div class="pctp-hero-label">已到预计判定时刻</div><div class="pctp-hero-big warn">等待游戏结算</div></div><span class="pctp-hero-state">请保持页面开启</span></div><div class="pctp-hero-sub">报价到期还剩 ' + fmtCountdown(Math.max(0, expires - now)) + '。游戏处理后会变成收到宝可梦或退回，未成交时手续费会一并退回。</div></div>'; } return h; } h += '<div class="pctp-route"><div class="pctp-mon">' + monLabel(f.mon) + '</div><div class="pctp-arrow">→</div><div class="pctp-mon">' + esc(f.targetName) + '<small>你想得到</small></div></div>'; h += '<div class="pctp-banner">' + (mode === 'pick2' ? '选择目标中 · 悬停任意目标即可预演' : '发布前预演 · 尚未挂出') + '</div>'; if (f.demand === 0) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次成交概率</div><div class="pctp-hero-big bad">不会成交</div></div><span class="pctp-hero-state">需求：没人想要</span></div><div class="pctp-hero-sub">该目标没有需求，挂出后会被直接标记为无人接受，不会安排训练家接单；到期返还时手续费会退回，不扣今日异色次数。</div></div>'; } else if (f.raw == null) { h += '<div class="pctp-hero bad"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次成交概率</div><div class="pctp-hero-big bad">无法估算</div></div><span class="pctp-hero-state">需求未知</span></div><div class="pctp-hero-sub">暂时取不到这个目标的需求数据，无法预测成交情况。</div></div>'; } else if (f.shiny) { var tk = f.tick || {}; h += '<div class="pctp-hero' + (f.success >= .3 ? '' : ' warn') + '"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次异色成交概率（预测）</div><div class="pctp-hero-big pctp-prob">' + pct(f.success) + '</div></div><span class="pctp-hero-state">需求：' + DEMAND[f.demand] + (tk.sure ? ' · 必成交' : '') + '</span></div><div class="pctp-hero-sub">' + (tk.sure ? '该目标属于最高需求档：最迟 ' + tk.tt + ' 分钟内必成交，期间也可能提前命中。' : '挂出后按需求档持续进行随机判定：首次命中率约 ' + pct(tk.tf) + '，未命中后每次的基础概率逐渐衰减至 ' + pct(tk.tp) + '。') + '</div></div>'; } else { h += '<div class="pctp-hero good"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次成交概率（预测）</div><div class="pctp-hero-big pctp-prob">' + (f.success >= .999 ? '100%' : pct(f.success)) + '</div></div><span class="pctp-hero-state">普通报价 · 无随机拒绝</span></div><div class="pctp-hero-sub">普通交换不会随机拒绝；若挂出后的等待浮动使判定时刻超过到期时间，则不会成交，到期返还时手续费会退回。</div></div>'; }
-h += '<div class="pctp-grid">'; h += '<div class="pctp-cell"><small>系统需求</small><b>' + DEMAND[f.demand] + bars(f.demand) + '</b></div>'; h += '<div class="pctp-cell"><small>' + (f.shiny ? '预计成交用时（成功时）' : '预计等待') + '</small><b>' + (f.demand === 0 ? '不会成交' : f.raw == null ? '无法估算' : f.shiny && f.tick ? (f.tick.sure ? '最迟 ' + f.tick.tt + ' 分钟内' : (f.tick.expectedMin != null ? '约 ' + Math.round(f.tick.expectedMin) + ' 分钟' : '成功机会很低')) : '约 ' + fmtRange(f.lo, f.hi)) + '</b></div>'; h += '</div>'; var noteLines = []; if (f.shiny && f.remaining != null) noteLines.push('<b>今日' + TIER[f.tierIdx != null ? f.tierIdx : 0] + '档异色交换额度：' + f.used + '/' + f.cap + '</b>'); if (f.shiny && f.raw != null && f.tick) { noteLines.push('异色挂单改为挂出后持续判定：首次间隔与命中率、后续判定间隔和衰减都由需求档决定；最高需求档保证最迟 ' + f.tick.tt + ' 分钟内成交。'); if (!f.tick.sure) noteLines.push('首次判定概率约 ' + pct(f.tick.tf) + '；之后每次未命中，基础概率按 ×' + fmtMult(f.tick.tr) + ' 衰减，但最低不低于 ' + pct(f.tick.tp) + '；超过目标时间 ' + f.tick.tt + ' 分钟后，当次概率再降为原来的 ' + pct(f.tick.ta) + '。'); noteLines.push('当前市场速度 ×' + fmtMult(f.speedNow) + '，判定间隔会随市场速度变化；成交概率已综合挂出时的随机浮动与各次判定估算。若最终未成交，到期返还时手续费会一并退回。'); noteLines.push('系统的热门供给与重复异色命中只影响其他训练家的货架，不改变你这单的成交概率。'); } else if (f.raw != null && f.timing < .999) { noteLines.push('等待浮动可能让判定时刻超过到期时间，届时不会成交；到期返还时手续费会一并退回。'); } if (noteLines.length) h += '<div class="pctp-note">' + noteLines.join('<br>') + '</div>'; return h; } function wishSection() { var S = getState(), cfg = getConfig(), w = Array.isArray(S.tradeWish) ? S.tradeWish : []; var h = '<div class="pctp-sec-h"><span class="pctp-sh">心愿单出现机会<span class="ul-info" tabindex="0" data-tip="trade-wish-help" aria-label="心愿单出现机会说明">?</span></span><span>最多5种 · 非定时保证</span></div>'; if (!w.length) return h + '<div class="pctp-empty">还没有心愿单。添加后这里会提示每种心愿的大概出现机会。</div>'; for (var i = 0; i < w.length; i++) { var x = w[i], p = (Number(cfg.WISH_RATE) || 0) * (x.shiny ? (Number(cfg.BOARD_SHINY) || 0) : 1); var p60 = 1 - Math.pow(1 - p, 60); h += '<div class="pctp-wish"><b>' + (x.shiny ? '✨ ' : '') + esc(speciesName(x.id)) + '</b><span>每分钟约 ' + pct(p) + ' 机会 · 60分钟内 <em>' + pct(p60) + '</em></span></div>'; } return h; }  function renderMysteryPreview(mon, mode) { var cfg = getConfig(), mcfg = cfg.SHINY_MYST || {}, firstR = Array.isArray(mcfg.FIRST) ? mcfg.FIRST : [2, 8], everyR = Array.isArray(mcfg.EVERY) ? mcfg.EVERY : [7.5, 15, 10], pLo = pctpMystChance(cfg, 0), pHi = pctpMystChance(cfg, 1), firstTxt = pctpShortNum(firstR[0]) + '–' + pctpShortNum(firstR[1]) + ' 分钟', everyTxt = everyR.map(function (v) { return pctpShortNum(v); }).join(' / ') + ' 分钟'; var h = '<div class="pctp-route"><div class="pctp-mon">' + monLabel(mon) + '</div><div class="pctp-arrow">→</div><div class="pctp-mon">神秘异色 ✨<small>你想得到</small></div></div>'; h += '<div class="pctp-banner">' + (mode === 'pick2' ? '选择目标中 · 当前为神秘异色' : '发布前预演 · 神秘异色') + '</div>'; h += '<div class="pctp-hero"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次异色成交概率（预测）</div><div class="pctp-hero-big" style="font-size:15px">挂出后按轮判定</div></div></div><div class="pctp-hero-sub">挂出时不会锁定具体目标；每次判定命中后，游戏才会从与你交出的宝可梦同档、通常是你尚未拥有的异色中挑选一只。</div></div>'; h += '<div class="pctp-note">' + (mode === 'pick2' ? '<b>这不是固定目标：</b>选中神秘异色后，挂出时仍不会确定具体种名。目标只在某次判定命中时才被选出，命中后这里会显示实际目标。' : '<b>挂出时仍不会锁定目标：</b>确认框不会显示具体种名，只有判定命中时才会选出目标；到期未命中会返还。挂出后这里会显示判定状态和实际目标。') + '<br>首次判定约 ' + esc(firstTxt) + '；之后按候选池档位约每 ' + esc(everyTxt) + ' 判定一次；每轮基础命中概率约 ' + pct(pLo) + '–' + pct(pHi) + '（随候选池热度变化），最高需求档有保底。</div>'; return h; } function render() { var A = api(); if (!A || !A.Game) return; if (!document.body) return; addStyle(); if (!panel || !panel.isConnected) return; var tradeVisible = !!document.querySelector('#screen-trade.active') || !!document.querySelector('#modal-root.open .ot-dlg') || !!document.querySelector('.mvd-root.ot-dr'); if (!tradeVisible) schedulePickedClear(); var S = getState(), WT = null, cfg = getConfig(); try { WT = A.WorldTrade; } catch (e0) { } var waiting = Array.isArray(S.worldOuts) ? S.worldOuts.slice() : []; var offerList = [], offerSeen = {}; function addOffer(o) { if (!o || !o.world || !o.mon) return; var key = String(o.id || ((o.mon.uid || '') + '|' + String(o.want || ''))); if (offerSeen[key]) return; offerSeen[key] = true; offerList.push(o); } if (S.tradeOut) addOffer(S.tradeOut); waiting.forEach(addOffer); offerList.sort(function (a, b) { return ((Number(a.ready) || Number(a.expires)) || 0) - ((Number(b.ready) || Number(b.expires)) || 0); }); var modalPicker = document.querySelector('#modal-root .ot-pickdlg'); var modalConfirm = document.querySelector('#modal-root .ot-dlg:not(.ot-pickdlg)'); if (!picked.target) syncPickedTargetFromDetail(); if (modalConfirm) { var bnGive = modalConfirm.querySelector('.ot-bn-side.give img.art'); var bnGet = modalConfirm.querySelector('.ot-bn-side.get img.art'); function pctpConfirmId(img) { var mm = String((img && img.getAttribute('src')) || '').match(/\/pokemon\/art\/(?:shiny\/)?(\d+)\.(?:gif|png|webp)/i); return mm ? Number(mm[1]) : 0; } function pctpConfirmShiny(img) { try { var box = img.closest('.ot-bn-side') || img.parentElement; return !!(box && box.querySelector('.shiny-mk, .shiny-ico')); } catch (e) { return false; } } var bnGid = pctpConfirmId(bnGive), bnTid = pctpConfirmId(bnGet); if (bnGid > 0 && bnTid > 0) { if (!picked.offer) { var bnGrole = bnGive.closest('.ot-bn-side').querySelector('.ot-bn-role'); var gm = String((bnGrole && bnGrole.textContent) || '').match(/\d+/); var gshiny = pctpConfirmShiny(bnGive); picked.offer = { id: bnGid, level: gm ? Number(gm[0]) : 100, name: speciesName(bnGid) + (gshiny ? ' ✨' : ''), shiny: gshiny }; } if (!picked.target) { var tshiny = pctpConfirmShiny(bnGet); picked.target = { id: bnTid, name: speciesName(bnTid) + (tshiny ? ' ✨' : '') }; picked.hover = picked.target; } } } var h = '<div class="pctp-inner">'; var verifyBad = verifyTrade(); if (verifyBad.length) { var vbR = verifyBad.filter(function (x) { return x.indexOf('接口未就绪') < 0 && x !== 'API'; }); h += '<div class="pctp-verify-bad">⚠ 交换数据校验未通过：' + esc(verifyBad.length > 8 ? verifyBad.slice(0, 8).join('、') + '（共 ' + verifyBad.length + ' 项）' : verifyBad.join('、')) + '。' + (vbR.length ? '游戏可能已改动交换规则，预演结果仅供参考。' : '接口还没就绪，抓到接口后这里会自动恢复。') + '</div>'; } var displayed = false, drafting = !!(modalPicker || modalConfirm); if (modalConfirm && picked.offer && picked.target) { var m1 = findOwned(picked.offer), f1 = null; if (picked.target.mystery) { if (m1) { h += renderMysteryPreview(m1, 'confirm'); displayed = true; } } else { f1 = forecast(m1, picked.target.id, picked.target.name); if (f1) { h += renderForecast(f1, 'confirm', null); displayed = true; } } } else if (modalPicker && picked.offer) { var h2 = (modalPicker.querySelector('h2') || {}).textContent || ''; if (h2.indexOf('想要') >= 0) { var hov = picked.hover; if (!hov) { var cells = modalPicker.querySelectorAll('.ot-grid .ot-cell'); for (var ci = 0; ci < cells.length; ci++) { var fi = cells[ci].querySelector('img[data-id]'); if (fi) { hov = { id: Number(fi.getAttribute('data-id')), name: cells[ci].title }; break; } } } if (hov) { var m2 = findOwned(picked.offer), f2 = null; if (hov.mystery) { if (m2) { h += renderMysteryPreview(m2, 'pick2'); displayed = true; } } else { f2 = forecast(m2, hov.id, hov.name); if (f2) { h += renderForecast(f2, 'pick2', null); displayed = true; } } } } } else if (modalPicker && picked.target && !picked.offer) { var oh2 = (modalPicker.querySelector('h2') || {}).textContent || ''; if (oh2.indexOf('你的宝可梦') >= 0) { var hovOffer = picked.hoverOffer; if (!hovOffer) { var ocells = modalPicker.querySelectorAll('.ot-grid .ot-cell'); for (var oci = 0; oci < ocells.length; oci++) { hovOffer = offerFromPickerCell(ocells[oci]); if (hovOffer) break; } } if (hovOffer) { var m3 = findOwned(hovOffer), f3 = null; if (picked.target.mystery) { h += renderMysteryPreview(m3, 'pick2'); displayed = true; } else { f3 = forecast(m3, picked.target.id, picked.target.name); if (f3) { h += renderForecast(f3, 'pick2', null); displayed = true; } } } } } if (offerList.length) { if (displayed) h += '<div class="pctp-offers-label">已挂出的交换 · ' + offerList.length + ' / 3</div>'; for (var oi = 0; oi < offerList.length; oi++) { var to = offerList[oi], offerShiny = !!(to.mon && to.mon.shiny); var mon = { id: to.mon.id, level: to.mon.level, name: speciesName(to.mon.id) + (offerShiny ? ' ✨' : ''), shiny: offerShiny }; var targetName = to.want === 0 ? (to.anyId ? speciesName(to.anyId) + ' ✨' : '神秘异色（未定目标）') : speciesName(to.want) + (offerShiny ? ' ✨' : ''); var f0 = forecast(mon, to.want === 0 && to.anyId ? to.anyId : (to.want || 0), targetName); if (f0) { h += '<div class="pctp-offer">' + renderForecast(f0, 'monitor', to) + '</div>'; displayed = true; } } } if (!drafting) schedulePickedClear(); else cancelPickedClear(); if (!displayed) { h += '<div class="pctp-empty">请在游戏交换页选择「你交出的宝可梦」和「想要的种类」。</div>'; } h += wishSection() + '</div>'; if ((function () { try { var q = window.getSelection && window.getSelection(); if (!q || q.isCollapsed || !q.rangeCount) return false; function inside(n) { if (!n) return false; var e = n.nodeType === 1 ? n : n.parentNode; return e === panel || panel.contains(e); } return inside(q.anchorNode) || inside(q.focusNode); } catch (e) { return false; } })()) return; var tipShown = document.getElementById('pclt-mg-tip'); if (tipShown && tipShown.style.display === 'block') return; if (panel._pctpHtml !== h) { panel.innerHTML = h; panel._pctpHtml = h; } } function syncPickedTargetFromDetail() { if (picked.target) return; var detailEl = document.querySelector('.ot-dr[data-k]'); if (!detailEl) return; var detailId = Number(String(detailEl.getAttribute('data-k') || '').split(':')[0]); if (!(detailId > 0)) return; var detailTitle = String((detailEl.querySelector('h3') || {}).textContent || '').trim(); picked.target = { id: detailId, name: detailTitle || speciesName(detailId) }; picked.hover = picked.target; picked.targetFirst = true; picked.hoverOffer = null; } function offerFromPickerCell(cell) { if (!cell) return null; var img = cell.querySelector('img[data-id]'); if (!img) return null; var oid = Number(img.getAttribute('data-id')); if (!oid) return null; var tm = String(cell.title || '').match(/^(.*?)\s*Lv\.\s*(\d+)/); var oname = tm ? tm[1].trim() : speciesName(oid); var oleh = tm ? Number(tm[2]) : 100; var activeTabs = Array.prototype.slice.call(document.querySelectorAll('#screen-trade .ot-tabs [data-ot-tab]')); var oshiny = activeTabs.some(function (b) { return b.getAttribute('data-ot-tab') === '1' && b.classList.contains('on'); }); return { id: oid, level: oleh, name: oname, shiny: oshiny }; } document.addEventListener('mouseover', function (e) { if (!e.target || !e.target.closest) return; var mp = document.querySelector('#modal-root .ot-pickdlg'); if (!mp) return; var cell = e.target.closest('.ot-grid .ot-cell'); if (!cell || !mp.contains(cell)) return; var mh2 = (mp.querySelector('h2') || {}).textContent || ''; if (mh2.indexOf('想要') >= 0) { if (!picked.offer) return; var img = cell.querySelector('img[data-id]'); if (cell.classList.contains('ot-any-cell')) { picked.hover = { mystery: true, id: 0, name: '神秘异色' }; return; } if (!img) { picked.hover = null; return; } picked.hover = { id: Number(img.getAttribute('data-id')), name: cell.title || speciesName(Number(img.getAttribute('data-id'))) }; return; } if (mh2.indexOf('你的宝可梦') >= 0) { if (!picked.target) syncPickedTargetFromDetail(); if (!picked.target) { picked.hoverOffer = null; return; } picked.hoverOffer = offerFromPickerCell(cell); try { render(); } catch (err) { } } }, true); document.addEventListener('click', function (e) { if (!e.target || !e.target.closest) return; if (e.target.closest('.dc-x') || e.target.closest('button[aria-label="关闭"]') || e.target.closest('.mvd-root.ot-dr') === e.target) { clearPickedSelection(); return; } if (e.target.closest('#screen-trade .ot-box.get.add, #screen-trade .ot-box.give.add')) { clearPickedSelection(); return; } var actionBtn = e.target.closest('#modal-root .ot-dlg button, #modal-root .ot-dlg [role=button]'); if (actionBtn && !actionBtn.closest('.ot-pickdlg')) { clearPickedSelection(); return; } var cell = e.target.closest('#modal-root .ot-pickdlg .ot-grid .ot-cell'); if (!cell) { if (e.target.closest('#screen-trade .ot-cell')) clearPickedSelection(); return; } var mp = document.querySelector('#modal-root .ot-pickdlg'); if (!mp) return; var h2 = (mp.querySelector('h2') || {}).textContent || ''; if (h2.indexOf('想要') >= 0 && cell.classList.contains('ot-any-cell')) { picked.target = { mystery: true, id: 0, name: '神秘异色' }; picked.hover = picked.target; picked.targetFirst = !picked.offer; return; } var img = cell.querySelector('img[data-id]'); if (!img) return; var id = Number(img.getAttribute('data-id')); if (h2.indexOf('你的宝可梦') >= 0) { var tm = String(cell.title || '').match(/^(.*?)\s*Lv\.\s*(\d+)/); var name = tm ? tm[1].trim() : speciesName(id), level = tm ? Number(tm[2]) : 100; var ot = document.querySelector('#screen-trade .ot-tabs [data-ot-tab]'); var activeTabs = Array.prototype.slice.call(document.querySelectorAll('#screen-trade .ot-tabs [data-ot-tab]')); if (!picked.target) syncPickedTargetFromDetail(); var keepTarget = !!picked.targetFirst; picked.offer = { id: id, level: level, name: name, shiny: activeTabs.some(function (b) { return b.getAttribute('data-ot-tab') === '1' && b.classList.contains('on'); }) }; if (!keepTarget) { picked.target = null; picked.hover = null; } picked.hoverOffer = null; picked.targetFirst = false; } else if (h2.indexOf('想要') >= 0) { picked.target = { id: id, name: cell.title || speciesName(id) }; picked.hover = picked.target; picked.targetFirst = !picked.offer; picked.hoverOffer = null; } }, true); function tick() { try { render(); } catch (e) { try { console.warn('[交换预演]', e); } catch (_) { } } } window.__pcltTradeUi = { mount: function (el) { if (!el) return; panel = el; addStyle(); render(); if (!timer) timer = setInterval(tick, 350); } }; })();
+h += '<div class="pctp-grid">'; h += '<div class="pctp-cell"><small>系统需求</small><b>' + DEMAND[f.demand] + bars(f.demand) + '</b></div>'; h += '<div class="pctp-cell"><small>' + (f.shiny ? '预计成交用时（成功时）' : '预计等待') + '</small><b>' + (f.demand === 0 ? '不会成交' : f.raw == null ? '无法估算' : f.shiny && f.tick ? (f.tick.sure ? '最迟 ' + f.tick.tt + ' 分钟内' : (f.tick.expectedMin != null ? '约 ' + Math.round(f.tick.expectedMin) + ' 分钟' : '成功机会很低')) : '约 ' + fmtRange(f.lo, f.hi)) + '</b></div>'; h += '</div>'; var noteLines = []; if (f.shiny && f.remaining != null) noteLines.push('<b>今日' + TIER[f.tierIdx != null ? f.tierIdx : 0] + '档异色交换额度：' + f.used + '/' + f.cap + '</b>'); if (f.shiny && f.raw != null && f.tick) { noteLines.push('异色挂单改为挂出后持续判定：首次间隔与命中率、后续判定间隔和衰减都由需求档决定；最高需求档保证最迟 ' + f.tick.tt + ' 分钟内成交。'); if (!f.tick.sure) noteLines.push('首次判定概率约 ' + pct(f.tick.tf) + '；之后每次未命中，基础概率按 ×' + fmtMult(f.tick.tr) + ' 衰减，但最低不低于 ' + pct(f.tick.tp) + '；超过目标时间 ' + f.tick.tt + ' 分钟后，当次概率再降为原来的 ' + pct(f.tick.ta) + '。'); noteLines.push('当前市场速度 ×' + fmtMult(f.speedNow) + '，判定间隔会随市场速度变化；成交概率已综合挂出时的随机浮动与各次判定估算。若最终未成交，到期返还时手续费会一并退回。'); noteLines.push('系统的热门供给与重复异色命中只影响其他训练家的货架，不改变你这单的成交概率。'); } else if (f.raw != null && f.timing < .999) { noteLines.push('等待浮动可能让判定时刻超过到期时间，届时不会成交；到期返还时手续费会一并退回。'); } if (noteLines.length) h += '<div class="pctp-note">' + noteLines.join('<br>') + '</div>'; return h; } function wishSection() { var S = getState(), cfg = getConfig(), w = Array.isArray(S.tradeWish) ? S.tradeWish : []; var h = '<div class="pctp-sec-h"><span class="pctp-sh">心愿单出现机会<span class="ul-info" tabindex="0" data-tip="trade-wish-help" aria-label="心愿单出现机会说明">?</span></span><span>最多5种 · 非定时保证</span></div>'; if (!w.length) return h + '<div class="pctp-empty">还没有心愿单。添加后这里会提示每种心愿的大概出现机会。</div>'; for (var i = 0; i < w.length; i++) { var x = w[i], p = (Number(cfg.WISH_RATE) || 0) * (x.shiny ? (Number(cfg.BOARD_SHINY) || 0) : 1); var p60 = 1 - Math.pow(1 - p, 60); h += '<div class="pctp-wish"><b>' + (x.shiny ? '✨ ' : '') + esc(speciesName(x.id)) + '</b><span>每分钟约 ' + pct(p) + ' 机会 · 60分钟内 <em>' + pct(p60) + '</em></span></div>'; } return h; }  function renderMysteryPreview(mon, mode) { var cfg = getConfig(), mcfg = cfg.SHINY_MYST || {}, firstR = Array.isArray(mcfg.FIRST) ? mcfg.FIRST : [2, 8], everyR = Array.isArray(mcfg.EVERY) ? mcfg.EVERY : [7.5, 15, 10], pLo = pctpMystChance(cfg, 0), pHi = pctpMystChance(cfg, 1), firstTxt = pctpShortNum(firstR[0]) + '–' + pctpShortNum(firstR[1]) + ' 分钟', everyTxt = everyR.map(function (v) { return pctpShortNum(v); }).join(' / ') + ' 分钟'; var h = '<div class="pctp-route"><div class="pctp-mon">' + monLabel(mon) + '</div><div class="pctp-arrow">→</div><div class="pctp-mon">神秘异色 ✨<small>你想得到</small></div></div>'; h += '<div class="pctp-banner">' + (mode === 'pick2' ? '选择目标中 · 当前为神秘异色' : '发布前预演 · 神秘异色') + '</div>'; h += '<div class="pctp-hero"><div class="pctp-hero-top"><div><div class="pctp-hero-label">本次异色成交概率（预测）</div><div class="pctp-hero-big" style="font-size:15px">挂出后按轮判定</div></div></div><div class="pctp-hero-sub">挂出时不会锁定具体目标；每次判定命中后，游戏才会从与你交出的宝可梦同档、通常是你尚未拥有的异色中挑选一只。</div></div>'; h += '<div class="pctp-note">' + (mode === 'pick2' ? '<b>这不是固定目标：</b>选中神秘异色后，挂出时仍不会确定具体种名。目标只在某次判定命中时才被选出，命中后这里会显示实际目标。' : '<b>挂出时仍不会锁定目标：</b>确认框不会显示具体种名，只有判定命中时才会选出目标；到期未命中会返还。挂出后这里会显示判定状态和实际目标。') + '<br>首次判定约 ' + esc(firstTxt) + '；之后按候选池档位约每 ' + esc(everyTxt) + ' 判定一次；每轮基础命中概率约 ' + pct(pLo) + '–' + pct(pHi) + '（随候选池热度变化），最高需求档有保底。</div>'; return h; } function render() { var A = api(); if (!A || !A.Game) return; if (!document.body) return; addStyle(); if (!panel || !panel.isConnected) return; var tradeVisible = !!document.querySelector('#screen-trade.active') || !!document.querySelector('#modal-root.open .ot-dlg') || !!document.querySelector('.mvd-root.ot-dr'); if (!tradeVisible) schedulePickedClear(); var S = getState(); var waiting = Array.isArray(S.worldOuts) ? S.worldOuts.slice() : []; var offerList = [], offerSeen = {}; function addOffer(o) { if (!o || !o.world || !o.mon) return; var key = String(o.id || ((o.mon.uid || '') + '|' + String(o.want || ''))); if (offerSeen[key]) return; offerSeen[key] = true; offerList.push(o); } if (S.tradeOut) addOffer(S.tradeOut); waiting.forEach(addOffer); offerList.sort(function (a, b) { return ((Number(a.ready) || Number(a.expires)) || 0) - ((Number(b.ready) || Number(b.expires)) || 0); }); var modalPicker = document.querySelector('#modal-root .ot-pickdlg'); var modalConfirm = document.querySelector('#modal-root .ot-dlg:not(.ot-pickdlg)'); if (!picked.target) syncPickedTargetFromDetail(); if (modalConfirm) { var bnGive = modalConfirm.querySelector('.ot-bn-side.give img.art'); var bnGet = modalConfirm.querySelector('.ot-bn-side.get img.art'); function pctpConfirmId(img) { var mm = String((img && img.getAttribute('src')) || '').match(/\/pokemon\/art\/(?:shiny\/)?(\d+)\.(?:gif|png|webp)/i); return mm ? Number(mm[1]) : 0; } function pctpConfirmShiny(img) { try { var box = img.closest('.ot-bn-side') || img.parentElement; return !!(box && box.querySelector('.shiny-mk, .shiny-ico')); } catch (e) { return false; } } var bnGid = pctpConfirmId(bnGive), bnTid = pctpConfirmId(bnGet); if (bnGid > 0 && bnTid > 0) { if (!picked.offer) { var bnGrole = bnGive.closest('.ot-bn-side').querySelector('.ot-bn-role'); var gm = String((bnGrole && bnGrole.textContent) || '').match(/\d+/); var gshiny = pctpConfirmShiny(bnGive); picked.offer = { id: bnGid, level: gm ? Number(gm[0]) : 100, name: speciesName(bnGid) + (gshiny ? ' ✨' : ''), shiny: gshiny }; } if (!picked.target) { var tshiny = pctpConfirmShiny(bnGet); picked.target = { id: bnTid, name: speciesName(bnTid) + (tshiny ? ' ✨' : '') }; picked.hover = picked.target; } } } var h = '<div class="pctp-inner">'; var verifyBad = verifyTrade(); if (verifyBad.length) { var vbR = verifyBad.filter(function (x) { return x.indexOf('接口未就绪') < 0 && x !== 'API'; }); h += '<div class="pctp-verify-bad">⚠ 交换数据校验未通过：' + esc(verifyBad.length > 8 ? verifyBad.slice(0, 8).join('、') + '（共 ' + verifyBad.length + ' 项）' : verifyBad.join('、')) + '。' + (vbR.length ? '游戏可能已改动交换规则，预演结果仅供参考。' : '接口还没就绪，抓到接口后这里会自动恢复。') + '</div>'; } var displayed = false, drafting = !!(modalPicker || modalConfirm); if (modalConfirm && picked.offer && picked.target) { var m1 = findOwned(picked.offer), f1 = null; if (picked.target.mystery) { if (m1) { h += renderMysteryPreview(m1, 'confirm'); displayed = true; } } else { f1 = forecast(m1, picked.target.id, picked.target.name); if (f1) { h += renderForecast(f1, 'confirm', null); displayed = true; } } } else if (modalPicker && picked.offer) { var h2 = (modalPicker.querySelector('h2') || {}).textContent || ''; if (h2.indexOf('想要') >= 0) { var hov = picked.hover; if (!hov) { var cells = modalPicker.querySelectorAll('.ot-grid .ot-cell'); for (var ci = 0; ci < cells.length; ci++) { var fi = cells[ci].querySelector('img[data-id]'); if (fi) { hov = { id: Number(fi.getAttribute('data-id')), name: cells[ci].title }; break; } } } if (hov) { var m2 = findOwned(picked.offer), f2 = null; if (hov.mystery) { if (m2) { h += renderMysteryPreview(m2, 'pick2'); displayed = true; } } else { f2 = forecast(m2, hov.id, hov.name); if (f2) { h += renderForecast(f2, 'pick2', null); displayed = true; } } } } } else if (modalPicker && picked.target && !picked.offer) { var oh2 = (modalPicker.querySelector('h2') || {}).textContent || ''; if (oh2.indexOf('你的宝可梦') >= 0) { var hovOffer = picked.hoverOffer; if (!hovOffer) { var ocells = modalPicker.querySelectorAll('.ot-grid .ot-cell'); for (var oci = 0; oci < ocells.length; oci++) { hovOffer = offerFromPickerCell(ocells[oci]); if (hovOffer) break; } } if (hovOffer) { var m3 = findOwned(hovOffer), f3 = null; if (picked.target.mystery) { h += renderMysteryPreview(m3, 'pick2'); displayed = true; } else { f3 = forecast(m3, picked.target.id, picked.target.name); if (f3) { h += renderForecast(f3, 'pick2', null); displayed = true; } } } } } if (offerList.length) { if (displayed) h += '<div class="pctp-offers-label">已挂出的交换 · ' + offerList.length + ' / 3</div>'; for (var oi = 0; oi < offerList.length; oi++) { var to = offerList[oi], offerShiny = !!(to.mon && to.mon.shiny); var mon = { id: to.mon.id, level: to.mon.level, name: speciesName(to.mon.id) + (offerShiny ? ' ✨' : ''), shiny: offerShiny }; var targetName = to.want === 0 ? (to.anyId ? speciesName(to.anyId) + ' ✨' : '神秘异色（未定目标）') : speciesName(to.want) + (offerShiny ? ' ✨' : ''); var f0 = forecast(mon, to.want === 0 && to.anyId ? to.anyId : (to.want || 0), targetName); if (f0) { h += '<div class="pctp-offer">' + renderForecast(f0, 'monitor', to) + '</div>'; displayed = true; } } } if (!drafting) schedulePickedClear(); else cancelPickedClear(); if (!displayed) { h += '<div class="pctp-empty">请在游戏交换页选择「你交出的宝可梦」和「想要的种类」。</div>'; } h += wishSection() + '</div>'; if ((function () { try { var q = window.getSelection && window.getSelection(); if (!q || q.isCollapsed || !q.rangeCount) return false; function inside(n) { if (!n) return false; var e = n.nodeType === 1 ? n : n.parentNode; return e === panel || panel.contains(e); } return inside(q.anchorNode) || inside(q.focusNode); } catch (e) { return false; } })()) return; var tipShown = document.getElementById('pclt-mg-tip'); if (tipShown && tipShown.style.display === 'block') return; if (panel._pctpHtml !== h) { panel.innerHTML = h; panel._pctpHtml = h; } } function syncPickedTargetFromDetail() { if (picked.target) return; var detailEl = document.querySelector('.ot-dr[data-k]'); if (!detailEl) return; var detailId = Number(String(detailEl.getAttribute('data-k') || '').split(':')[0]); if (!(detailId > 0)) return; var detailTitle = String((detailEl.querySelector('h3') || {}).textContent || '').trim(); picked.target = { id: detailId, name: detailTitle || speciesName(detailId) }; picked.hover = picked.target; picked.targetFirst = true; picked.hoverOffer = null; } function offerFromPickerCell(cell) { if (!cell) return null; var img = cell.querySelector('img[data-id]'); if (!img) return null; var oid = Number(img.getAttribute('data-id')); if (!oid) return null; var tm = String(cell.title || '').match(/^(.*?)\s*Lv\.\s*(\d+)/); var oname = tm ? tm[1].trim() : speciesName(oid); var oleh = tm ? Number(tm[2]) : 100; var activeTabs = Array.prototype.slice.call(document.querySelectorAll('#screen-trade .ot-tabs [data-ot-tab]')); var oshiny = activeTabs.some(function (b) { return b.getAttribute('data-ot-tab') === '1' && b.classList.contains('on'); }); return { id: oid, level: oleh, name: oname, shiny: oshiny }; } document.addEventListener('mouseover', function (e) { if (!e.target || !e.target.closest) return; var mp = document.querySelector('#modal-root .ot-pickdlg'); if (!mp) return; var cell = e.target.closest('.ot-grid .ot-cell'); if (!cell || !mp.contains(cell)) return; var mh2 = (mp.querySelector('h2') || {}).textContent || ''; if (mh2.indexOf('想要') >= 0) { if (!picked.offer) return; var img = cell.querySelector('img[data-id]'); if (cell.classList.contains('ot-any-cell')) { picked.hover = { mystery: true, id: 0, name: '神秘异色' }; return; } if (!img) { picked.hover = null; return; } picked.hover = { id: Number(img.getAttribute('data-id')), name: cell.title || speciesName(Number(img.getAttribute('data-id'))) }; return; } if (mh2.indexOf('你的宝可梦') >= 0) { if (!picked.target) syncPickedTargetFromDetail(); if (!picked.target) { picked.hoverOffer = null; return; } picked.hoverOffer = offerFromPickerCell(cell); try { render(); } catch (err) { } } }, true); document.addEventListener('click', function (e) { if (!e.target || !e.target.closest) return; if (e.target.closest('.dc-x') || e.target.closest('button[aria-label="关闭"]') || e.target.closest('.mvd-root.ot-dr') === e.target) { clearPickedSelection(); return; } if (e.target.closest('#screen-trade .ot-box.get.add, #screen-trade .ot-box.give.add')) { clearPickedSelection(); return; } var actionBtn = e.target.closest('#modal-root .ot-dlg button, #modal-root .ot-dlg [role=button]'); if (actionBtn && !actionBtn.closest('.ot-pickdlg')) { clearPickedSelection(); return; } var cell = e.target.closest('#modal-root .ot-pickdlg .ot-grid .ot-cell'); if (!cell) { if (e.target.closest('#screen-trade .ot-cell')) clearPickedSelection(); return; } var mp = document.querySelector('#modal-root .ot-pickdlg'); if (!mp) return; var h2 = (mp.querySelector('h2') || {}).textContent || ''; if (h2.indexOf('想要') >= 0 && cell.classList.contains('ot-any-cell')) { picked.target = { mystery: true, id: 0, name: '神秘异色' }; picked.hover = picked.target; picked.targetFirst = !picked.offer; return; } var img = cell.querySelector('img[data-id]'); if (!img) return; var id = Number(img.getAttribute('data-id')); if (h2.indexOf('你的宝可梦') >= 0) { var tm = String(cell.title || '').match(/^(.*?)\s*Lv\.\s*(\d+)/); var name = tm ? tm[1].trim() : speciesName(id), level = tm ? Number(tm[2]) : 100; var activeTabs = Array.prototype.slice.call(document.querySelectorAll('#screen-trade .ot-tabs [data-ot-tab]')); if (!picked.target) syncPickedTargetFromDetail(); var keepTarget = !!picked.targetFirst; picked.offer = { id: id, level: level, name: name, shiny: activeTabs.some(function (b) { return b.getAttribute('data-ot-tab') === '1' && b.classList.contains('on'); }) }; if (!keepTarget) { picked.target = null; picked.hover = null; } picked.hoverOffer = null; picked.targetFirst = false; } else if (h2.indexOf('想要') >= 0) { picked.target = { id: id, name: cell.title || speciesName(id) }; picked.hover = picked.target; picked.targetFirst = !picked.offer; picked.hoverOffer = null; } }, true); function tick() { try { render(); } catch (e) { try { console.warn('[交换预演]', e); } catch (_) { } } } window.__pcltTradeUi = { mount: function (el) { if (!el) return; panel = el; addStyle(); render(); if (!timer) timer = setInterval(tick, 350); } }; })();
 (function () { 'use strict'; if (window.__pcltLoanTasteBadge) return; window.__pcltLoanTasteBadge = { version: '1.0.0' }; var LABEL = { atk: '攻击', def: '防御', spa: '特攻', spd: '特防', spe: '速度' }; var FULL = { atk: '攻击', def: '防御', spa: '特攻', spd: '特防', spe: '速度' }; var ORDER = ['atk', 'def', 'spa', 'spd', 'spe']; var CSS = ` #evt-lend .pc-cell > .pclt-lt { position: absolute; z-index: 5; left: 1px; right: 1px; bottom: 34px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 2px; pointer-events: auto; line-height: 1.12; } #evt-lend .pc-cell > .pclt-lt > .pclt-lt-item { display: inline-block; padding: 1px 4px; border-radius: 4px; background: rgba(10, 16, 28, .96); border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 1px 3px rgba(0, 0, 0, .65); font-size: 11px; font-weight: 800; letter-spacing: -.2px; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .9); } #evt-lend .pc-cell > .pclt-lt > .pclt-lt-up { color: #8df5ad; } #evt-lend .pc-cell > .pclt-lt > .pclt-lt-down { color: #ff9da7; } #pclt-mg .ug-pref{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid #304a64;border-radius:10px;background:rgba(7,17,29,.38)}#pclt-mg .ug-pref-name{display:flex;align-items:center;gap:2px;margin-right:auto;min-width:0}#pclt-mg .ug-pref-title{flex:none;min-width:0;font-size:12.5px;font-weight:750;color:#dceafa}#pclt-mg .ug-pref-toggle{position:relative;flex:none;width:44px;height:24px;padding:0;border:1px solid #3b5873;border-radius:999px;background:#1a2b3d;box-shadow:inset 0 2px 4px rgba(0,0,0,.22);cursor:pointer}#pclt-mg .ug-pref-toggle .ug-pref-knob{position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#8ca5be;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s,background .15s}#pclt-mg .ug-pref-toggle.on{background:#245fbb;border-color:#6eb3ff}#pclt-mg .ug-pref-toggle.on .ug-pref-knob{transform:translateX(20px);background:#fff}#pclt-mg .ug-pref-toggle:disabled{opacity:.5;cursor:default}#pclt-mg #pclt-mg-raid #pcra .row.rb-member{height:94px;min-height:94px;align-items:flex-start;gap:7px;padding:6px 9px 4px 7px;margin:0 0 6px;border-radius:11px}#pclt-mg #pclt-mg-raid #pcra .rb-member.rb-member-lent{border-color:#6f5893;background:linear-gradient(105deg,rgba(48,38,76,.77),rgba(27,31,52,.93))}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-rank{flex:0 0 20px;width:20px;height:20px;margin-top:0;border-radius:6px}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-minfo{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mline{display:flex;align-items:center;gap:5px;height:19px;overflow:visible;white-space:nowrap;flex:none}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-lend{flex:none;display:inline-flex;align-items:center;justify-content:center;width:auto;height:18px;min-width:20px;padding:0 5px;margin-left:0;border:1px solid #b790e8;border-radius:5px;background:linear-gradient(180deg,#6f4ca4,#53347f);color:#fff0ff;font-size:9.5px;font-weight:850;line-height:1;vertical-align:0;box-shadow:0 0 8px rgba(166,108,244,.28);cursor:help;user-select:none}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff2ca;font-size:12.5px;font-weight:800}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-meta{flex:none;color:#8daeca;font-size:9.8px;font-weight:500;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mlow{display:flex;align-items:flex-start;gap:7px;margin-top:3px;min-width:0;width:100%}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-mstats{display:flex;gap:10px;margin-left:0;color:#8eabc4;font-size:9.5px;line-height:15px;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-mstats b{color:#def3ff;font-size:10.5px;font-weight:800;margin-left:2px}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-taste{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;min-width:0;margin-top:3px;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-tg{height:18px;padding:0 5px;border-radius:5px;font-size:9.5px;font-weight:650;line-height:1}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-mstatus{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:0;margin-top:2px;font-size:8.5px;line-height:11px;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mleft .rb-mstatus>span{display:block;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-mscore{flex:0 0 122px;width:122px;display:flex;flex-direction:column;align-items:flex-end;min-width:0;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-score{display:flex;flex-direction:column;align-items:flex-end;width:100%;margin-left:0;color:#96b1c9;font-size:9.5px;line-height:17px;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-scoremain{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;width:100%;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-scoremain b{color:#ffd96e;font-size:16px;line-height:17px;font-weight:900;letter-spacing:.1px;margin-left:0}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-scoreinc{display:block;width:100%;text-align:right;line-height:11px;height:11px}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-lendinc{color:#dcc7f5;font-size:9px;font-weight:650;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-teamrow{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;width:100%;margin-top:2px;color:#9bafc9;font-size:9.5px;line-height:16px;white-space:nowrap}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-teamrow b{color:#ffe08a;font-size:12.5px;font-weight:850}#pclt-mg #pclt-mg-raid #pcra .rb-member .rb-teaminc{display:block;width:100%;text-align:right;line-height:11px;height:11px;color:#dcc7f5;font-size:9px;font-weight:650;white-space:nowrap}@media (max-width:900px),(pointer:coarse){#evt-lend .pc-cell.pclt-has{aspect-ratio:auto;height:auto;min-height:var(--pclt-card-h,0px);padding-bottom:var(--pclt-bar-h,0px)}#evt-lend .pc-cell.pclt-has > .lvl{bottom:calc(var(--pclt-bar-h,0px) + 5px)}#evt-lend .pc-cell > .pclt-lt{position:absolute;top:auto;bottom:0;left:0;right:0;z-index:5;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:2px;height:var(--pclt-bar-h,auto);padding:3px 2px 2px;border-top:1px dashed rgba(112,165,210,.26);background:rgba(7,16,28,.36);pointer-events:auto;line-height:1.12}#evt-lend .pc-cell > .pclt-lt > .pclt-lt-item{display:inline-flex;align-items:center;height:13px;box-sizing:border-box;padding:0 3px;font-size:9px;line-height:11px;letter-spacing:-.3px;max-width:100%;overflow:hidden;text-overflow:ellipsis}}#pclt-mg #pclt-mg-free .sp-sel{display:block;box-sizing:border-box;width:100%;flex:1;min-width:0;height:32px;margin:0;padding:0 9px;border:1px solid #3b5b7f;border-radius:8px;background:linear-gradient(180deg,rgba(20,39,61,.94),rgba(13,28,46,.94));color:#edf6ff;font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:13px;font-weight:700;line-height:1.35;color-scheme:dark}#pclt-mg #pclt-mg-free .sp-sel:focus{outline:none;border-color:#69b9ef;box-shadow:0 0 0 2px rgba(79,157,231,.16)}#pclt-mg #pclt-mg-free .sp-sel option{background:#0b1a2d;color:#e7f2fd}#pclt-mg #pclt-mg-free .sp-sel[disabled]{opacity:.48;cursor:not-allowed}.pcfree .pcfree-target .pcfree-row label{flex:0 0 47px;font-size:12px;line-height:1.4}.pcfree .pcfree-target .pcfree-row{margin:3px 0}#pclt-mg .stg-parallel-toggle{position:relative;flex:none;margin-left:auto;width:46px;height:26px;padding:0;box-sizing:border-box;border:1px solid #3b5873;border-radius:999px;background:#1a2b3d;box-shadow:inset 0 2px 4px rgba(0,0,0,.22);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}#pclt-mg .stg-parallel-toggle .stg-parallel-knob{position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#8ca5be;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s,background .15s}#pclt-mg .stg-parallel-toggle.on{background:#1f5fbd;border-color:#6eb3ff}#pclt-mg .stg-parallel-toggle.on .stg-parallel-knob{transform:translateX(20px);background:#fff}#pclt-mg .stg-parallel-toggle:disabled{opacity:.5;cursor:default}#pclt-mg .stg-parallel-toggle:focus-visible{outline:2px solid #82c5ff;outline-offset:2px}#pclt-mg .stg-parallel-toggle.on:focus-visible{outline-color:#9bd5ff}#pclt-mg .ug-pref-toggle:focus-visible{outline:2px solid #82c5ff;outline-offset:2px}
 /* ===== Scheme1 light theme (3.53): full dual theme, no invert filter ===== */
 
@@ -6761,7 +8156,6 @@ html.pclt-theme-light body #pclt-mg #pclt-main-frame{
   background:#edf3fa !important; border:1px solid #d2deec !important; border-radius:12px !important;
   box-shadow:none !important; margin:8px 9px 7px !important;
 }
-html.pclt-theme-light body #pclt-mg .mg-cat-title{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .mg-cat-title:before{ background:#2f6fe4 !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-free{
   padding:0 0 5px !important; background:transparent !important; color:#33475b !important;
@@ -6785,7 +8179,6 @@ html.pclt-theme-light body #pclt-mg .pcfree-search input{
   background:#ffffff !important; color:#1f3347 !important; border:1px solid #b9cbde !important;
   box-shadow:inset 0 1px 2px rgba(30,58,90,.04) !important;
 }
-html.pclt-theme-light body #pclt-mg .pcfree-search input::placeholder{ color:#879bae !important; }
 html.pclt-theme-light body #pclt-mg .pcfree-search .pcfree-btn{
   background:var(--pclt-btn-primary-solid) !important; border-color:var(--pclt-btn-primary-bd) !important; color:var(--pclt-btn-primary-text) !important;
 }
@@ -6825,9 +8218,6 @@ html.pclt-theme-light body #pclt-mg .pcfree-opts select[disabled]{
 }
 html.pclt-theme-light body #pclt-mg .pcfree-opts input[type=checkbox]{ accent-color:#2f6fe4 !important; }
 html.pclt-theme-light body #pclt-mg .pcfree-shiny{ color:#9a6a08 !important; }
-html.pclt-theme-light body #pclt-mg .pcfree-num{
-  background:#ffffff !important; color:#1f3347 !important; border:1px solid #b9cbde !important;
-}
 html.pclt-theme-light body #pclt-mg .pcfree-run .pcfree-row>span{ color:#70869b !important; }
 html.pclt-theme-light body #pclt-mg .pcfree-results{
   background:#ffffff !important; border:1px solid #d7e2ef !important; color:#1f3347 !important;
@@ -6844,11 +8234,6 @@ html.pclt-theme-light body #pclt-mg #pclt-mg-free select option{
   background:#ffffff !important; color:#1f3347 !important;
 }
 
-html.pclt-theme-light body #pclt-mg .st{ background:#f8fafd !important; color:#587089 !important; border-top:0 !important; box-shadow:inset 0 1px 0 #dfe8f2 !important; }
-html.pclt-theme-light body #pclt-mg .mg-foot{
-  background:#f8fafd !important; border-top:1px solid #dfe8f2 !important; color:#587089 !important;
-}
-html.pclt-theme-light body #pclt-mg .mg-list{ scrollbar-color:#b9cbde transparent !important; }
 html.pclt-theme-light body #pclt-mg .ng-peer{
   background:#ffffff !important; border:1px solid #d4dfec !important; border-radius:10px !important;
   box-shadow:0 2px 6px rgba(30,58,90,.05) !important; color:#2b3e52 !important;
@@ -6922,7 +8307,6 @@ html.pclt-theme-light body #pclt-mg .ng-slot-out{
   background:#e6f2fd !important; border:1px solid #9cc1df !important; color:#185585 !important;
 }
 html.pclt-theme-light body #pclt-mg .ng-hero .ng-pred-slot{ color:#176a9e !important; }
-html.pclt-theme-light body #pclt-mg .ul-sec{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .ul-sec .muted{ color:#6d8196 !important; }
 html.pclt-theme-light body #pclt-mg .ng-egg-grid{ gap:7px !important; }
 html.pclt-theme-light body #pclt-mg .ng-egg-card{
@@ -6937,7 +8321,6 @@ html.pclt-theme-light body #pclt-mg .ng-egg-card.shiny{
   border-color:#e8cc86 !important; background:linear-gradient(145deg,#fffdf5,#fff6e1) !important;
   box-shadow:inset 3px 0 0 #e6b84a, 0 2px 6px rgba(30,58,90,.05) !important;
 }
-html.pclt-theme-light body #pclt-mg .ng-egg-no{ color:#70869b !important; }
 html.pclt-theme-light body #pclt-mg .ng-egg-state.mute{
   color:#61758a !important; background:#f0f5fa !important; border:1px solid #d2deea !important;
 }
@@ -6986,44 +8369,6 @@ html.pclt-theme-light body #pclt-mg .pclt-keep-art,
 html.pclt-theme-light body #pclt-mg #pclt-mg-raid #pcra .rb-boss-ava img{
   filter:none !important;
 }
-html.pclt-theme-light body #pclt-mg .upd-bar{
-  background:#fff7e5 !important; color:#855a10 !important; border-bottom:1px solid #efd699 !important;
-}
-html.pclt-theme-light body #pclt-mg .upd-link{ color:#2f6fe4 !important; }
-html.pclt-theme-light body #pclt-mg .mg-list{ scrollbar-color:#b9cbde transparent !important; }
-html.pclt-theme-light body #pclt-mg .mg-foot{
-  background:#f8fafd !important; border-top:1px solid #dfe8f2 !important; color:#587089 !important;
-}
-html.pclt-theme-light body #pclt-mg .st{
-  background:#f8fafd !important; color:#587089 !important; border-top:1px solid #dfe8f2 !important;
-}
-html.pclt-theme-light body #pclt-mg .mg-cat-title{ color:#173b5c !important; }
-html.pclt-theme-light body #pclt-mg .mg-cat-title .ul-info,
-html.pclt-theme-light body #pclt-tools .ul-info,
-html.pclt-theme-light body #pclt-mg .ul-info{
-  color:#2f6fe4 !important; border:1px solid #a9c3df !important; background:#ffffff !important;
-}
-html.pclt-theme-light body #pclt-mg .ul-sec{ color:#173b5c !important; }
-html.pclt-theme-light body #pclt-mg .ul-sec .muted,
-html.pclt-theme-light body #pclt-mg .muted{ color:#5f7488 !important; }
-html.pclt-theme-light body #pclt-mg .ul-warn{
-  background:#fff4d6 !important; border-color:#ecd18a !important; color:#82570a !important;
-}
-html.pclt-theme-light body #pclt-mg select,
-html.pclt-theme-light body #pclt-mg input,
-html.pclt-theme-light body #pclt-mg textarea{
-  background:#ffffff !important; color:#1f3347 !important; border:1px solid #b9cbde !important;
-  color-scheme:light !important; box-shadow:none !important;
-}
-html.pclt-theme-light body #pclt-mg select option{ background:#ffffff !important; color:#1f3347 !important; }
-html.pclt-theme-light body #pclt-mg select[disabled],
-html.pclt-theme-light body #pclt-mg input[disabled],
-html.pclt-theme-light body #pclt-mg textarea[disabled]{
-  background:#eef3f9 !important; color:#586f86 !important; border-color:#d3deea !important; opacity:1 !important;
-}
-html.pclt-theme-light body #pclt-mg input::placeholder,
-html.pclt-theme-light body #pclt-mg textarea::placeholder{ color:#6f8499 !important; }
-html.pclt-theme-light body #pclt-mg input[type=checkbox]{ accent-color:#2f6fe4 !important; }
 html.pclt-theme-light body #pclt-mg .sh-btn,
 html.pclt-theme-light body #pclt-mg .pt-btn,
 html.pclt-theme-light body #pclt-mg .sv-btn,
@@ -7546,12 +8891,8 @@ html.pclt-theme-light body #pclt-mg .ug-hero.done .ug-hero-top{ color:#2d7d58 !i
 html.pclt-theme-light body #pclt-mg .ug-pill{
   color:#985018 !important; background:#fdecd9 !important; border:1px solid #eec49d !important;
 }
-html.pclt-theme-light body #pclt-mg .ug-hero.done .ug-pill{
-  color:#16835a !important; background:#e7f6ee !important; border-color:#b9dcca !important;
-}
 html.pclt-theme-light body #pclt-mg .ug-hero-state{ color:#a95716 !important; }
 html.pclt-theme-light body #pclt-mg .ug-hero.done .ug-hero-state{ color:#16835a !important; }
-html.pclt-theme-light body #pclt-mg .ug-hero-desc{ color:#5f6f80 !important; }
 html.pclt-theme-light body #pclt-mg .ug-sub{ color:#2f6fe4 !important; }
 html.pclt-theme-light body #pclt-mg .ug-sub:before{ background:#2f6fe4 !important; }
 html.pclt-theme-light body #pclt-mg .ug-start-opt{
@@ -7601,17 +8942,6 @@ html.pclt-theme-light body #pclt-mg .ug-earn-details .ug-earn-tag{
   background:#f3f8fc !important; border-color:#d3e0ec !important; color:#3f5972 !important;
 }
 html.pclt-theme-light body #pclt-mg .ug-earn-details .ug-earn-tag b{ color:#8c5a00 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-card{
-  background:#ffffff !important; border:1px solid #d4dfec !important;
-  box-shadow:0 2px 6px rgba(30,58,90,.05) !important;
-}
-html.pclt-theme-light body #pclt-mg .ug-b-card small{ color:#5f7488 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-card strong{ color:#9b6500 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-card em{ color:#5f7488 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-card em b{ color:#405a73 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-teamhead{ color:#2f6fe4 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-teamhead i{ background:#2f6fe4 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-teamhead span{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-head .ug-b-title,
 html.pclt-theme-light body #pclt-mg .ug-b-title{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-pill{
@@ -7632,7 +8962,6 @@ html.pclt-theme-light body #pclt-mg .ug-b-cell{
 html.pclt-theme-light body #pclt-mg .ug-b-cell small{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-cell b{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-cell.warm b{ color:#9b6500 !important; }
-html.pclt-theme-light body #pclt-mg .ug-b-cell b.ug-b-range i{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-cell b.ug-b-range .ug-b-high{ color:#9b6500 !important; }
 html.pclt-theme-light body #pclt-mg .ug-b-warn{
   background:#fff7e5 !important; border:1px solid #ecd18a !important; color:#7a5b16 !important;
@@ -7676,14 +9005,12 @@ html.pclt-theme-light body #pclt-mg .ug-wrap .ul-row{
 html.pclt-theme-light body #pclt-mg .ug-wrap .ul-row b{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .ug-wrap .ul-items,
 html.pclt-theme-light body #pclt-mg .ug-items{ color:#405a73 !important; }
-html.pclt-theme-light body #pclt-mg .ug-items b{ color:#9b6500 !important; }
 html.pclt-theme-light body #pclt-mg .ug-wrap .ul-pick{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg .ug-wrap .ul-sec{ color:#173b5c !important; }
 html.pclt-theme-light body #pclt-mg .ug-warn{
   background:#fff3ef !important; border:1px solid #f0c3b4 !important; border-left:3px solid #e88f70 !important;
   color:#8a3d2b !important;
 }
-html.pclt-theme-light body #pclt-mg .ug-warn b{ color:#7a2e1e !important; }
 html.pclt-theme-light body #pclt-mg .ug-earn-geo.ug-geo-t0{ color:#6d7c8c !important; }
 html.pclt-theme-light body #pclt-mg .ug-earn-geo.ug-geo-t1{ color:#1f63c4 !important; }
 html.pclt-theme-light body #pclt-mg .ug-earn-geo.ug-geo-t2{ color:#7b45c9 !important; }
@@ -7753,6 +9080,16 @@ html.pclt-theme-light body #pclt-mg .sh-block:not(.on) .sh-after{ color:#5f7488 
 html.pclt-theme-light body #pclt-mg .sh-empty{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg .sh-pill{ color:#8a5a00 !important; background:#fff3dc !important; border-color:#e6c9a3 !important; }
 html.pclt-theme-light body #pclt-mg .sh-pill.dim{ color:#587089 !important; background:#eef3f9 !important; border-color:#cfdae6 !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-sec{ color:#2f6fe4 !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-sec:after{ background:linear-gradient(90deg,rgba(67,130,230,.3),rgba(67,130,230,0)) !important; }
+html.pclt-theme-light body #pclt-mg .sh-block.sh-fossil{ background:#f7faff !important; border-color:#cdddf0 !important; border-left-color:#5b9be6 !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-head{ color:#2b68bd !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-cur{ color:#33495f !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-cur b{ color:#173b5c !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-list{ color:#33495f !important; }
+html.pclt-theme-light body #pclt-mg .fsh-base{ color:#1b2a3a !important; }
+html.pclt-theme-light body #pclt-mg .fsh-bonus{ color:#8a5a00 !important; }
+html.pclt-theme-light body #pclt-mg .sh-fossil-empty{ color:#5f7488 !important; }
 
 /* ===== Taste ===== */
 html.pclt-theme-light body #pclt-mg .ta-empty{ color:#5f7488 !important; }
@@ -8255,15 +9592,12 @@ html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best{
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-plname{ color:#16835a !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-stage{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-pct{ color:#16835a !important; }
-html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan.best .bb-pct{ color:#16835a !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plan .bb-pct{ color:#405a73 !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-bar{ background:#dfe9f2 !important; }
 html.pclt-theme-light body #pclt-mg #pclt-mg-bloc #pcbloc .bb-plname{ color:#173b5c !important; }
 
 /* ===== Loop chapters ===== */
 html.pclt-theme-light body #pclt-mg.lc-mode{ background:#f4f7fb !important; }
-html.pclt-theme-light body #pclt-mg.lc-mode .lc-m-head h1{ color:#173b5c !important; }
-html.pclt-theme-light body #pclt-mg.lc-mode .lc-m-head span{ color:#5f7488 !important; }
 html.pclt-theme-light body #pclt-mg.lc-mode .lc-m-sum{
   color:#16835a !important; background:linear-gradient(90deg,#e9f9f2,#f7fdfb) !important;
   border:1px solid #b9dcca !important;
@@ -8464,6 +9798,57 @@ html.pclt-theme-light body #pclt-mg .chg-meta{
 html.pclt-theme-light body #pclt-mg .chg-urgent{
   background:#fff3df !important; color:#9a4b00 !important; border-color:#f0a34a !important; box-shadow:none !important;
 }
+/* ===== Special encounter progress / sunny highlight / update check ===== */
+#pclt-mg .spx-eggprog{display:flex;flex-direction:column;gap:7px}
+#pclt-mg .spx-eggrow .spx-eggtop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.4;color:#c5d7e8}
+#pclt-mg .spx-eggrow .spx-eggname{color:#8fc4ee;font-weight:700}
+#pclt-mg .spx-eggrow b{color:#e8f2ff;font-weight:750}
+#pclt-mg .spx-eggrow.ok b{color:#7fe3af}
+#pclt-mg .spx-eggrow.ok .spx-prog i{background:linear-gradient(90deg,#1f8f60,#5fe3a6)}
+#pclt-mg .spx-eggnote{margin-top:3px;font-size:11px;line-height:1.5;color:#8fa9c2}
+#pclt-mg .spx-tile-sub.two{white-space:normal;line-height:1.22;margin-top:1px}
+#pclt-mg .spx-tile-sub.two span{display:inline-block;color:#ffd98a;font-weight:700}
+#pclt-mg .spx-tile.sunny{border-color:#ffd166 !important;background:linear-gradient(160deg,rgba(104,72,22,.96),rgba(54,37,12,.93)) !important;box-shadow:0 0 0 1px rgba(255,209,102,.45),0 0 10px rgba(255,196,84,.22),inset 0 1px 0 rgba(255,240,200,.15) !important}
+#pclt-mg .spx-tile.sunny:hover{border-color:#ffe08a !important;background:linear-gradient(160deg,rgba(122,84,25,.97),rgba(63,43,14,.95)) !important}
+#pclt-mg .spx-tile.sunny .spx-tile-sub{color:#ffe2a0;font-weight:700}
+#pclt-mg .spx-dock.sunny{border-color:rgba(255,205,96,.62) !important;background:linear-gradient(160deg,rgba(96,67,22,.88),rgba(42,31,14,.86)) !important;box-shadow:0 0 0 1px rgba(255,205,96,.22),0 0 10px rgba(255,196,84,.14),inset 0 1px 0 rgba(255,240,200,.08) !important}
+#pclt-mg .spx-dock.sunny .spx-dock-sub{color:#ffe2a0}
+#pclt-mg .spx-form.sunny{border-color:#ffd166 !important;background:linear-gradient(160deg,rgba(104,72,22,.96),rgba(54,37,12,.93)) !important;box-shadow:0 0 0 1px rgba(255,209,102,.45),0 0 10px rgba(255,196,84,.22),inset 0 1px 0 rgba(255,240,200,.15) !important}
+#pclt-mg .spx-form.sunny .spx-fname{color:#fff3cf}
+#pclt-mg .spx-form.sunny .spx-fsub,#pclt-mg .spx-form.sunny .spx-fdetail{color:#ffe2a0}
+#pclt-mg .spx-form.sunny .spx-fnow.ok{color:#ffe27a}
+#pclt-mg .spx-form.sunny .spx-fico{border-color:rgba(255,209,102,.42);background:radial-gradient(circle at 50% 45%,#5a4219 0,#2f2410 68%,#22190a 100%)}
+#pclt-mg .chg-updb{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);flex:0 0 auto}
+#pclt-mg .chg-updb-btn{flex:0 0 auto;padding:4px 10px;border-radius:7px;border:1px solid #6eaaf0;background:linear-gradient(180deg,#2e6ddb,#2559be);color:#fff;font:inherit;font-size:11.5px;font-weight:750;line-height:1.35;cursor:pointer}
+#pclt-mg .chg-updb-btn:hover{filter:brightness(1.08)}
+#pclt-mg .chg-updb-btn[disabled]{opacity:.6;cursor:default;filter:none}
+#pclt-mg .chg-updb-msg{min-width:0;flex:1;font-size:11px;line-height:1.45;color:#9fb6cd;overflow-wrap:anywhere}
+#pclt-mg .chg-updb-msg.ok{color:#8ff0a8}
+#pclt-mg .chg-updb-msg.warn{color:#ffb86b}
+#pclt-mg .chg-updb-msg.err{color:#ff8f8f}
+#pclt-mg .chg-updb-msg .chg-upd-open{color:#9fd0ff;text-decoration:underline;font-weight:700}
+html.pclt-theme-light body #pclt-mg .spx-eggrow .spx-eggtop{color:#33475b !important}
+html.pclt-theme-light body #pclt-mg .spx-eggrow .spx-eggname{color:#2f6fe4 !important}
+html.pclt-theme-light body #pclt-mg .spx-eggrow b{color:#1f3347 !important}
+html.pclt-theme-light body #pclt-mg .spx-eggrow.ok b{color:#16835a !important}
+html.pclt-theme-light body #pclt-mg .spx-eggnote{color:#5d7389 !important}
+html.pclt-theme-light body #pclt-mg .spx-tile-sub.two span{color:#8a5a00 !important}
+html.pclt-theme-light body #pclt-mg .spx-tile.sunny{border-color:#e0a11d !important;background:linear-gradient(160deg,#fff5d9,#fbe7b8) !important;box-shadow:0 0 0 1px rgba(224,161,29,.28) !important}
+html.pclt-theme-light body #pclt-mg .spx-tile.sunny:hover{border-color:#c98d13 !important;background:linear-gradient(160deg,#fff9e6,#fbe2a4) !important}
+html.pclt-theme-light body #pclt-mg .spx-tile.sunny .spx-tile-sub{color:#8a5a00 !important}
+html.pclt-theme-light body #pclt-mg .spx-dock.sunny{border-color:#e0a11d !important;background:linear-gradient(160deg,#fff5d9,#fbe7b8) !important;box-shadow:0 0 0 1px rgba(224,161,29,.24) !important}
+html.pclt-theme-light body #pclt-mg .spx-dock.sunny .spx-dock-sub{color:#8a5a00 !important}
+html.pclt-theme-light body #pclt-mg .spx-form.sunny{border-color:#e0a11d !important;background:linear-gradient(160deg,#fff5d9,#fbe7b8) !important;box-shadow:0 0 0 1px rgba(224,161,29,.28) !important}
+html.pclt-theme-light body #pclt-mg .spx-form.sunny .spx-fname{color:#4a3200 !important}
+html.pclt-theme-light body #pclt-mg .spx-form.sunny .spx-fsub,html.pclt-theme-light body #pclt-mg .spx-form.sunny .spx-fdetail{color:#7a5600 !important}
+html.pclt-theme-light body #pclt-mg .spx-form.sunny .spx-fnow.ok{color:#8a5a00 !important}
+html.pclt-theme-light body #pclt-mg .spx-form.sunny .spx-fico{border-color:#e3c27f;background:radial-gradient(circle at 50% 45%,#fffaf0 0,#f7e7c4 68%,#efd8a5 100%)}
+html.pclt-theme-light body #pclt-mg .chg-updb{background:#f1f6fc !important;border-bottom-color:#dfe8f2 !important}
+html.pclt-theme-light body #pclt-mg .chg-updb-msg{color:#5d7389 !important}
+html.pclt-theme-light body #pclt-mg .chg-updb-msg.ok{color:#16835a !important}
+html.pclt-theme-light body #pclt-mg .chg-updb-msg.warn{color:#9a6500 !important}
+html.pclt-theme-light body #pclt-mg .chg-updb-msg.err{color:#c0392b !important}
+html.pclt-theme-light body #pclt-mg .chg-updb-msg .chg-upd-open{color:#2f6fe4 !important}
 /* ===== Shared select control (global for all panel dropdowns) ===== */
 #pclt-mg select{
   -webkit-appearance:none !important; appearance:none !important;
@@ -8584,7 +9969,7 @@ html.pclt-theme-light body #pclt-mg .fg-b-close{ color:#966172 !important; }
 html.pclt-theme-light body #pclt-mg .fg-b-msg{ color:#a32945 !important; background:#fff0f3 !important; border-color:#f4c4d0 !important; }
 
 /* ===== end Scheme1 light theme ===== */
-`; function installStyle() { if (document.getElementById('pclt-lt-style')) return; var parent = document.head || document.documentElement; if (!parent) return; var st = document.createElement('style'); st.id = 'pclt-lt-style'; st.textContent = CSS; parent.appendChild(st); } function rowsFor(A, m) { var out = []; if (!m || !m.taste) return out; for (var i = 0; i < ORDER.length; i++) { var key = ORDER[i], mult = 1; try { mult = Number(A.TASTES.mult(m.taste, key)); } catch (e) { continue; } if (!isFinite(mult) || mult === 1) continue; var pct = Math.round((mult - 1) * 1000) / 10; if (Math.abs(pct) < 0.05) continue; out.push({ key: key, pct: pct }); } out.sort(function (a, b) { return (b.pct > 0) - (a.pct > 0); }); return out; } var BADGE_MOBILE_Q = '(max-width:900px),(pointer:coarse)'; var cellRO = null; function badgeMobile() { try { return window.matchMedia(BADGE_MOBILE_Q).matches; } catch (e) { return false; } } function fitBadgeCell(cell, n) { try { if (!cell || !badgeMobile()) { if (cell) { cell.style.removeProperty('--pclt-bar-h'); cell.style.removeProperty('--pclt-card-h'); } return; } var bar = 4 + n * 15; cell.style.setProperty('--pclt-bar-h', bar + 'px'); var w = Math.round(cell.getBoundingClientRect().width || 0); if (w > 0) cell.style.setProperty('--pclt-card-h', (w + bar) + 'px'); } catch (e) { } } function watchBadgeCell(cell) { try { if (!window.ResizeObserver) return; if (!cellRO) cellRO = new ResizeObserver(function (es) { for (var k = 0; k < es.length; k++) { var c = es[k].target, b = c && c.querySelector(':scope > .pclt-lt'); if (b) fitBadgeCell(c, Number(b.getAttribute('data-pclt-n')) || 1); } }); cellRO.observe(cell); } catch (e) { } } function paint() { installStyle(); ensureObserver(); var olds = document.querySelectorAll('.pclt-lt'); for (var oi = 0; oi < olds.length; oi++) { var old = olds[oi], host = old.parentNode; if (!host || !host.matches || !host.matches('#evt-lend .pc-cell[data-uid]')) old.remove(); } var A = window.__pcAPI, F = A && A.FriendLend, T = A && A.TASTES; if (!F || typeof F.mon !== 'function' || !T || typeof T.mult !== 'function') return; var cells = document.querySelectorAll('#evt-lend .pc-cell[data-uid]'); for (var i = 0; i < cells.length; i++) { var cell = cells[i], uid = cell.getAttribute('data-uid') || '', m = null; if (uid.indexOf('f:') !== 0) continue; try { m = F.mon(uid); } catch (e) { m = null; } var rows = rowsFor(A, m); var prior = cell.querySelector(':scope > .pclt-lt'); if (!rows.length) { if (prior) prior.remove(); try { cell.classList.remove('pclt-has'); cell.style.removeProperty('--pclt-bar-h'); cell.style.removeProperty('--pclt-card-h'); } catch (e) { } continue; } var sig = rows.map(function (r) { return r.key + (r.pct > 0 ? '+' : '') + r.pct; }).join('|'); if (prior && prior.getAttribute('data-pclt-sig') === sig) { fitBadgeCell(cell, rows.length); continue; } if (prior) prior.remove(); var box = document.createElement('span'); var words = rows.map(function (r) { var sign = r.pct > 0 ? '+' : '−'; return FULL[r.key] + ' ' + sign + Math.abs(r.pct) + '%'; }); box.className = 'pclt-lt'; box.title = '借用口味加成：' + words.join('、') + '（与自有宝可梦同样生效）'; box.setAttribute('role', 'img'); box.setAttribute('aria-label', box.title); box.setAttribute('data-pclt-sig', sig); box.setAttribute('data-pclt-n', String(rows.length)); for (var j = 0; j < rows.length; j++) { var r = rows[j], tag = document.createElement('span'); tag.className = 'pclt-lt-item ' + (r.pct > 0 ? 'pclt-lt-up' : 'pclt-lt-down'); tag.textContent = LABEL[r.key] + (r.pct > 0 ? '+' : '−') + Math.abs(r.pct) + '%'; box.appendChild(tag); } cell.appendChild(box); try { cell.classList.add('pclt-has'); } catch (e) { } fitBadgeCell(cell, rows.length); watchBadgeCell(cell); } } var timer = 0; var observer = null; function ensureObserver() { if (observer || !document.documentElement) return; try { observer = new MutationObserver(schedule); observer.observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { observer = null; } } function schedule() { if (timer) return; timer = setTimeout(function () { timer = 0; try { paint(); } catch (e) { } }, 30); } try { window.addEventListener('resize', schedule); window.addEventListener('orientationchange', schedule); } catch (e) { } schedule(); })(); (function () { 'use strict'; if (window.__pcFree) return; var REG = window.__pcRaid && window.__pcRaid.regions ? window.__pcRaid.regions() : []; var TASTES = [['', '无'], ['atk', '攻击'], ['def', '防御'], ['spa', '特攻'], ['spd', '特防'], ['spe', '速度']]; var host = null, root = null, state = { region: '', boss: '', diff: '', q: '', team: [], runs: 100, busy: false, status: '', result: null, reqId: null, gen: 0, gTasteLike: '', gTasteHate: '', clearAsk: false }; function api() { return window.__pcAPI || null; } function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); } function nm(id) { try { return window.__pcltMonName(id); } catch (e) { return String(id); } } function zones(region) { try { if (window.__pcRaid && window.__pcRaid.zones) return window.__pcRaid.zones(region) || []; } catch (e) { } var A = api(), L = A && A.LegendZones, out = []; if (!L || !region) return out; (L.ZONES || []).filter(function (z) { return z.region === region; }).forEach(function (z) { if (!Array.isArray(z.forms) || !z.forms.length) { out.push(z); return; } var bn = nm(z.id); z.forms.forEach(function (fid) { out.push(Object.assign({}, z, { id: Number(fid), zoneId: Number(z.id), formId: Number(fid), superLabel: bn + '（' + nm(Number(fid)) + '）' })); }); }); return out; } function diffAllowed(z, d) { try { if (window.__pcRaid && window.__pcRaid.diffAllowed) return window.__pcRaid.diffAllowed(z, d); } catch (e) { } d = Number(d); return !!z && (!z.noElite || d === 0 || (d === 6 && !!z.chromaOf)); } function targetInfo() { var A = api(), L = A && A.LegendZones, z = zones(state.region).filter(function (x) { return String(x.id) === String(state.boss); })[0], d = Number(state.diff); if (!z || state.diff === '' || !diffAllowed(z, d)) return null; var id = Number(z.id), level = Number(z.level) || 100, tier = d, tag = '普通', rank = 0, elite = 0, mcap = false, simTier = d; if (d > 0) { id = Number(z.formId) || Number(L.eliteFoe ? L.eliteFoe(z) : z.id) || id; level = 100; if (d === 6) { rank = 5; elite = 5; tag = '异色'; } else { rank = d; elite = d; tag = '精英 ' + d; } } else { id = Number(z.formId) || Number(L.foe ? L.foe(z) : z.id) || id; if (z.mega) { rank = 1; elite = 1; mcap = true; simTier = 7; tag = '超级'; } } var zoneId = Number(z.zoneId) || Number(z.id), keys = []; [zoneId, id].forEach(function (x) { var k = 'zone:' + x; if (keys.indexOf(k) < 0) keys.push(k); }); return { zone: z, zoneId: zoneId, tier: simTier, keys: keys, foeId: id, virtual: true, tag: tag }; } function tasteObj(like,hate) { if (!like && !hate) return null; var up = {}; if (like) up[like] = 25; return { h: hate || null, up: up, sw: {}, n: 1 }; } function monTaste(d) { if (d && d.tasteRaw) { try { return JSON.parse(JSON.stringify(d.tasteRaw)); } catch (e) { } } return tasteObj(d && d.tasteLike, d && d.tasteHate); } function tasteOptions(cur) { return (cur === '__mixed' ? '<option value="__mixed" selected disabled>混合</option>' : '') + TASTES.map(function (t) { return '<option value="' + t[0] + '"' + (cur === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join(''); } function teamTaste(key, fallbackKey) { if (!state.team.length) return state[fallbackKey] || ''; var vals = state.team.map(function (d) { return d[key] || ''; }); for (var i = 1; i < vals.length; i++) { if (vals[i] !== vals[0]) return '__mixed'; } return vals[0]; } function supportShinyPct(d) { var v = Number(d && d.supportShinyPct); if (!isFinite(v)) return 10; return Math.max(0, Math.min(20, Math.round(v))); } function shinyPct(d) { if (Number(d && d.supportPct) > 0) return supportShinyPct(d); try { var G = api().Game, reg = G.shinyRegion ? G.shinyRegion(Number(d.id)) : null, b = reg && G.shinyDex ? Number(G.shinyDex(reg).bonus) : 0; return isFinite(b) ? Math.round(b * 1000) / 10 : 0; } catch (e) { return 0; } } function previewMons() { var G = api().Game; return state.team.map(function (d) { var borrowed = Number(d.supportPct) > 0; var m = G.makeMon(Number(d.id), Number(d.level) || 100, { shiny: borrowed ? false : !!d.shiny }); m.rank = Number(d.rank) || 0; var mt = monTaste(d); if (mt) m.taste = mt; if (borrowed) m.statMult = (1 + Number(d.supportPct) / 100) * (d.shiny ? (1 + supportShinyPct(d) / 100) : 1); return m; }); } function checkMons(tm, ti) { var G = api().Game, i, j, m, k, keys = {}; var megaN = 0; for (i = 0; i < tm.length; i++) { try { var FF = window.__pcAPI && window.__pcAPI.FORMS; if ((FF && FF.isMega && FF.isMega(tm[i].id)) || (G.isMegaMon && G.isMegaMon(tm[i]))) megaN++; } catch (e) { } } if (megaN > 1) return '最多只能上阵1只超级宝可梦'; for (i = 0; i < tm.length; i++) for (j = 0; j < i; j++) { try { if (G.teamApart && G.teamApart(tm[i], tm[j])) return '队伍不符合游戏上阵限制（如MEGA等互斥形态）'; } catch (e) { } } var elite = !!(ti && (Number(ti.tier) > 0 || (ti.zone && ti.zone.mega))); if (elite && G.isLegend) { var lg = 0; for (i = 0; i < tm.length; i++) if (G.isLegend(tm[i].id)) lg++; if (lg > 1) return '当前难度最多上阵1只传说宝可梦'; } for (i = 0; i < tm.length; i++) { m = tm[i]; k = null; try { k = elite && G.speciesOf ? G.speciesOf(m) : (G.beingOf ? G.beingOf(m) : null); } catch (e) { } if (k != null) { if (keys[k]) return '同种宝可梦只能上阵1只'; keys[k] = 1; } } return ''; } function isRaidBusy() { try { return !!(window.__pcRaid && window.__pcRaid.busy && window.__pcRaid.busy()); } catch (e) { return false; } } function teamError() { if (!state.team.length) return '请先添加宝可梦'; if (state.team.length > 6) return '最多上阵6只宝可梦'; for (var tii = 0; tii < state.team.length; tii++) { var tmi = state.team[tii]; if (!tmi.tasteRaw && tmi.tasteLike && tmi.tasteHate && tmi.tasteLike === tmi.tasteHate) return '喜欢和讨厌不能选择同一种口味'; } if (state.team.filter(function (d) { return Number(d.supportPct) > 0; }).length > 1) return '助战加成只能指定1只宝可梦'; try { return checkMons(previewMons(), targetInfo()); } catch (e) { return ''; } } function addError(id) { try { var tm = previewMons(), G = api().Game, m = G.makeMon(Number(id), 100, { shiny: false }); m.rank = 5; tm.push(m); return checkMons(tm, targetInfo()); } catch (e) { return ''; } } function freeTopName(res) {
+`; function installStyle() { if (document.getElementById('pclt-lt-style')) return; var parent = document.head || document.documentElement; if (!parent) return; var st = document.createElement('style'); st.id = 'pclt-lt-style'; st.textContent = CSS; parent.appendChild(st); } function rowsFor(A, m) { var out = []; if (!m || !m.taste) return out; for (var i = 0; i < ORDER.length; i++) { var key = ORDER[i], mult = 1; try { mult = Number(A.TASTES.mult(m.taste, key)); } catch (e) { continue; } if (!isFinite(mult) || mult === 1) continue; var pct = Math.round((mult - 1) * 1000) / 10; if (Math.abs(pct) < 0.05) continue; out.push({ key: key, pct: pct }); } out.sort(function (a, b) { return (b.pct > 0) - (a.pct > 0); }); return out; } var BADGE_MOBILE_Q = '(max-width:900px),(pointer:coarse)'; var cellRO = null; function badgeMobile() { try { return window.matchMedia(BADGE_MOBILE_Q).matches; } catch (e) { return false; } } function fitBadgeCell(cell, n) { try { if (!cell || !badgeMobile()) { if (cell) { cell.style.removeProperty('--pclt-bar-h'); cell.style.removeProperty('--pclt-card-h'); } return; } var bar = 4 + n * 15; cell.style.setProperty('--pclt-bar-h', bar + 'px'); var w = Math.round(cell.getBoundingClientRect().width || 0); if (w > 0) cell.style.setProperty('--pclt-card-h', (w + bar) + 'px'); } catch (e) { } } function watchBadgeCell(cell) { try { if (!window.ResizeObserver) return; if (!cellRO) cellRO = new ResizeObserver(function (es) { for (var k = 0; k < es.length; k++) { var c = es[k].target, b = c && c.querySelector(':scope > .pclt-lt'); if (b) fitBadgeCell(c, Number(b.getAttribute('data-pclt-n')) || 1); } }); cellRO.observe(cell); } catch (e) { } } function paint() { installStyle(); ensureObserver(); var olds = document.querySelectorAll('.pclt-lt'); for (var oi = 0; oi < olds.length; oi++) { var old = olds[oi], host = old.parentNode; if (!host || !host.matches || !host.matches('#evt-lend .pc-cell[data-uid]')) old.remove(); } var A = window.__pcAPI, F = A && A.FriendLend, T = A && A.TASTES; if (!F || typeof F.mon !== 'function' || !T || typeof T.mult !== 'function') return; var cells = document.querySelectorAll('#evt-lend .pc-cell[data-uid]'); for (var i = 0; i < cells.length; i++) { var cell = cells[i], uid = cell.getAttribute('data-uid') || '', m = null; if (uid.indexOf('f:') !== 0) continue; try { m = F.mon(uid); } catch (e) { m = null; } var rows = rowsFor(A, m); var prior = cell.querySelector(':scope > .pclt-lt'); if (!rows.length) { if (prior) prior.remove(); try { cell.classList.remove('pclt-has'); cell.style.removeProperty('--pclt-bar-h'); cell.style.removeProperty('--pclt-card-h'); } catch (e) { } continue; } var sig = rows.map(function (r) { return r.key + (r.pct > 0 ? '+' : '') + r.pct; }).join('|'); if (prior && prior.getAttribute('data-pclt-sig') === sig) { fitBadgeCell(cell, rows.length); continue; } if (prior) prior.remove(); var box = document.createElement('span'); var words = rows.map(function (r) { var sign = r.pct > 0 ? '+' : '−'; return FULL[r.key] + ' ' + sign + Math.abs(r.pct) + '%'; }); box.className = 'pclt-lt'; box.title = '借用口味加成：' + words.join('、') + '（与自有宝可梦同样生效）'; box.setAttribute('role', 'img'); box.setAttribute('aria-label', box.title); box.setAttribute('data-pclt-sig', sig); box.setAttribute('data-pclt-n', String(rows.length)); for (var j = 0; j < rows.length; j++) { var r = rows[j], tag = document.createElement('span'); tag.className = 'pclt-lt-item ' + (r.pct > 0 ? 'pclt-lt-up' : 'pclt-lt-down'); tag.textContent = LABEL[r.key] + (r.pct > 0 ? '+' : '−') + Math.abs(r.pct) + '%'; box.appendChild(tag); } cell.appendChild(box); try { cell.classList.add('pclt-has'); } catch (e) { } fitBadgeCell(cell, rows.length); watchBadgeCell(cell); } } var timer = 0; var observer = null; function ensureObserver() { if (observer || !document.documentElement) return; try { observer = new MutationObserver(schedule); observer.observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { observer = null; } } function schedule() { if (timer) return; timer = setTimeout(function () { timer = 0; try { paint(); } catch (e) { } }, 30); } try { window.addEventListener('resize', schedule); window.addEventListener('orientationchange', schedule); } catch (e) { } schedule(); })(); (function () { 'use strict'; if (window.__pcFree) return; var REG = window.__pcRaid && window.__pcRaid.regions ? window.__pcRaid.regions() : []; var TASTES = [['', '无'], ['atk', '攻击'], ['def', '防御'], ['spa', '特攻'], ['spd', '特防'], ['spe', '速度']]; var host = null, root = null, state = { region: '', boss: '', diff: '', q: '', team: [], runs: 100, busy: false, status: '', result: null, reqId: null, gen: 0, gTasteLike: '', gTasteHate: '', clearAsk: false }; function api() { return window.__pcAPI || null; } function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); } function nm(id) { try { return window.__pcltMonName(id); } catch (e) { return String(id); } } function zones(region) { try { if (window.__pcRaid && window.__pcRaid.zones) return window.__pcRaid.zones(region) || []; } catch (e) { } var A = api(), L = A && A.LegendZones, out = []; if (!L || !region) return out; (L.ZONES || []).filter(function (z) { return z.region === region; }).forEach(function (z) { if (!Array.isArray(z.forms) || !z.forms.length) { out.push(z); return; } var bn = nm(z.id); z.forms.forEach(function (fid) { out.push(Object.assign({}, z, { id: Number(fid), zoneId: Number(z.id), formId: Number(fid), superLabel: bn + '（' + nm(Number(fid)) + '）' })); }); }); return out; } function diffAllowed(z, d) { try { if (window.__pcRaid && window.__pcRaid.diffAllowed) return window.__pcRaid.diffAllowed(z, d); } catch (e) { } d = Number(d); return !!z && (!z.noElite || d === 0 || (d === 6 && !!z.chromaOf)); } function targetInfo() { var A = api(), L = A && A.LegendZones, z = zones(state.region).filter(function (x) { return String(x.id) === String(state.boss); })[0], d = Number(state.diff); if (!z || state.diff === '' || !diffAllowed(z, d)) return null; var id = Number(z.id), tag = '普通', simTier = d; if (d > 0) { id = Number(z.formId) || Number(L.eliteFoe ? L.eliteFoe(z) : z.id) || id; tag = d === 6 ? '异色' : ('精英 ' + d); } else { id = Number(z.formId) || Number(L.foe ? L.foe(z) : z.id) || id; if (z.mega) { simTier = 7; tag = '超级'; } } var zoneId = Number(z.zoneId) || Number(z.id), keys = []; [zoneId, id].forEach(function (x) { var k = 'zone:' + x; if (keys.indexOf(k) < 0) keys.push(k); }); return { zone: z, zoneId: zoneId, tier: simTier, keys: keys, foeId: id, virtual: true, tag: tag }; } function tasteObj(like,hate) { if (!like && !hate) return null; var up = {}; if (like) up[like] = 25; return { h: hate || null, up: up, sw: {}, n: 1 }; } function monTaste(d) { if (d && d.tasteRaw) { try { return JSON.parse(JSON.stringify(d.tasteRaw)); } catch (e) { } } return tasteObj(d && d.tasteLike, d && d.tasteHate); } function tasteOptions(cur) { return (cur === '__mixed' ? '<option value="__mixed" selected disabled>混合</option>' : '') + TASTES.map(function (t) { return '<option value="' + t[0] + '"' + (cur === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join(''); } function teamTaste(key, fallbackKey) { if (!state.team.length) return state[fallbackKey] || ''; var vals = state.team.map(function (d) { return d[key] || ''; }); for (var i = 1; i < vals.length; i++) { if (vals[i] !== vals[0]) return '__mixed'; } return vals[0]; } function supportShinyPct(d) { var v = Number(d && d.supportShinyPct); if (!isFinite(v)) return 10; return Math.max(0, Math.min(20, Math.round(v))); } function shinyPct(d) { if (Number(d && d.supportPct) > 0) return supportShinyPct(d); try { var G = api().Game, reg = G.shinyRegion ? G.shinyRegion(Number(d.id)) : null, b = reg && G.shinyDex ? Number(G.shinyDex(reg).bonus) : 0; return isFinite(b) ? Math.round(b * 1000) / 10 : 0; } catch (e) { return 0; } } function previewMons() { var G = api().Game; return state.team.map(function (d) { var borrowed = Number(d.supportPct) > 0; var m = G.makeMon(Number(d.id), Number(d.level) || 100, { shiny: borrowed ? false : !!d.shiny }); m.rank = Number(d.rank) || 0; var mt = monTaste(d); if (mt) m.taste = mt; if (borrowed) m.statMult = (1 + Number(d.supportPct) / 100) * (d.shiny ? (1 + supportShinyPct(d) / 100) : 1); return m; }); } function checkMons(tm, ti) { var G = api().Game, i, j, m, k, keys = {}; var megaN = 0; for (i = 0; i < tm.length; i++) { try { var FF = window.__pcAPI && window.__pcAPI.FORMS; if ((FF && FF.isMega && FF.isMega(tm[i].id)) || (G.isMegaMon && G.isMegaMon(tm[i]))) megaN++; } catch (e) { } } if (megaN > 1) return '最多只能上阵1只超级宝可梦'; for (i = 0; i < tm.length; i++) for (j = 0; j < i; j++) { try { if (G.teamApart && G.teamApart(tm[i], tm[j])) return '队伍不符合游戏上阵限制（如MEGA等互斥形态）'; } catch (e) { } } var elite = !!(ti && (Number(ti.tier) > 0 || (ti.zone && ti.zone.mega))); if (elite && G.isLegend) { var lg = 0; for (i = 0; i < tm.length; i++) if (G.isLegend(tm[i].id)) lg++; if (lg > 1) return '当前难度最多上阵1只传说宝可梦'; } for (i = 0; i < tm.length; i++) { m = tm[i]; k = null; try { k = elite && G.speciesOf ? G.speciesOf(m) : (G.beingOf ? G.beingOf(m) : null); } catch (e) { } if (k != null) { if (keys[k]) return '同种宝可梦只能上阵1只'; keys[k] = 1; } } return ''; } function isRaidBusy() { try { return !!(window.__pcRaid && window.__pcRaid.busy && window.__pcRaid.busy()); } catch (e) { return false; } } function teamError() { if (!state.team.length) return '请先添加宝可梦'; if (state.team.length > 6) return '最多上阵6只宝可梦'; for (var tii = 0; tii < state.team.length; tii++) { var tmi = state.team[tii]; if (!tmi.tasteRaw && tmi.tasteLike && tmi.tasteHate && tmi.tasteLike === tmi.tasteHate) return '喜欢和讨厌不能选择同一种口味'; } if (state.team.filter(function (d) { return Number(d.supportPct) > 0; }).length > 1) return '助战加成只能指定1只宝可梦'; try { return checkMons(previewMons(), targetInfo()); } catch (e) { return ''; } } function addError(id) { try { var tm = previewMons(), G = api().Game, m = G.makeMon(Number(id), 100, { shiny: false }); m.rank = 5; tm.push(m); return checkMons(tm, targetInfo()); } catch (e) { return ''; } } function freeTopName(res) {
 var arr = res && res.topDmg; if (!arr || !arr.length) return '';
 var best = null, bestC = 0, bestD = 0;
 for (var i = 0; i < arr.length; i++) { var it = arr[i]; if (!it) continue; var c = Number(it.count) || 0; if (!c) continue; var d = Number(it.damage) || 0; if (!best || c > bestC || (c === bestC && d > bestD)) { best = it; bestC = c; bestD = d; } }
@@ -8832,10 +10217,10 @@ if (!S.queue.length && !hasActive()) scheduleIdleTrim();
 }
 function request(name, args, opts) { var id = S.seq++; var req = { id: id, name: name, args: args || {}, onProgress: opts && opts.onProgress, resolve: null, reject: null }; var p = new Promise(function (resolve, reject) { req.resolve = resolve; req.reject = reject; }); p.requestId = id; S.queue.push(req); cancelIdleTrim(); pump(); return p; }
 function cancel(id) { if (Array.isArray(id)) { id.__cancelled = true; var n = 0; id.forEach(function (x) { if (cancel(x)) n++; }); return n > 0; } for (var i = 0; i < S.queue.length; i++) if (S.queue[i].id === id) { try { S.queue.splice(i, 1)[0].reject(new Error('已停止')); } catch (e) { } return true; } var slot = S.slots.find(function (s) { return s.busy && s.busy.id === id; }); if (slot) { var t = slot.busy; slot.busy = null; try { t.reject(new Error('已停止')); } catch (e) { } dropSlot(slot); return true; } return false; }
-function ensure() { var max = maxCount(); if (!S.slots.some(function (s) { return s.ready; })) { var s = makeSlot(); return startSlot(s).then(function () { return s.w; }); } var a = S.slots.find(function (s) { return s.ready; }); return Promise.resolve(a.w); }
+function ensure() { if (!S.slots.some(function (s) { return s.ready; })) { var s = makeSlot(); return startSlot(s).then(function () { return s.w; }); } var a = S.slots.find(function (s) { return s.ready; }); return Promise.resolve(a.w); }
 window.__pcltSim = { request: request, cancel: cancel, ensure: ensure, isBusy: function () { return S.queue.length > 0 || S.slots.some(function (s) { return !!s.busy || !!s.starting; }); }, setMax: function () { trim(); pump(); }, trimTo: function (limit) { trim(limit); } };
 })();
-(function () { 'use strict'; var sim = window.__pcltSim; if (!sim || sim.__candyV5) return; var raw = sim.request.bind(sim); function maxW() { try { return Math.max(1, Math.min(200, Number(window.__pcltParallel && window.__pcltParallel.get()) || 1)); } catch (e) { return 1; } } function withArgs(args, extra) { return Object.assign({}, args, extra); } function progress(opts, label) { if (opts && opts.onProgress) { try { opts.onProgress({ label: label }); } catch (e) { } } } function cancelIds(ids) { ids.forEach(function (id) { try { sim.cancel(id); } catch (e) { } }); } function addEval(map, c) { var key = c.uids.join('|'); if (!map[key]) map[key] = { uids: c.uids, floors: [], source: c.source, idx: c.idx, team: c.team }; map[key].floors.push(Number(c.floors) || 0); if (!map[key].team && c.team) map[key].team = c.team; } sim.request = function (name, args, opts) { if (name !== 'candy') return raw(name, args, opts); var n = maxW(), ids = [], candyT0 = Date.now(); progress(opts, n > 1 ? '准备糖果候选…总流程约1-2分钟。' : '初筛候选中（每支2次）…'); var catP = raw('candy', withArgs(args, { _catalogOnly: true }), {}); ids.push(catP.requestId); var out = catP.then(function (cat) { if (!cat || !cat._candyCatalog || !cat._candyCatalog.length) return { error: (cat && cat.error) || '没有糖果候选' }; var catalog = cat._candyCatalog; var firstTasks = [], done = 0, total = catalog.length * 2; catalog.forEach(function (c, ci) { [1, 2].forEach(function (sd) { firstTasks.push({ uids: c.uids, seed: sd, source: c.source, idx: ci }); }); }); var q = firstTasks.slice(), map = {}; function next() { if (!q.length) return Promise.resolve(); var t = q.shift(); var p = raw('candy', withArgs(args, { shards: 1, shard: 0, seed: t.seed, seeds: [t.seed], finalists: [t.uids], _evalIndex: t.idx, _evalSource: t.source }), {}); ids.push(p.requestId); return p.then(function (r) { if (r && r._candidates && r._candidates.length) { var c = r._candidates[0]; c.team = c.team || (r.team || null); addEval(map, c); } else if (r && r.error) throw new Error(r.error); done++; progress(opts, '并行初筛中… 已完成 ' + done + '/' + total + ' 次'); }).then(next); } var lanes = []; for (var w = 0; w < Math.min(n, firstTasks.length); w++) lanes.push(next()); return Promise.all(lanes).then(function () { var list = Object.keys(map).map(function (k) { return map[k]; }); list.forEach(function (g) { g.avg = g.floors.reduce(function (a, b) { return a + b; }, 0) / g.floors.length; }); list.sort(function (a, b) { return b.avg - a.avg || a.idx - b.idx; }); if (!list.length) return { error: '糖果工厂模拟没有返回结果' }; var finalists = list.slice(0, Math.min(3, list.length)); var tasks = [], finalMap = {}; finalists.forEach(function (f) { finalMap[f.uids.join('|')] = { uids: f.uids, floors: f.floors.slice(), source: f.source, idx: f.idx, team: f.team }; for (var seedNo = 3; seedNo <= 8; seedNo++) tasks.push({ f: f, seed: seedNo }); }); var q2 = tasks.slice(), done2 = 0, total2 = tasks.length; progress(opts, '初筛完成：前' + finalists.length + '支各补测6次（合计8次）…'); function next2() { if (!q2.length) return Promise.resolve(); var t = q2.shift(); var p = raw('candy', withArgs(args, { shards: 1, shard: 0, seed: t.seed, seeds: [t.seed], finalists: [t.f.uids], _evalIndex: t.f.idx, _evalSource: t.f.source }), {}); ids.push(p.requestId); return p.then(function (r) { if (r && r._candidates && r._candidates.length) { var c = r._candidates[0]; c.team = c.team || (r.team || null); addEval(finalMap, c); } else if (r && r.error) throw new Error(r.error); done2++; progress(opts, '并行复测中… 已完成 ' + done2 + '/' + total2 + ' 次'); }).then(next2); } var lanes2 = []; for (var w2 = 0; w2 < Math.min(n, tasks.length); w2++) lanes2.push(next2()); return Promise.all(lanes2).then(function () { var ranked = finalists.map(function (f) { return finalMap[f.uids.join('|')]; }); ranked.forEach(function (f) { f.avg = f.floors.reduce(function (a, b) { return a + b; }, 0) / f.floors.length; }); ranked.sort(function (a, b) { return b.avg - a.avg || a.idx - b.idx; }); var best = ranked[0]; if (!best) return { error: '糖果工厂复测没有返回结果' }; var cur = null; list.forEach(function (f) { if (f.source === 'current') cur = Math.round(f.avg * 10) / 10; }); return { mode: 'quick', floors: Math.round(best.avg * 10) / 10, minFloor: Math.min.apply(null, best.floors), maxFloor: Math.max.apply(null, best.floors), runs: best.floors.length, screenRuns: 2, tested: list.length, finalists: ranked.length, currentFloor: cur, team: best.team || null, wallMs: Date.now() - candyT0 }; }); }); }); out.requestId = ids; out.catch(function () { cancelIds(ids); }); return out; }; sim.__candyV5 = true; })(); (function(){ if(window.__pcltUnderRequest) return; window.__pcltUnderRequest=function(args,onProgress){ var sim=window.__pcltSim, n=Math.min(16,window.__pcltParallel?window.__pcltParallel.get():1), underT0=Date.now(); var rawUnderProgress=onProgress, lastUnderProgress=''; function emitUnderProgress(msg){ var label=msg&&msg.label; if(!label||label===lastUnderProgress) return; lastUnderProgress=label; if(rawUnderProgress){ try{ rawUnderProgress({label:label}); }catch(e){ } } } try { var ua=String(navigator.userAgent||''); var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); if(ios) n=Math.min(n,4); else if(!/Android/i.test(ua) && window.__pcltParallel && window.__pcltParallel.isPhone && window.__pcltParallel.isPhone()) n=Math.min(n,4); if(n<8 && sim && typeof sim.trimTo==='function') sim.trimTo(n); } catch(e) { } if(n<=1){var singleP=sim.request('under',args,{onProgress:onProgress});return singleP.then(function(r){if(r&&!r.error)r.wallMs=Date.now()-underT0;return r;});} var ids=[], soloRows=null, staticPlan=null, outline=function(m,prefix){if(onProgress&&m&&m.label)emitUnderProgress({label:prefix+m.label});}; if(onProgress)emitUnderProgress({label:'并行准备单只宝可梦初筛…'}); var sp=sim.request('under',Object.assign({},args,{_soloPlanOnly:true}),{}); ids.push(sp.requestId); var pre=sp.then(function(spl){ if(ids.__cancelled)throw new Error('已停止'); if(!spl||spl.error)return {error:(spl&&spl.error)||'单只初筛准备失败'}; staticPlan=spl._staticPlan||null; var mons=spl._soloPlan||[]; if(!mons.length)return {error:'找不到候选宝可梦'}; var sh=Math.min(n,mons.length),chs=[]; for(var i=0;i<sh;i++)chs.push([]); for(var j=0;j<mons.length;j++)chs[j%sh].push(mons[j]); var sd=0; var sj=chs.map(function(ch,i){var p=sim.request('under',Object.assign({},args,{_soloEval:ch,_staticPlan:staticPlan}),{});ids.push(p.requestId);return p.then(function(r){sd++;if(onProgress)emitUnderProgress({label:'并行单只初筛… '+sd+'/'+sh+'组'});return r;});}); return Promise.all(sj).then(function(rs){var sm={},er=null;rs.forEach(function(r){if(r&&r.error)er=r.error;if(r&&r._soloRows)r._soloRows.forEach(function(x){sm[x.uid]=x;});});if(!Object.keys(sm).length)return {error:er||'单只初筛失败'};return {map:sm};});}); var scan=pre.then(function(sr){ if(ids.__cancelled)throw new Error('已停止'); if(!sr||sr.error)return sr; soloRows=sr.map; if(onProgress)emitUnderProgress({label:'单只初筛完成，并行准备候选队伍…'}); var p=sim.request('under',Object.assign({},args,{_scanOnly:true,_soloResults:sr.map,_staticPlan:staticPlan}),{onProgress:function(m){outline(m,'并行准备 · ');}});ids.push(p.requestId);return p; }); var outer=scan.then(function(plan){ if(ids.__cancelled)throw new Error('已停止'); if(!plan||plan.error)return plan; var teams=plan.teams||[]; if(!teams.length)return {error:'没有合法的三人队伍'}; var sh=Math.min(n,teams.length), chunks=[]; for(var i=0;i<sh;i++)chunks.push([]); for(var t=0;t<teams.length;t++)chunks[t%sh].push({uids:teams[t],ord:t}); var screenDone=[], screenProg=0; var sreq=chunks.map(function(ch,i){var p=sim.request('under',Object.assign({},args,{_evalTeams:ch.map(function(x){return x.uids;}),_screenOnly:true,_soloResults:soloRows,_staticPlan:staticPlan}),{onProgress:function(m){ if(m&&m.label){var dm=String(m.label).match(/单种子初筛候选队伍 (\d+)\/(\d+)/); if(dm) screenDone[i]=Number(dm[1])||0; var sdsum=0; for(var sdz=0;sdz<screenDone.length;sdz++) sdsum+=Number(screenDone[sdz])||0; if(onProgress)emitUnderProgress({label:'并行初筛候选队伍… 已完成 '+sdsum+'/'+teams.length+' 支'}); } }});ids.push(p.requestId);return p;}); return Promise.all(sreq).then(function(rs){ if(ids.__cancelled)throw new Error('已停止'); var rows=[],err=null; for(var z=0;z<rs.length;z++){var rr=rs[z];if(!rr||rr.error){if(rr&&rr.error&&!err)err=rr.error;continue;}for(var j=0;j<(rr.rows||[]).length;j++){var r=rr.rows[j];r._ord=chunks[z][j].ord;rows.push(r);}} if(!rows.length)return {error:err||'地下候选初筛失败'}; var metric=function(r){return Number(r.floors)||0;}; rows.sort(function(x,y){var d=metric(y)-metric(x);if(d)return d;d=Number(y.floors||0)-Number(x.floors||0);if(d)return d;d=(Number(y.loot&&y.loot.value)||0)-(Number(x.loot&&x.loot.value)||0);if(d)return d;d=Number(y.borrowed||0)-Number(x.borrowed||0);if(d)return d;return x._ord-y._ord;}); var top=rows.slice(0,3).map(function(r){return r.uids;}); if(onProgress)emitUnderProgress({label:'并行复测全局前'+top.length+'名…'}); var runCount=Math.max(1,Math.min(60,Number(args.avgRuns)||20)); var per=Math.max(1,Math.min(runCount,Math.floor(n/top.length))); var taskSpecs=[]; for(var fi=0;fi<top.length;fi++){var groups=[];for(var gi=0;gi<per;gi++)groups.push([]);for(var si=0;si<runCount;si++)groups[si%per].push(si+2);groups.forEach(function(grp){taskSpecs.push({fi:fi,seeds:grp});});} if(onProgress)emitUnderProgress({label:'并行复测全局前'+top.length+'名 · '+taskSpecs.length+'路分片…'}); var valDone=[], valTotal=runCount*top.length; var vreq=taskSpecs.map(function(task,ti){var p=sim.request('under',Object.assign({},args,{_quickValidate:true,_validationTeam:top[task.fi],_validationSeeds:task.seeds,_staticPlan:staticPlan}),{onProgress:function(m){ if(m&&m.label){var vm=String(m.label).match(/复测种子 (\d+)\/(\d+)/); if(vm) valDone[ti]=Number(vm[1])||0; var vdsum=0; for(var vdz=0;vdz<valDone.length;vdz++) vdsum+=Number(valDone[vdz])||0; if(onProgress)emitUnderProgress({label:'并行复测… 已完成 '+vdsum+'/'+valTotal+' 次（前'+top.length+'名）'}); } }});ids.push(p.requestId);return p;}); return Promise.all(vreq).then(function(vs){ if(ids.__cancelled)throw new Error('已停止'); if(onProgress)emitUnderProgress({label:'并行合并复测种子…'}); var merged=[]; for(var fii=0;fii<top.length;fii++){ var parts=[];for(var ti=0;ti<taskSpecs.length;ti++)if(taskSpecs[ti].fi===fii){if(vs[ti]&&!vs[ti].error)parts.push(vs[ti]);} if(!parts.length)continue; var raw=[];parts.forEach(function(pp){var arr=pp.rawRuns||[];for(var ri=0;ri<arr.length;ri++)raw.push({seed:Number(pp.seeds[ri]),floors:Number(arr[ri].floors)||0,loot:arr[ri].loot});}); raw.sort(function(x,y){return x.seed-y.seed;}); var nr=raw.length; var sumF=0,sumF2=0,sumV=0,sumV2=0,worst=Infinity,bestF=0,worstV=Infinity; var sl={value:0,money:0,shards:0,geodes:[],rareCandy:0,fossils:0,plates:0}; var glen=(raw[0].loot.geodes||[]).length; for(var gz=0;gz<glen;gz++)sl.geodes[gz]=0; for(var rr=0;rr<nr;rr++){var fl=raw[rr].floors,lo=raw[rr].loot;sumF+=fl;sumF2+=fl*fl;var vv=Number(lo.value)||0;sumV+=vv;sumV2+=vv*vv;if(fl<worst)worst=fl;if(fl>bestF)bestF=fl;var wv=Number(lo.value)||0;if(wv<worstV)worstV=wv;sl.value+=vv;sl.money+=Number(lo.money)||0;sl.shards+=Number(lo.shards)||0;sl.rareCandy+=Number(lo.rareCandy)||0;sl.fossils+=Number(lo.fossils)||0;sl.plates+=Number(lo.plates)||0;for(var gz2=0;gz2<glen;gz2++)sl.geodes[gz2]+=Number((lo.geodes||[])[gz2])||0;} var meanF=sumF/nr,meanV=sumV/nr,stdFR=Math.sqrt(Math.max(0,sumF2/nr-meanF*meanF)),stdVR=Math.sqrt(Math.max(0,sumV2/nr-meanV*meanV)); var riskFR=meanF-0.5*stdFR,riskVR=meanV-0.5*stdVR; var avgL={value:Math.round(sl.value/nr*100)/100,money:Math.round(sl.money/nr),shards:Math.round(sl.shards/nr*10)/10,geodes:sl.geodes.map(function(x){return Math.round(x/nr*10)/10;}),rareCandy:Math.round(sl.rareCandy/nr*10)/10,fossils:Math.round(sl.fossils/nr*10)/10,plates:Math.round(sl.plates/nr*10)/10,bonus:parts[0].loot&&parts[0].loot.bonus||0}; var base=Object.assign({},parts[0]); base.avgRuns=nr;base.seeds=raw.map(function(x){return x.seed;});base.floors=Math.round(meanF*10)/10;base.avgFloors=base.floors;base.worst=worst;base.bestFloors=bestF;base.worstValue=Math.round(worstV*100)/100;base.stdFloors=Math.round(stdFR*10)/10;base.stdValue=Math.round(stdVR*100)/100;base.riskFloors=Math.round(riskFR*10)/10;base.riskValue=Math.round(riskVR*100)/100;base.risk=riskFR;base.loot=avgL;base.lootValue=avgL.value;base.riskScore=base.risk;base.ranked=[];base.floorRuns=raw.map(function(x){return x.floors;});base.valueRuns=raw.map(function(x){return x.loot.value;});merged.push(base); } if(!merged.length)return {error:'地下探险模拟失败'}; var pool=merged; pool.sort(function(a,b){var d=Number(b.risk||0)-Number(a.risk||0);if(d)return d;d=Number(b.floors||0)-Number(a.floors||0);if(d)return d;d=Number(b.lootValue||0)-Number(a.lootValue||0);if(d)return d;return Number(b.borrowed||0)-Number(a.borrowed||0);});var underBest=pool[0];if(underBest)underBest.wallMs=Date.now()-underT0;return underBest; }); }); }); outer.requestId=ids; return outer; }; })();   (function(){function syncFreeTab(){var b=document.querySelector('#pclt-mg .m-tab[data-tab="free"]');if(b){if(b.disabled)b.disabled=false;b.style.opacity='';b.style.pointerEvents='';b.title='';}try{if(window.__pcFree&&window.__pcFree.syncRaidBusy)window.__pcFree.syncRaidBusy();}catch(e){}}function syncParallelLock(){var busy=false;try{busy=!!(window.__pcltSim&&typeof window.__pcltSim.isBusy==='function'&&window.__pcltSim.isBusy());}catch(e){}var btns=document.querySelectorAll('#pclt-mg [data-set-parallel-tier]');btns.forEach(function(b){if(b.disabled!==busy)b.disabled=busy;b.style.opacity=busy?'.45':'';b.style.cursor=busy?'default':'';});}function syncPanelLocks(){syncFreeTab();syncParallelLock();}setInterval(syncPanelLocks,500);try{syncPanelLocks();}catch(e){}})();
+(function () { 'use strict'; var sim = window.__pcltSim; if (!sim || sim.__candyV5) return; var raw = sim.request.bind(sim); function maxW() { try { return Math.max(1, Math.min(200, Number(window.__pcltParallel && window.__pcltParallel.get()) || 1)); } catch (e) { return 1; } } function withArgs(args, extra) { return Object.assign({}, args, extra); } function progress(opts, label) { if (opts && opts.onProgress) { try { opts.onProgress({ label: label }); } catch (e) { } } } function cancelIds(ids) { ids.forEach(function (id) { try { sim.cancel(id); } catch (e) { } }); } function addEval(map, c) { var key = c.uids.join('|'); if (!map[key]) map[key] = { uids: c.uids, floors: [], source: c.source, idx: c.idx, team: c.team }; map[key].floors.push(Number(c.floors) || 0); if (!map[key].team && c.team) map[key].team = c.team; } sim.request = function (name, args, opts) { if (name !== 'candy') return raw(name, args, opts); var n = maxW(), ids = [], candyT0 = Date.now(); progress(opts, n > 1 ? '准备糖果候选…总流程约1-2分钟。' : '初筛候选中（每支2次）…'); var catP = raw('candy', withArgs(args, { _catalogOnly: true }), {}); ids.push(catP.requestId); var out = catP.then(function (cat) { if (!cat || !cat._candyCatalog || !cat._candyCatalog.length) return { error: (cat && cat.error) || '没有糖果候选' }; var catalog = cat._candyCatalog; var firstTasks = [], done = 0, total = catalog.length * 2; catalog.forEach(function (c, ci) { [1, 2].forEach(function (sd) { firstTasks.push({ uids: c.uids, seed: sd, source: c.source, idx: ci }); }); }); var q = firstTasks.slice(), map = {}; function next() { if (!q.length) return Promise.resolve(); var t = q.shift(); var p = raw('candy', withArgs(args, { shards: 1, shard: 0, seed: t.seed, seeds: [t.seed], finalists: [t.uids], _evalIndex: t.idx, _evalSource: t.source }), {}); ids.push(p.requestId); return p.then(function (r) { if (r && r._candidates && r._candidates.length) { var c = r._candidates[0]; c.team = c.team || (r.team || null); addEval(map, c); } else if (r && r.error) throw new Error(r.error); done++; progress(opts, '并行初筛中… 已完成 ' + done + '/' + total + ' 次'); }).then(next); } var lanes = []; for (var w = 0; w < Math.min(n, firstTasks.length); w++) lanes.push(next()); return Promise.all(lanes).then(function () { var list = Object.keys(map).map(function (k) { return map[k]; }); list.forEach(function (g) { g.avg = g.floors.reduce(function (a, b) { return a + b; }, 0) / g.floors.length; }); list.sort(function (a, b) { return b.avg - a.avg || a.idx - b.idx; }); if (!list.length) return { error: '糖果工厂模拟没有返回结果' }; var finalists = list.slice(0, Math.min(3, list.length)); var tasks = [], finalMap = {}; finalists.forEach(function (f) { finalMap[f.uids.join('|')] = { uids: f.uids, floors: f.floors.slice(), source: f.source, idx: f.idx, team: f.team }; for (var seedNo = 3; seedNo <= 8; seedNo++) tasks.push({ f: f, seed: seedNo }); }); var q2 = tasks.slice(), done2 = 0, total2 = tasks.length; progress(opts, '初筛完成：前' + finalists.length + '支各补测6次（合计8次）…'); function next2() { if (!q2.length) return Promise.resolve(); var t = q2.shift(); var p = raw('candy', withArgs(args, { shards: 1, shard: 0, seed: t.seed, seeds: [t.seed], finalists: [t.f.uids], _evalIndex: t.f.idx, _evalSource: t.f.source }), {}); ids.push(p.requestId); return p.then(function (r) { if (r && r._candidates && r._candidates.length) { var c = r._candidates[0]; c.team = c.team || (r.team || null); addEval(finalMap, c); } else if (r && r.error) throw new Error(r.error); done2++; progress(opts, '并行复测中… 已完成 ' + done2 + '/' + total2 + ' 次'); }).then(next2); } var lanes2 = []; for (var w2 = 0; w2 < Math.min(n, tasks.length); w2++) lanes2.push(next2()); return Promise.all(lanes2).then(function () { var ranked = finalists.map(function (f) { return finalMap[f.uids.join('|')]; }); ranked.forEach(function (f) { f.avg = f.floors.reduce(function (a, b) { return a + b; }, 0) / f.floors.length; }); ranked.sort(function (a, b) { return b.avg - a.avg || a.idx - b.idx; }); var best = ranked[0]; if (!best) return { error: '糖果工厂复测没有返回结果' }; var cur = null; list.forEach(function (f) { if (f.source === 'current') cur = Math.round(f.avg * 10) / 10; }); return { mode: 'quick', floors: Math.round(best.avg * 10) / 10, minFloor: Math.min.apply(null, best.floors), maxFloor: Math.max.apply(null, best.floors), runs: best.floors.length, screenRuns: 2, tested: list.length, finalists: ranked.length, currentFloor: cur, team: best.team || null, wallMs: Date.now() - candyT0 }; }); }); }); out.requestId = ids; out.catch(function () { cancelIds(ids); }); return out; }; sim.__candyV5 = true; })(); (function(){ if(window.__pcltUnderRequest) return; window.__pcltUnderRequest=function(args,onProgress){ var sim=window.__pcltSim, n=Math.min(16,window.__pcltParallel?window.__pcltParallel.get():1), underT0=Date.now(); var rawUnderProgress=onProgress, lastUnderProgress=''; function emitUnderProgress(msg){ var label=msg&&msg.label; if(!label||label===lastUnderProgress) return; lastUnderProgress=label; if(rawUnderProgress){ try{ rawUnderProgress({label:label}); }catch(e){ } } } try { var ua=String(navigator.userAgent||''); var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); if(ios) n=Math.min(n,4); else if(!/Android/i.test(ua) && window.__pcltParallel && window.__pcltParallel.isPhone && window.__pcltParallel.isPhone()) n=Math.min(n,4); if(n<8 && sim && typeof sim.trimTo==='function') sim.trimTo(n); } catch(e) { } if(n<=1){var singleP=sim.request('under',args,{onProgress:onProgress});return singleP.then(function(r){if(r&&!r.error)r.wallMs=Date.now()-underT0;return r;});} var ids=[], soloRows=null, staticPlan=null, outline=function(m,prefix){if(onProgress&&m&&m.label)emitUnderProgress({label:prefix+m.label});}; if(onProgress)emitUnderProgress({label:'并行准备单只宝可梦初筛…'}); var sp=sim.request('under',Object.assign({},args,{_soloPlanOnly:true}),{}); ids.push(sp.requestId); var pre=sp.then(function(spl){ if(ids.__cancelled)throw new Error('已停止'); if(!spl||spl.error)return {error:(spl&&spl.error)||'单只初筛准备失败'}; staticPlan=spl._staticPlan||null; var mons=spl._soloPlan||[]; if(!mons.length)return {error:'找不到候选宝可梦'}; var sh=Math.min(n,mons.length),chs=[]; for(var i=0;i<sh;i++)chs.push([]); for(var j=0;j<mons.length;j++)chs[j%sh].push(mons[j]); var sd=0; var sj=chs.map(function(ch){var p=sim.request('under',Object.assign({},args,{_soloEval:ch,_staticPlan:staticPlan}),{});ids.push(p.requestId);return p.then(function(r){sd++;if(onProgress)emitUnderProgress({label:'并行单只初筛… '+sd+'/'+sh+'组'});return r;});}); return Promise.all(sj).then(function(rs){var sm={},er=null;rs.forEach(function(r){if(r&&r.error)er=r.error;if(r&&r._soloRows)r._soloRows.forEach(function(x){sm[x.uid]=x;});});if(!Object.keys(sm).length)return {error:er||'单只初筛失败'};return {map:sm};});}); var scan=pre.then(function(sr){ if(ids.__cancelled)throw new Error('已停止'); if(!sr||sr.error)return sr; soloRows=sr.map; if(onProgress)emitUnderProgress({label:'单只初筛完成，并行准备候选队伍…'}); var p=sim.request('under',Object.assign({},args,{_scanOnly:true,_soloResults:sr.map,_staticPlan:staticPlan}),{onProgress:function(m){outline(m,'并行准备 · ');}});ids.push(p.requestId);return p; }); var outer=scan.then(function(plan){ if(ids.__cancelled)throw new Error('已停止'); if(!plan||plan.error)return plan; var teams=plan.teams||[]; if(!teams.length)return {error:'没有合法的三人队伍'}; var sh=Math.min(n,teams.length), chunks=[]; for(var i=0;i<sh;i++)chunks.push([]); for(var t=0;t<teams.length;t++)chunks[t%sh].push({uids:teams[t],ord:t}); var screenDone=[]; var sreq=chunks.map(function(ch,i){var p=sim.request('under',Object.assign({},args,{_evalTeams:ch.map(function(x){return x.uids;}),_screenOnly:true,_soloResults:soloRows,_staticPlan:staticPlan}),{onProgress:function(m){ if(m&&m.label){var dm=String(m.label).match(/单种子初筛候选队伍 (\d+)\/(\d+)/); if(dm) screenDone[i]=Number(dm[1])||0; var sdsum=0; for(var sdz=0;sdz<screenDone.length;sdz++) sdsum+=Number(screenDone[sdz])||0; if(onProgress)emitUnderProgress({label:'并行初筛候选队伍… 已完成 '+sdsum+'/'+teams.length+' 支'}); } }});ids.push(p.requestId);return p;}); return Promise.all(sreq).then(function(rs){ if(ids.__cancelled)throw new Error('已停止'); var rows=[],err=null; for(var z=0;z<rs.length;z++){var rr=rs[z];if(!rr||rr.error){if(rr&&rr.error&&!err)err=rr.error;continue;}for(var j=0;j<(rr.rows||[]).length;j++){var r=rr.rows[j];r._ord=chunks[z][j].ord;rows.push(r);}} if(!rows.length)return {error:err||'地下候选初筛失败'}; var metric=function(r){return Number(r.floors)||0;}; rows.sort(function(x,y){var d=metric(y)-metric(x);if(d)return d;d=Number(y.floors||0)-Number(x.floors||0);if(d)return d;d=(Number(y.loot&&y.loot.value)||0)-(Number(x.loot&&x.loot.value)||0);if(d)return d;d=Number(y.borrowed||0)-Number(x.borrowed||0);if(d)return d;return x._ord-y._ord;}); var top=rows.slice(0,3).map(function(r){return r.uids;}); if(onProgress)emitUnderProgress({label:'并行复测全局前'+top.length+'名…'}); var runCount=Math.max(1,Math.min(60,Number(args.avgRuns)||20)); var per=Math.max(1,Math.min(runCount,Math.floor(n/top.length))); var taskSpecs=[]; for(var fi=0;fi<top.length;fi++){var groups=[];for(var gi=0;gi<per;gi++)groups.push([]);for(var si=0;si<runCount;si++)groups[si%per].push(si+2);groups.forEach(function(grp){taskSpecs.push({fi:fi,seeds:grp});});} if(onProgress)emitUnderProgress({label:'并行复测全局前'+top.length+'名 · '+taskSpecs.length+'路分片…'}); var valDone=[], valTotal=runCount*top.length; var vreq=taskSpecs.map(function(task,ti){var p=sim.request('under',Object.assign({},args,{_quickValidate:true,_validationTeam:top[task.fi],_validationSeeds:task.seeds,_staticPlan:staticPlan}),{onProgress:function(m){ if(m&&m.label){var vm=String(m.label).match(/复测种子 (\d+)\/(\d+)/); if(vm) valDone[ti]=Number(vm[1])||0; var vdsum=0; for(var vdz=0;vdz<valDone.length;vdz++) vdsum+=Number(valDone[vdz])||0; if(onProgress)emitUnderProgress({label:'并行复测… 已完成 '+vdsum+'/'+valTotal+' 次（前'+top.length+'名）'}); } }});ids.push(p.requestId);return p;}); return Promise.all(vreq).then(function(vs){ if(ids.__cancelled)throw new Error('已停止'); if(onProgress)emitUnderProgress({label:'并行合并复测种子…'}); var merged=[]; for(var fii=0;fii<top.length;fii++){ var parts=[];for(var ti=0;ti<taskSpecs.length;ti++)if(taskSpecs[ti].fi===fii){if(vs[ti]&&!vs[ti].error)parts.push(vs[ti]);} if(!parts.length)continue; var raw=[];parts.forEach(function(pp){var arr=pp.rawRuns||[];for(var ri=0;ri<arr.length;ri++)raw.push({seed:Number(pp.seeds[ri]),floors:Number(arr[ri].floors)||0,loot:arr[ri].loot});}); raw.sort(function(x,y){return x.seed-y.seed;}); var nr=raw.length; var sumF=0,sumF2=0,sumV=0,sumV2=0,worst=Infinity,bestF=0,worstV=Infinity; var sl={value:0,money:0,shards:0,geodes:[],rareCandy:0,fossils:0,plates:0}; var glen=(raw[0].loot.geodes||[]).length; for(var gz=0;gz<glen;gz++)sl.geodes[gz]=0; for(var rr=0;rr<nr;rr++){var fl=raw[rr].floors,lo=raw[rr].loot;sumF+=fl;sumF2+=fl*fl;var vv=Number(lo.value)||0;sumV+=vv;sumV2+=vv*vv;if(fl<worst)worst=fl;if(fl>bestF)bestF=fl;var wv=Number(lo.value)||0;if(wv<worstV)worstV=wv;sl.value+=vv;sl.money+=Number(lo.money)||0;sl.shards+=Number(lo.shards)||0;sl.rareCandy+=Number(lo.rareCandy)||0;sl.fossils+=Number(lo.fossils)||0;sl.plates+=Number(lo.plates)||0;for(var gz2=0;gz2<glen;gz2++)sl.geodes[gz2]+=Number((lo.geodes||[])[gz2])||0;} var meanF=sumF/nr,meanV=sumV/nr,stdFR=Math.sqrt(Math.max(0,sumF2/nr-meanF*meanF)),stdVR=Math.sqrt(Math.max(0,sumV2/nr-meanV*meanV)); var riskFR=meanF-0.5*stdFR,riskVR=meanV-0.5*stdVR; var avgL={value:Math.round(sl.value/nr*100)/100,money:Math.round(sl.money/nr),shards:Math.round(sl.shards/nr*10)/10,geodes:sl.geodes.map(function(x){return Math.round(x/nr*10)/10;}),rareCandy:Math.round(sl.rareCandy/nr*10)/10,fossils:Math.round(sl.fossils/nr*10)/10,plates:Math.round(sl.plates/nr*10)/10,bonus:parts[0].loot&&parts[0].loot.bonus||0}; var base=Object.assign({},parts[0]); base.avgRuns=nr;base.seeds=raw.map(function(x){return x.seed;});base.floors=Math.round(meanF*10)/10;base.avgFloors=base.floors;base.worst=worst;base.bestFloors=bestF;base.worstValue=Math.round(worstV*100)/100;base.stdFloors=Math.round(stdFR*10)/10;base.stdValue=Math.round(stdVR*100)/100;base.riskFloors=Math.round(riskFR*10)/10;base.riskValue=Math.round(riskVR*100)/100;base.risk=riskFR;base.loot=avgL;base.lootValue=avgL.value;base.riskScore=base.risk;base.ranked=[];base.floorRuns=raw.map(function(x){return x.floors;});base.valueRuns=raw.map(function(x){return x.loot.value;});merged.push(base); } if(!merged.length)return {error:'地下探险模拟失败'}; var pool=merged; pool.sort(function(a,b){var d=Number(b.risk||0)-Number(a.risk||0);if(d)return d;d=Number(b.floors||0)-Number(a.floors||0);if(d)return d;d=Number(b.lootValue||0)-Number(a.lootValue||0);if(d)return d;return Number(b.borrowed||0)-Number(a.borrowed||0);});var underBest=pool[0];if(underBest)underBest.wallMs=Date.now()-underT0;return underBest; }); }); }); outer.requestId=ids; return outer; }; })();   (function(){function syncFreeTab(){var b=document.querySelector('#pclt-mg .m-tab[data-tab="free"]');if(b){if(b.disabled)b.disabled=false;b.style.opacity='';b.style.pointerEvents='';b.title='';}try{if(window.__pcFree&&window.__pcFree.syncRaidBusy)window.__pcFree.syncRaidBusy();}catch(e){}}function syncParallelLock(){var busy=false;try{busy=!!(window.__pcltSim&&typeof window.__pcltSim.isBusy==='function'&&window.__pcltSim.isBusy());}catch(e){}var btns=document.querySelectorAll('#pclt-mg [data-set-parallel-tier]');btns.forEach(function(b){if(b.disabled!==busy)b.disabled=busy;b.style.opacity=busy?'.45':'';b.style.cursor=busy?'default':'';});}function syncPanelLocks(){syncFreeTab();syncParallelLock();}setInterval(syncPanelLocks,500);try{syncPanelLocks();}catch(e){}})();
 
 
 (function () {
@@ -9397,7 +10782,7 @@ try {
 observer = new MutationObserver(function (recs) { if (painting) return; if (observerRelevant(recs)) runPaint(); });
 observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-uid'] });
 } catch (e) {
-try { observer = new MutationObserver(function (recs) { if (!painting) schedule(); }); observer.observe(document.documentElement, { childList: true, subtree: true }); } catch (e2) { observer = null; }
+try { observer = new MutationObserver(function () { if (!painting) schedule(); }); observer.observe(document.documentElement, { childList: true, subtree: true }); } catch (e2) { observer = null; }
 }
 }
 function refresh() { try { runPaint(); } catch (e) { } }
