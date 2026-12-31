@@ -6882,7 +6882,6 @@ pcltFgDismiss = false; pcltFgMsg = ''; pcltFgSig = '';
 pcltWishDismiss = false; pcltWishMsg = ''; pcltWishSig = '';
 try { pcltFgSync(true); } catch (e) { }
 try { pcltWishSync(); } catch (e) { }
-catBarOpen = false;
 syncGroupUI();
 render();
 };
