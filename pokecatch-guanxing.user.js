@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.86
+// @version      3.87
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -884,7 +884,7 @@ setTimeout(function () { clearInterval(pcltFbWatch); }, 30000);
 } catch (e) { }
 var ITEM_CN = {
 'rare-candy': '神奇糖果', 'exp-candy-s': '经验糖果S', 'exp-candy-m': '经验糖果M',
-'exp-candy-xl': '经验糖果XL', 'exp-candy-big': '经验糖果大',
+'exp-candy-xl': '经验糖果XL', 'exp-candy-big': '经验糖果特大',
 'enigma-berry': '谜之果', 'starf-berry': '星桃果', 'lansat-berry': '兰萨果', 'nanab-berry': '蕉香果',
 'bluk-berry': '墨莓果', 'pinap-berry': '凤梨果', 'cheri-berry': '樱子果',
 'golden-razz-berry': '金色蔓莓果', 'electirizer': '电击增幅器', 'magmarizer': '熔岩增幅器',
@@ -947,7 +947,7 @@ var catBarOpen = false;
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.86'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.87'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -1938,7 +1938,50 @@ var WISH_CSS = [
 '#pclt-mg .wc-wish-card .wc-pager{padding:7px 8px 8px}',
 '#pclt-mg .wc-wish-card .wc-page-btn{height:28px;font-size:11px}',
 '#pclt-mg .wc-wish-card .wc-page-info{font-size:11px}',
-'#pclt-mg .wc-wish-card .wc-page-info small{font-size:9.5px}'
+'#pclt-mg .wc-wish-card .wc-page-info small{font-size:9.5px}',
+'#pclt-mg .cap-pad-card .cap-pad-body{padding:8px 9px 9px}',
+'#pclt-mg .cap-pad-fields{display:flex;flex-direction:column;gap:6px}',
+'#pclt-mg .cap-pad-field{display:flex;align-items:center;gap:7px;min-width:0}',
+'#pclt-mg .cap-pad-field>span{flex:0 0 52px;color:#9fb2cf;font-size:10px;font-weight:700;line-height:1.3;white-space:nowrap}',
+'#pclt-mg .cap-pad-select{flex:1 1 auto;min-width:0;width:100%;height:30px;padding:0 8px;border:1px solid #35536e;border-radius:7px;background:#122238;color:#d7e6f8;font:inherit;font-size:11px;font-weight:650;line-height:28px;outline:none;appearance:none;-webkit-appearance:none}',
+'#pclt-mg .cap-pad-select:focus{border-color:#6eaef5}',
+'#pclt-mg .cap-pad-select:disabled{opacity:.55}',
+'#pclt-mg .cap-pad-sum{margin-top:7px;padding:6px 7px;border:1px dashed rgba(127,169,232,.26);border-radius:7px;background:rgba(47,111,228,.06);color:#a9bfd8;font-size:10px;line-height:1.55}',
+'#pclt-mg .cap-pad-sum b{color:#ffe2a0;font-weight:800}',
+'#pclt-mg .cap-pad-notice{margin-top:6px;padding:6px 7px;border:1px solid rgba(127,169,232,.25);border-radius:7px;background:rgba(47,111,228,.08);color:#bcd3ec;font-size:10px;font-weight:650;line-height:1.5}',
+'#pclt-mg .cap-pad-notice.ok{color:#8fe6b0;background:rgba(88,211,135,.09);border-color:rgba(88,211,135,.3)}',
+'#pclt-mg .cap-pad-notice.warn{color:#ffd877;background:rgba(255,200,88,.09);border-color:rgba(255,200,88,.3)}',
+'#pclt-mg .cap-pad-notice.err{color:#ff9f9f;background:rgba(255,100,100,.09);border-color:rgba(255,100,100,.3)}',
+'#pclt-mg .cap-pad-hint{margin-top:6px;color:#879db7;font-size:9.5px;line-height:1.5}',
+'#pclt-mg .cap-pad-actions{display:flex;align-items:center;gap:6px;margin-top:7px}',
+'#pclt-mg .cap-pad-btn{flex:1 1 auto;height:32px;padding:0 10px;border:1px solid #4a7fb8;border-radius:8px;background:linear-gradient(180deg,#2e6cbd,#23559a);color:#f3f9ff;font:inherit;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer;appearance:none;-webkit-appearance:none}',
+'#pclt-mg .cap-pad-btn:hover:not(:disabled){filter:brightness(1.08)}',
+'#pclt-mg .cap-pad-btn:disabled{opacity:.42;cursor:default;filter:none}',
+'#pclt-mg .cap-pad-refresh{flex:0 0 auto;height:32px;padding:0 9px;border:1px solid #35536e;border-radius:8px;background:rgba(255,255,255,.03);color:#9fc9f5;font:inherit;font-size:10px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;appearance:none;-webkit-appearance:none}',
+'#pclt-mg .cap-pad-refresh:hover{border-color:#6eaeff;background:rgba(54,135,235,.16);color:#e7f4ff}',
+'#pclt-mg .cap-pad-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:#9fb2cf;font-size:10.5px;font-weight:700;line-height:1.4}',
+'#pclt-mg .cap-pad-line b{color:#ffe2a0;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}',
+'#pclt-mg .cap-pad-bar{height:7px;margin-top:6px;border:1px solid rgba(127,169,232,.22);border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden}',
+'#pclt-mg .cap-pad-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3d8bf2,#63d4ff);transition:width .25s ease}',
+'#pclt-mg .cap-pad-meta{margin-top:5px;color:#9fb2cf;font-size:10px;line-height:1.45;overflow-wrap:anywhere}',
+'#pclt-mg .cap-pad-note{margin-top:4px;color:#849ab4;font-size:9.5px;line-height:1.45}',
+'#pclt-mg .cap-pad-stop{width:100%;margin-top:8px;border-color:#b85a5a;background:linear-gradient(180deg,#b34747,#8f3232);color:#fff}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-field>span{color:#405a73}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-select{border-color:#c9d9e8;background:#fff;color:#223b52}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-sum{border-color:#cdddf0;background:#f7faff;color:#5d7389}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-sum b{color:#8a5a00}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-notice{border-color:#c9d9e8;background:#f3f8ff;color:#3c5c7a}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-notice.ok{color:#1f6b44;background:#e8f7ee;border-color:#b6e3ca}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-notice.warn{color:#7a5400;background:#fff5d9;border-color:#e5cd91}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-notice.err{color:#a23a3a;background:#fdeeee;border-color:#efc2c2}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-hint{color:#6f8499}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-refresh{border-color:#c9d9e8;background:#fff;color:#2d5f8f}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-refresh:hover{border-color:#9ebfdf;background:#eef5fc;color:#1b4b77}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-line{color:#405a73}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-line b{color:#8a5a00}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-meta{color:#5d7389}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-note{color:#6f8499}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-bar{border-color:#cdddf0;background:#e9f1f8}'
 ].join('');
 var box, tabBtn, listEl, footEl, statusEl;
 var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
@@ -3241,9 +3284,9 @@ if (formEl) formEl.onchange = function (e) { tasteForm = e.target.value; tasteSi
 setStatus('');
 }
 var WISH_GIFT_DEFS = [
-{ key: 'berry-sitrus', label: '橙橙果' },
+{ key: 'berry-sitrus', label: '文柚果' },
 { key: 'golden-razz-berry', label: '金色蔓莓果' },
-{ key: 'exp-candy-big', label: '经验糖果大' },
+{ key: 'exp-candy-big', label: '经验糖果特大' },
 { key: 'money', label: '金钱' },
 { key: 'rare-candy', label: '神奇糖果' },
 { key: 'geode', label: '晶洞', rare: true },
@@ -3746,6 +3789,392 @@ try { if (save && save.trainer) seedTxt = String(save.trainer.since) + ':' + Str
 var keys = (cats || []).map(function (c) { return c.key; }).join(',');
 return [capCurrentBossN(save), seedTxt, apiRoll ? 1 : 0, JSON.stringify(cfg), keys, CAP_SCAN_MAX, CAP_SHOW_ROWS].join('|');
 }
+var CAP_PAD = { targetK: 0, sourceKey: '', job: null, notice: '', noticeType: '', timerReady: false };
+function capPadApi() {
+try {
+var A = window.__pcAPI;
+if (A && A.Adventure && A.Game) return A;
+} catch (e) { }
+return null;
+}
+function capPadLiveK(A) {
+try {
+var S = A && A.Game && A.Game.S;
+if (!S) return null;
+if (S.bossN == null || S.bossN === '') return 0;
+var v = Number(S.bossN);
+if (isFinite(v) && v >= 0) return Math.floor(v);
+} catch (e) { }
+return null;
+}
+function capPadFindZone(A, id) {
+try {
+var L = A && A.LegendZones, zs = L && L.ZONES;
+if (!zs || !zs.length) return null;
+for (var i = 0; i < zs.length; i++) if (Number(zs[i] && zs[i].id) === Number(id)) return zs[i];
+} catch (e) { }
+return null;
+}
+function capPadSources() {
+var A = capPadApi(), out = [], used = {}, i;
+if (!A) return out;
+try {
+var R = A.Raids;
+if (R && typeof R.REGIONS === 'function') {
+var regs = R.REGIONS() || [];
+for (i = 0; i < regs.length; i++) {
+var r = regs[i] || {}, rk = String(r.key || '');
+if (!rk) continue;
+var block = null;
+try { block = typeof R.block === 'function' ? R.block(rk) : null; } catch (e0) { block = '状态读取失败'; }
+if (block) continue;
+var rkKey = 'raid:' + rk;
+if (used[rkKey]) continue;
+used[rkKey] = 1;
+out.push({ key: rkKey, kind: 'raid', id: rk, label: '每日团本 · ' + (REGION_CN[rk] || r.cn || r.name || rk) });
+}
+}
+var L = A.LegendZones, zs = L && L.ZONES;
+if (zs && zs.length) {
+for (i = 0; i < zs.length; i++) {
+var z = zs[i];
+if (!z || z.mega || z.wb || z.mch) continue;
+var st = '';
+try { st = L.state(z); } catch (e1) { }
+if (st !== 'open') continue;
+var zid = Number(z.id);
+if (!isFinite(zid)) continue;
+var zk = 'zone:' + zid;
+if (used[zk]) continue;
+used[zk] = 1;
+var loc = z.zone ? String(z.zone) : ('#' + zid), mn = '';
+try { mn = monName(zid); } catch (e2) { }
+var lab = '传说区域 · ' + (REGION_CN[z.region] || z.region || '');
+if (loc) lab += ' · ' + loc;
+if (mn) lab += '（' + mn + '）';
+out.push({ key: zk, kind: 'zone', id: zid, label: lab });
+}
+}
+} catch (e3) { }
+return out;
+}
+function capPadFindSource(key) {
+if (!key) return null;
+var list = capPadSources();
+for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+return null;
+}
+function capPadRowLabel(row, cats) {
+var parts = [], i;
+for (i = 0; i < cats.length; i++) {
+var idx = row && row.idxList ? row.idxList[i] : 3;
+if (idx === 0) parts.push(cats[i].label);
+else if (idx === 1) parts.push(cats[i].label + '·蔓莓');
+else if (idx === 2) parts.push(cats[i].label + '·金蔓');
+}
+if (parts.length > 3) parts = parts.slice(0, 3).concat(['等']);
+return parts.join(' / ') || '可抓';
+}
+function capPadSummaryText(cur) {
+var targetK = Number(CAP_PAD.targetK) || 0;
+if (!targetK) return '选择目标 K 后显示垫刀区间。';
+var stopK = targetK - 1;
+if (cur === stopK) return '当前 K=' + esc(String(cur)) + ' · 已到达停止点，可直接挑战 <b>#' + esc(String(targetK)) + '</b>。';
+if (cur > stopK) return '当前 K=' + esc(String(cur)) + ' · 目标 <b>#' + esc(String(targetK)) + '</b> 已错过，请重新选择。';
+var need = stopK - cur;
+return '当前 K=' + esc(String(cur)) + ' → 停止 K=<b>' + esc(String(stopK)) + '</b> · 还需垫 <b>' + esc(String(need)) + '</b> 次 · 下一次目标 <b>#' + esc(String(targetK)) + '</b>';
+}
+function capPadStartDisabled() {
+var A = capPadApi();
+if (!A || !CAP_PAD.targetK || !CAP_PAD.sourceKey) return true;
+var k = capPadLiveK(A);
+if (k == null) return true;
+return k >= CAP_PAD.targetK - 1;
+}
+function capPadSourceHint(sources) {
+var A = capPadApi();
+if (!A) return '正在等待游戏接口，进入游戏后自动可用。';
+var raids = A.Raids;
+var raidsNotReady = false;
+try { raidsNotReady = !!(raids && typeof raids.ready === 'function' && !raids.ready()); } catch (e) { }
+if (!sources.length) return raidsNotReady ? '暂无可用的垫刀对象：请点击“刷新对象”或打开一次团本界面加载团本数据，或确认有开放中的传说区域。' : '暂无可用的垫刀对象：团本需先编队且今日未捕获，传说区域需处于开放状态。';
+if (raidsNotReady) return '每日团本数据尚未加载（点击“刷新对象”或打开一次团本界面后可选择）；当前仅列出开放中的传说区域。';
+return '';
+}
+function capPadSearchSummary(cur) {
+var html = capPadSummaryText(cur);
+return html;
+}
+function capPadCardHTML(pred, save) {
+var job = CAP_PAD.job, A = capPadApi(), h = [], cur = capCurrentBossN(save);
+h.push('<div class="wc-card cap-pad-card"><div class="wc-cap"><span>垫刀计划</span><small>到达 K-1 自动停止</small></div><div class="cap-pad-body">');
+if (job) {
+var total = Math.max(1, job.stopK - job.startK), doneN = Math.max(0, Math.min(total, cur - job.startK)), pct = Math.round(doneN / total * 100);
+h.push('<div class="cap-pad-line"><span>正在垫刀</span><b>K ' + esc(String(cur)) + ' / ' + esc(String(job.stopK)) + '</b></div>');
+h.push('<div class="cap-pad-bar"><i style="width:' + pct + '%"></i></div>');
+h.push('<div class="cap-pad-meta">目标 #' + esc(String(job.targetK)) + ' · 已垫 ' + esc(String(doneN)) + ' / ' + esc(String(total)) + ' 次 · ' + esc(job.sourceLabel) + '</div>');
+h.push('<div class="cap-pad-note">达到 K=' + esc(String(job.stopK)) + ' 后立即停止；关闭面板、切换分类、页面隐藏或离开冒险界面也会停止。</div>');
+h.push('<button type="button" class="cap-pad-btn cap-pad-stop">停止垫刀</button>');
+} else {
+var sources = capPadSources(), foundSrc = false, i;
+for (i = 0; i < sources.length; i++) if (sources[i].key === CAP_PAD.sourceKey) { foundSrc = true; break; }
+if (!foundSrc) CAP_PAD.sourceKey = '';
+h.push('<div class="cap-pad-fields">');
+h.push('<label class="cap-pad-field"><span>目标 K</span><select class="cap-pad-select cap-pad-target"' + (!pred.hasSeed || !pred.rows.length ? ' disabled' : '') + '><option value="">' + (pred.hasSeed ? (pred.rows.length ? '请选择目标 K' : '暂无可抓目标') : '等待读取存档') + '</option>');
+var rows = pred.rows || [], foundTarget = false;
+for (i = 0; i < rows.length; i++) {
+var rk = Number(rows[i].k) || 0;
+if (rk === CAP_PAD.targetK) foundTarget = true;
+h.push('<option value="' + esc(String(rk)) + '"' + (rk === CAP_PAD.targetK ? ' selected' : '') + '>#' + esc(String(rk)) + ' · ' + esc(capPadRowLabel(rows[i], pred.cats)) + '</option>');
+}
+if (CAP_PAD.targetK && !foundTarget) h.push('<option value="' + esc(String(CAP_PAD.targetK)) + '" selected>#' + esc(String(CAP_PAD.targetK)) + '（列表外目标）</option>');
+h.push('</select></label>');
+h.push('<label class="cap-pad-field"><span>垫刀对象</span><select class="cap-pad-select cap-pad-source"' + (!sources.length ? ' disabled' : '') + '><option value="">' + (sources.length ? '请选择垫刀对象' : '暂无可选对象') + '</option>');
+for (i = 0; i < sources.length; i++) h.push('<option value="' + esc(sources[i].key) + '"' + (sources[i].key === CAP_PAD.sourceKey ? ' selected' : '') + '>' + esc(sources[i].label) + '</option>');
+h.push('</select></label></div>');
+h.push('<div class="cap-pad-sum">' + capPadSearchSummary(cur) + '</div>');
+if (CAP_PAD.notice) h.push('<div class="cap-pad-notice ' + esc(CAP_PAD.noticeType || '') + '">' + esc(CAP_PAD.notice) + '</div>');
+var sh = capPadSourceHint(sources);
+if (sh) h.push('<div class="cap-pad-hint">' + esc(sh) + '</div>');
+h.push('<div class="cap-pad-hint">垫刀会真实消耗所选 BOSS 的挑战与捕获机会，不使用树果；其他高价值 BOSS 不参与 V1。</div>');
+h.push('<div class="cap-pad-actions"><button type="button" class="cap-pad-btn cap-pad-start"' + (capPadStartDisabled() ? ' disabled' : '') + '>开始垫刀</button><button type="button" class="cap-pad-refresh">刷新对象</button></div>');
+}
+h.push('</div></div>');
+return h.join('');
+}
+function capPadBindUI() {
+if (!listEl) return;
+var selT = listEl.querySelector('.cap-pad-target');
+if (selT) selT.onchange = function () {
+CAP_PAD.targetK = Number(selT.value) || 0;
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+capPadUpdateForm();
+};
+var selS = listEl.querySelector('.cap-pad-source');
+if (selS) selS.onchange = function () {
+CAP_PAD.sourceKey = selS.value || '';
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+capPadUpdateForm();
+};
+var startBtn = listEl.querySelector('.cap-pad-start');
+if (startBtn) startBtn.onclick = function () { capPadStart(); };
+var stopBtn = listEl.querySelector('.cap-pad-stop');
+if (stopBtn) stopBtn.onclick = function () { capPadStop(); };
+var refBtn = listEl.querySelector('.cap-pad-refresh');
+if (refBtn) refBtn.onclick = function () {
+if (CAP_PAD.job) return;
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+var A = capPadApi();
+try {
+if (A && A.Raids && typeof A.Raids.ready === 'function' && !A.Raids.ready() && typeof A.Raids.sync === 'function') {
+CAP_PAD.notice = '正在加载团本数据…'; CAP_PAD.noticeType = '';
+capPadRerender();
+var p = A.Raids.sync();
+if (p && typeof p.then === 'function') {
+p.then(function () {
+if (CAP_PAD.job) return;
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+capPadRerender();
+}, function () {
+if (CAP_PAD.job) return;
+CAP_PAD.notice = '团本数据加载失败，请稍后重试。'; CAP_PAD.noticeType = 'warn';
+capPadRerender();
+});
+}
+return;
+}
+} catch (e) {
+if (CAP_PAD.notice && CAP_PAD.notice.indexOf('正在加载团本数据') === 0) { CAP_PAD.notice = '团本数据加载失败，请稍后重试。'; CAP_PAD.noticeType = 'warn'; }
+}
+capPadRerender();
+};
+}
+function capPadUpdateForm() {
+if (!listEl) return;
+var save = readSave(), cur = capCurrentBossN(save);
+var sum = listEl.querySelector('.cap-pad-sum');
+if (sum) sum.innerHTML = capPadSearchSummary(cur);
+var notice = listEl.querySelector('.cap-pad-notice');
+if (notice && notice.parentNode) notice.parentNode.removeChild(notice);
+var btn = listEl.querySelector('.cap-pad-start');
+if (btn) btn.disabled = capPadStartDisabled();
+}
+function capPadRerender() {
+if (!box || !listEl || tabName !== 'catch') return;
+try { listEl.removeAttribute('data-cap-sig'); } catch (e) { }
+try { renderCatchPrediction(readSave()); } catch (e2) { }
+}
+function capPadLeave(A, job) {
+if (!A || !A.Adventure || !job) return;
+try {
+var adv = A.Adventure, st = adv.state || {};
+if (job.sourceKind === 'raid') {
+if (st.event && st.event.raid && st.event.reg === job.sourceId) adv.leaveEvent();
+} else if (job.sourceKind === 'zone') {
+if (st.zone && st.zone.id === job.sourceId) adv.leaveZone();
+}
+} catch (e) { }
+}
+function capPadValidate(A, src, targetK, liveK) {
+if (!A) return '尚未读取到游戏接口，请在游戏中重新打开面板。';
+if (window.__pcltApiLive === false) return '当前引擎副本不可操作，请在在线游戏中再试。';
+if (!src) return '请选择垫刀对象。';
+if (!targetK) return '请选择目标 K。';
+if (liveK == null) return '无法读取实时 bossN，已禁止启动。';
+if (liveK === targetK - 1) return '已经到达 K=' + (targetK - 1) + '，可直接挑战目标神兽。';
+if (liveK >= targetK) return '目标 K 已错过，请重新选择。';
+if (document.hidden) return '页面当前不可见，无法自动垫刀。';
+var adv = A.Adventure, st = null;
+try { st = adv.state || null; } catch (e) { }
+if (!st) return '无法读取冒险状态。';
+try { if (adv.simulating) return '游戏正在离线模拟中，请稍后再试。'; } catch (e2) { }
+if (st.paused) return '游戏当前已暂停，请先恢复游戏。';
+if (st.pending) return '当前有未处理的冒险事件，请先处理后再开始垫刀。';
+if (st.event || st.zone || st.league || st.tower) return '请先退出当前活动/区域/联盟/爬塔，再开始垫刀。';
+if (st.loops && st.loops.length) return '请先关闭循环章节（当前开启 ' + st.loops.length + ' 章），否则垫刀停止后可能继续消耗 K。';
+try {
+var team = A.Game.teamMons && A.Game.teamMons();
+if (!team || !team.length) return '请先在游戏中准备好出战队伍。';
+} catch (e3) { return '无法确认出战队伍，已禁止启动。'; }
+try {
+if (A.Game.hasRoom && !A.Game.hasRoom()) return '宝可梦箱已满，捕获不会消耗 K，请先腾出空位。';
+} catch (e4) { }
+if (src.kind === 'raid') {
+var block = null;
+try { block = A.Raids && typeof A.Raids.block === 'function' ? A.Raids.block(src.id) : '团体战暂不可用'; } catch (e5) { block = '团体战状态读取失败'; }
+if (block) return '当前团本不可用：' + block;
+} else if (src.kind === 'zone') {
+var z = capPadFindZone(A, src.id);
+if (!z) return '找不到该传说区域。';
+var zst = '';
+try { zst = A.LegendZones.state(z); } catch (e6) { }
+if (zst !== 'open') return '该传说区域当前不可挑战。';
+} else return '不支持的垫刀对象。';
+return '';
+}
+function capPadBeginBattle(A, src) {
+var adv = A.Adventure, ok = false;
+try {
+if (src.kind === 'raid') ok = !!adv.startRaid(src.id);
+else ok = !!adv.startZone(src.id, 0);
+} catch (e) { return '开始垫刀战斗失败：' + (e && e.message ? e.message : String(e)); }
+if (!ok) return '无法开始该垫刀对象，可能已失效或队伍未准备好。';
+try { if (A.App && typeof A.App.show === 'function') A.App.show('adventure'); } catch (e2) { }
+var st = null;
+try { st = adv.state || {}; } catch (e3) { }
+var active = src.kind === 'raid' ? !!(st && st.event && st.event.raid && st.event.reg === src.id) : !!(st && st.zone && st.zone.id === src.id);
+if (!active) return '已发起挑战，但未进入对应的垫刀战斗。';
+return '';
+}
+function capPadStart() {
+if (CAP_PAD.job) return;
+var A = capPadApi(), src = capPadFindSource(CAP_PAD.sourceKey), targetK = Number(CAP_PAD.targetK) || 0, liveK = capPadLiveK(A);
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+var err = capPadValidate(A, src, targetK, liveK);
+if (err) {
+CAP_PAD.notice = err; CAP_PAD.noticeType = 'warn';
+capPadRerender();
+return;
+}
+var job = {
+targetK: targetK,
+stopK: targetK - 1,
+startK: liveK,
+lastK: liveK,
+attempts: 0,
+startedAt: 0,
+lastChangeAt: Date.now(),
+sourceKey: src.key,
+sourceKind: src.kind,
+sourceId: src.id,
+sourceLabel: src.label
+};
+var startErr = capPadBeginBattle(A, src);
+if (startErr) {
+try { capPadLeave(A, job); } catch (e) { }
+CAP_PAD.notice = startErr; CAP_PAD.noticeType = 'err';
+capPadRerender();
+return;
+}
+job.startedAt = Date.now();
+job.lastChangeAt = job.startedAt;
+CAP_PAD.job = job;
+capPadRerender();
+}
+function capPadEnd(kind, msg, type) {
+var job = CAP_PAD.job;
+if (!job) return;
+CAP_PAD.job = null;
+try { capPadLeave(capPadApi(), job); } catch (e) { }
+CAP_PAD.notice = msg || '';
+CAP_PAD.noticeType = type || 'info';
+capPadRerender();
+}
+function capPadStop() {
+var job = CAP_PAD.job;
+if (!job) return;
+var A = capPadApi(), k = capPadLiveK(A);
+if (k == null) k = capCurrentBossN(readSave());
+if (k === job.stopK) capPadEnd('done', '已到达 K=' + k + '，下一次捕获使用 K=' + job.targetK + '。', 'ok');
+else if (k > job.stopK) capPadEnd('overshoot', '已超过停止 K=' + job.stopK + '（当前 K=' + k + '），已停止。', 'err');
+else capPadEnd('stopped', '已停止垫刀，当前 K=' + k + '，未到达停止 K=' + job.stopK + '。', 'info');
+}
+function capPadTick() {
+var job = CAP_PAD.job;
+if (!job) return;
+var A = capPadApi();
+if (!A) { capPadEnd('abort', '游戏接口已断开，垫刀已停止。', 'err'); return; }
+var k = capPadLiveK(A);
+if (k == null) { capPadEnd('abort', '无法读取实时 bossN，垫刀已停止。', 'err'); return; }
+if (k < job.lastK) { capPadEnd('abort', '检测到 K 值回退/存档重置，垫刀已停止。', 'err'); return; }
+var changed = false;
+if (k > job.lastK) {
+if (k > job.lastK + 1) { capPadEnd('overshoot', 'K 值发生异常跳变（' + job.lastK + ' → ' + k + '），已停止。', 'err'); return; }
+job.attempts += (k - job.lastK);
+job.lastK = k;
+job.lastChangeAt = Date.now();
+changed = true;
+try { setFoot(capFootText(readSave())); } catch (e) { }
+}
+if (k === job.stopK) { capPadEnd('done', '已到达 K=' + k + '，下一次捕获使用 K=' + job.targetK + '。', 'ok'); return; }
+if (k > job.stopK) { capPadEnd('overshoot', '已超过停止 K=' + job.stopK + '（当前 K=' + k + '），已停止。', 'err'); return; }
+if (changed) capPadRerender();
+if (document.hidden) { capPadEnd('abort', '页面已隐藏，垫刀已停止。', 'warn'); return; }
+try { if (A.Adventure.simulating) { capPadEnd('abort', '游戏进入了离线模拟，垫刀已停止。', 'warn'); return; } } catch (e2) { }
+if (Date.now() - job.startedAt > 1000) {
+var scr = document.querySelector('#screen-adventure');
+if (!scr || !scr.classList.contains('active')) { capPadEnd('abort', '已离开冒险界面，垫刀已停止。', 'warn'); return; }
+}
+try {
+if (A.Game && typeof A.Game.hasRoom === 'function' && !A.Game.hasRoom()) {
+capPadEnd('abort', '宝可梦箱已满，捕获不会消耗 K，垫刀已停止。', 'err');
+return;
+}
+} catch (e3) { }
+var st = null;
+try { st = A.Adventure.state || null; } catch (e4) { }
+if (!st) { capPadEnd('abort', '无法读取冒险状态，垫刀已停止。', 'err'); return; }
+var active = job.sourceKind === 'raid'
+? !!(st.event && st.event.raid && st.event.reg === job.sourceId)
+: !!(st.zone && st.zone.id === job.sourceId);
+if (!active) {
+var k2 = capPadLiveK(A);
+if (k2 === job.stopK) capPadEnd('done', '已到达 K=' + k2 + '，下一次捕获使用 K=' + job.targetK + '。', 'ok');
+else capPadEnd('caught', '垫刀 BOSS 已捕获或活动已结束（当前 K=' + (k2 == null ? '?' : k2) + '），未到达停止 K=' + job.stopK + '，已停止。', 'warn');
+return;
+}
+if (Date.now() - job.lastChangeAt > 180000) {
+capPadEnd('timeout', '超过 180 秒未检测到 K 推进（可能战斗失败或游戏暂停），垫刀已停止。', 'err');
+}
+}
+if (!CAP_PAD.timerReady) {
+CAP_PAD.timerReady = true;
+setInterval(function () { try { capPadTick(); } catch (e) { } }, 80);
+try {
+document.addEventListener('visibilitychange', function () { if (document.hidden && CAP_PAD.job) capPadStop(); });
+window.addEventListener('pagehide', function () { if (CAP_PAD.job) capPadStop(); });
+} catch (e0) { }
+}
 function renderCatchPrediction(save) {
 var cfg0 = capConfig(), cats0 = capCategories(cfg0);
 var sig = capRenderSig(save, cfg0, cats0);
@@ -3761,7 +4190,8 @@ var keepListTop = listEl.scrollTop || 0;
 var pred = capPredict(save), cfg = pred.cfg, cats = pred.cats, i, j;
 var h = [];
 h.push('<div class="wc-wrap">');
-h.push('<div class="wc-card wc-pred-card cap-panel"><div class="wc-cap"><span>可抓 K 值列表（已跳过全不可）</span><small>' + (pred.hasSeed ? '当前 bossN ' + esc(String(pred.cur)) + ' · 下一次 #' + esc(String(pred.cur + 1)) : '等待读取存档') + '</small></div>');
+h.push(capPadCardHTML(pred, save));
+h.push('<div class="wc-card wc-pred-card cap-panel"><div class="wc-cap"><span>可抓 K 值列表</span><small>' + (pred.hasSeed ? '当前 bossN ' + esc(String(pred.cur)) + ' · 下一次 #' + esc(String(pred.cur + 1)) : '等待读取存档') + '</small></div>');
 if (!pred.hasSeed) {
 h.push('<div class="wc-pred-note">尚未读取到存档种子或游戏接口，进入游戏后自动计算 K 值列表。</div>');
 } else {
@@ -3783,6 +4213,7 @@ h.push('</tbody></table></div>');
 h.push('</div>');
 h.push('</div>');
 listEl.innerHTML = h.join('');
+capPadBindUI();
 if (pred.hasSeed) listEl.setAttribute('data-cap-sig', sig);
 else listEl.removeAttribute('data-cap-sig');
 var newScroll = listEl.querySelector('.cap-scroll');
@@ -4362,7 +4793,7 @@ function pcltToolTowerHTML() {
     return '<div class="pt-card"><div class="pt-muted">预测暂时失败：' + pcltToolEsc(e.message || e) + '</div></div>';
   }
 }
-function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: '', special: '', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', wish: '基拉祈许愿', catch: '神兽捕获（还没做好，可以不用看）', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'wish') el.innerHTML = title + '<span class="ul-info ng-slot-help wish-title-help" tabindex="0" role="button" data-tip="拥有基拉祈即可领取每日心愿；每天仅1次，点击屏幕上飞出的基拉祈，或打开资料页点击「许愿」领取。同时拥有普通和异色时只按等阶最高的一只计算。\n基拉祈等阶影响奖励数量与权重；按当前 PC 空位 / 地下通道 / Mega 状态计算。若许愿时 PC 已满或地下通道未开放，对应奖励会剔除并顺延。" data-tip-title="基拉祈每日心愿说明" aria-label="基拉祈每日心愿说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if (listEl) listEl.onclick = null; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; if (pcltFootTab !== tabName) setFoot(pcltDefaultFootText()); pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) box.classList.toggle('lc-mode', tabName === 'loop');
+function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: '', special: '', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', wish: '基拉祈许愿', catch: '神兽捕获（还没做好，暂时不要用）', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'wish') el.innerHTML = title + '<span class="ul-info ng-slot-help wish-title-help" tabindex="0" role="button" data-tip="拥有基拉祈即可领取每日心愿；每天仅1次，点击屏幕上飞出的基拉祈，或打开资料页点击「许愿」领取。同时拥有普通和异色时只按等阶最高的一只计算。\n基拉祈等阶影响奖励数量与权重；按当前 PC 空位 / 地下通道 / Mega 状态计算。若许愿时 PC 已满或地下通道未开放，对应奖励会剔除并顺延。" data-tip-title="基拉祈每日心愿说明" aria-label="基拉祈每日心愿说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if (listEl) listEl.onclick = null; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; if (pcltFootTab !== tabName) setFoot(pcltDefaultFootText()); pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) box.classList.toggle('lc-mode', tabName === 'loop');
 pcltApplyOuterFrame(tabName==='mega'||tabName==='special'||tabName==='under'||tabName==='shiny'||tabName==='nursery'||tabName==='taste'||tabName==='trade'||tabName==='tower'||tabName==='loop'||tabName==='settings'||tabName==='sell'||tabName==='wish'||tabName==='catch'?'list':'');
 if (listEl) listEl.style.overflow = (tabName === 'mega' || tabName === 'special') ? 'hidden' : '';
 if (tabName === 'super') { hideCandyTab(); hideBlocTab(); renderRaidTab(); try { if (window.__pcltSimHub) window.__pcltSimHub.show(box.querySelector('#pclt-mg-raid')); } catch (e) { } pcltApplyOuterFrame('super'); return; }
@@ -6505,7 +6936,7 @@ var btns = '<button type="button" class="fg-b-btn" data-wb-act="wish"' + (pcltWi
 if (!pcltWishBusy) btns += '<button type="button" class="fg-b-mute" data-wb-act="mute">今日不再提醒</button>';
 var tabIco = document.querySelector('#pclt-mg .m-tab[data-tab="wish"] .m-ico');
 var ico = tabIco && tabIco.src ? tabIco.src : '/assets/pokemon/385.png';
-var h = '<div class="fg-b-item"><span class="fg-b-ico"><img data-wb-ico src="' + ico + '" alt=""></span><div class="fg-b-main"><div class="fg-b-title">基拉祈许愿未领取</div><div class="fg-b-sub">今日心愿还没领，点屏幕上的基拉祈，或直接点「许愿」</div><div class="fg-b-actions">' + btns + '</div></div></div>';
+var h = '<div class="fg-b-item"><span class="fg-b-ico"><img data-wb-ico src="' + ico + '" alt=""></span><div class="fg-b-main"><div class="fg-b-title">基拉祈许愿未领取</div><div class="fg-b-actions">' + btns + '</div></div></div>';
 if (pcltWishMsg) h += '<div class="fg-b-msg">' + pcltFgEsc(pcltWishMsg) + '</div>';
 h += '<button type="button" class="fg-b-close" data-wb-act="close" aria-label="稍后" title="稍后">×</button>';
 b.innerHTML = h;
@@ -6779,6 +7210,7 @@ if (inner) inner.scrollTop = 0;
 }
 box.querySelectorAll('.m-tab').forEach(function (b) {
 b.onclick = function () {
+if (CAP_PAD.job) capPadStop();
 tabName = b.dataset.tab;
 groupName = b.dataset.group || groupName;
 lastGroupTab[groupName] = tabName;
@@ -6799,6 +7231,7 @@ box.querySelectorAll('.m-group').forEach(function (g) {
 g.onclick = function () {
 var grp = g.dataset.group;
 if (!grp) return;
+if (CAP_PAD.job) capPadStop();
 groupName = grp;
 var want = lastGroupTab[grp];
 if (!want) {
@@ -6855,6 +7288,7 @@ if (tabName === 'special') { renderSpecial(true); return; }
 render();
 };
 box.querySelector('.m-close').onclick = function () {
+if (CAP_PAD.job) capPadStop();
 box.style.display = 'none';
 tabBtn.style.display = 'block';
 try { pcltFgSync(); } catch (e) { }
