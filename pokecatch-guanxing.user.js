@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.91
+// @version      3.92
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -947,7 +947,7 @@ var catBarOpen = false;
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.91'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.92'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
@@ -6686,14 +6686,19 @@ var DATA_MARKERS = [
     { name: '地下起始层规则', list: ["RECORD_FROM:Date.UTC(", ".rec||(", ".top=Math.max(", "deepest:", "starts:"] },
     { name: '存档降级链路', list: ["Save not written", "SaveWire", ".unreadable", "pokecatch-cloud-wire"] },
     { name: '模拟沙盒接口', list: ['sandbox:', 'inSandbox:', 'throw new Error("sandbox")', 'setDice:', 'awayDice:'] },
+    { name: '世界首领与三属性轮换', list: ['WORLDBOSS:{SHIELD_DAYS:3,CAPTURE_H:24,PER_DAY:3,TEAM:6,BARS:4', 'BOOST:[[.5,2],[.8,1.5]],CATCH:.01}', 'trio:F,three:fe,trioHp:at,trioTips:J,shinyId:st'] },
+    { name: '二十万名训练家活动', list: ['FETE200:{ON:!0,FROM:"2027-01-02T00:00:00+01:00",DAYS:14}', 'fixedRoll("fete200",'] },
+    { name: '基拉祈许愿配置', list: ['WISH:{mon:385,rare:["egg","geode"],gifts:{"berry-sitrus":{n:[20,25,35,50,75,120],w:[20,19,17,16,15,13]},"golden-razz-berry":{n:[8,9,10,12,15,20],w:[17,16,14,12,13,12]},"exp-candy-big":{n:[6,10,15,28,40,80],w:[21,20,18,17,16,16]},money:{n:[15e4,25e4,4e5,7e5,1e6,2e6],w:[19,18,16,15,15,15]},"rare-candy":{n:[2,3,5,8,12,20],w:[0,0,11,10,10,11]},geode:{n:[0,0,1,2,3,4],w:[0,5,5,5,5,5]},hatch:{n:[1,1,1,1,1,1],w:[0,0,0,8,7,6]},"belue-berry":{n:[1,2,3,4,5,8],w:[9,9,7,6,6,7]},"starf-berry":{n:[1,2,2,3,4,5],w:[6,6,5,5,5,6]},levels:{n:[20,30,40,50,70,100],w:[8,7,7,6,5,4]},egg:{n:[1,1,1,1,1,1],w:[0,0,0,0,3,5]}}}'] },
+    { name: '捕获概率配置', list: ['LEGENDARY_CAPTURE_RATE:3,LEGEND_PITY:{FROM:250,STEP:.001}', 'CATCH:.04,MIN_LEVEL:100', 'CATCH:.01,PITY:150,CATCH_LEVEL:5', 'CHROMA:{ON:!0,CATCH:.01,STAT:.15}', 'MEGA_RAID:{ON:!0,PITY:{FROM:250,STEP:.001}'] },
+    { name: '寄养屋辅助配置', list: ['SUPPORTS:{eggs:{hold:4,mons:[132],v:[1.05,1.08,1.1,1.15,1.2,1.25,1.3]}'] },
 ];
 var dataCheckBusy = false;
 var DIFF_KEY = 'pclt-mg-datacheck';
-var CHECK_VER = 21;
-function pcltMarkerSig() { try { var g = 0, b = 0; DATA_MARKERS.forEach(function (m) { g += m.list.length; m.list.forEach(function (x) { b += x.length; }); }); return DATA_MARKERS.length + '-' + g + '-' + b; } catch (e) { return '0'; } }
+var CHECK_VER = 23;
+function pcltMarkerSig() { try { var s = ''; DATA_MARKERS.forEach(function (m) { s += m.name + '|' + m.list.join('\u001f') + '\u001e'; }); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '-' + s.length; } catch (e) { return '0'; } }
 var CHECK_MK = pcltMarkerSig();
 try { window.__pcltCheckGate = { ver: CHECK_VER, mk: CHECK_MK }; } catch (e0) { }
-var pcltBundleBad = [], pcltCheckAt = 0, pcltRuntimeBad = null, pcltRuntimeTimer = null;
+var pcltBundleBad = [], pcltCheckAt = 0, pcltRuntimeBad = null, pcltRuntimeNotes = [], pcltRuntimeTimer = null, pcltBundleFail = '';
 function fmtCheckTime(ts) {
 try {
 var d = new Date(ts);
@@ -6702,35 +6707,63 @@ var mm = ('0' + d.getMinutes()).slice(-2);
 return hh + ':' + mm;
 } catch (e) { return ''; }
 }
-function pcltRuntimeIssues() {
+function pcltRuntimeReport() {
 var A = window.__pcAPI;
 if (!A || typeof A !== 'object') return null;
-var bad = [];
-var apiOk = true;
-try {
-if (!A.Game || typeof A.Game.statsOf !== 'function' || typeof A.Game.movePower !== 'function' || typeof A.Game.moveAcc !== 'function' || typeof A.Game.learnOf !== 'function') apiOk = false;
-if (!A.FORMS || typeof A.FORMS.isForm !== 'function' || typeof A.FORMS.baseOf !== 'function') apiOk = false;
-var req = [
-['Raids', []],
-['DayFile', ['raidDays', 'raidReroll', 'candyDay', 'blocDay']],
-['Underground', ['lootSum', 'gemKeys', 'rankKeys', 'slots']],
-['BlocBoss', ['bossAt', 'stepsOf', 'plan', 'allowed']],
-['CandyRun', ['stepOf', 'floorOf', 'today']]
-];
-for (var i = 0; i < req.length; i++) {
-var mod = A[req[i][0]];
-if (!mod || (typeof mod !== 'object' && typeof mod !== 'function')) { apiOk = false; continue; }
-var methods = req[i][1];
-for (var j = 0; j < methods.length; j++) if (typeof mod[methods[j]] !== 'function') apiOk = false;
+var bad = [], notes = [];
+var pcltWbPlate = { normal: 493, fire: 49301, water: 49302, grass: 49303, electric: 49304, ice: 49305, fighting: 49306, poison: 49307, ground: 49308, flying: 49309, psychic: 49310, bug: 49311, rock: 49312, ghost: 49313, dragon: 49314, dark: 49315, steel: 49316, fairy: 49317 };
+var pcltWbCn = { normal: '一般', fire: '火', water: '水', grass: '草', electric: '电', ice: '冰', fighting: '格斗', poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精' };
+function pushBad(x) { if (x && bad.indexOf(x) < 0) bad.push(x); }
+function brief(list, n) { list = list || []; n = n || 3; return list.slice(0, n).join('/') + (list.length > n ? '…共' + list.length : ''); }
+function hasFn(o, k) { try { return !!o && typeof o[k] === 'function'; } catch (e) { return false; } }
+function getMod(name) { try { return A[name]; } catch (e) { return null; } }
+function pushMissing(acc, label, obj, methods) {
+if (!obj || (typeof obj !== 'object' && typeof obj !== 'function')) { acc.push(label); return; }
+for (var i = 0; i < methods.length; i++) if (!hasFn(obj, methods[i])) acc.push(label + '.' + methods[i]);
 }
-} catch (e) { apiOk = false; }
-if (!apiOk) bad.push('核心API');
+var apiBad = [];
+try {
+var G0 = A.Game;
+if (!G0 || !hasFn(G0, 'statsOf') || !hasFn(G0, 'movePower') || !hasFn(G0, 'moveAcc') || !hasFn(G0, 'learnOf')) apiBad.push('Game');
+if (!A.FORMS || !hasFn(A.FORMS, 'isForm') || !hasFn(A.FORMS, 'baseOf')) apiBad.push('FORMS');
+pushMissing(apiBad, 'Raids', getMod('Raids'), ['keyOf', 'dateKey', 'done', 'ready', 'regionOf', 'regions']);
+pushMissing(apiBad, 'DayFile', getMod('DayFile'), ['raidDays', 'raidReroll', 'candyDay', 'blocDay', 'dayOf', 'megaWeek']);
+pushMissing(apiBad, 'Underground', getMod('Underground'), ['lootSum', 'gemKeys', 'rankKeys', 'slots', 'rankOf', 'starts', 'best']);
+pushMissing(apiBad, 'BlocBoss', getMod('BlocBoss'), ['bossAt', 'stepsOf', 'plan', 'allowed', 'state', 'loadDay']);
+pushMissing(apiBad, 'CandyRun', getMod('CandyRun'), ['stepOf', 'floorOf', 'today', 'state', 'loadDay']);
+} catch (e) { apiBad.push('异常'); }
+if (apiBad.length) pushBad('核心API(' + brief(apiBad, 3) + ')');
+var fnBad = [];
+try {
+var G1 = A.Game;
+if (G1) {
+['fixedRoll', 'sellPrice', 'itemCount', 'sell', 'wishMon', 'wishRank', 'wishGifts', 'wishLeft', 'tierIndex', 'allMons', 'underMons'].forEach(function (k) { if (!hasFn(G1, k)) fnBad.push('Game.' + k); });
+} else fnBad.push('Game');
+pushMissing(fnBad, 'Tower', getMod('Tower'), ['floorOf', 'levelOf', 'weekKey', 'eggsWaiting', 'eggList']);
+pushMissing(fnBad, 'MegaRaid', getMod('MegaRaid'), ['boss', 'bosses', 'next', 'week', 'weekKey']);
+pushMissing(fnBad, 'LegendZones', getMod('LegendZones'), ['get', 'state']);
+pushMissing(fnBad, 'WorldTrade', getMod('WorldTrade'), ['delayMin', 'shinyDemand', 'speed', 'mood', 'caps', 'day']);
+pushMissing(fnBad, 'TASTES', getMod('TASTES'), ['mult']);
+pushMissing(fnBad, 'FriendLend', getMod('FriendLend'), ['lock', 'hereLock']);
+pushMissing(fnBad, 'FriendGifts', getMod('FriendGifts'), ['bonus']);
+pushMissing(fnBad, 'Mega', getMod('Mega'), ['open']);
+pushMissing(fnBad, 'Adventure', getMod('Adventure'), ['loopKey', 'isLooping', 'toggleLoop']);
+var WX = getMod('WEATHER');
+if (!WX || !hasFn(WX, 'current')) fnBad.push('WEATHER.current');
+var ST = getMod('STORY');
+if (!ST || !Array.isArray(ST.CHAPTERS) || !hasFn(ST, 'regionOf')) fnBad.push('STORY');
+var SCR = getMod('Screens');
+if (!SCR || !SCR.adventure || !hasFn(SCR.adventure, 'chapterMeta')) fnBad.push('Screens.adventure.chapterMeta');
+var LZfn = getMod('LegendZones');
+if (LZfn && (!Array.isArray(LZfn.ZONES) || !LZfn.ZONES.length || !Array.isArray(LZfn.MEGA_ZONES) || !LZfn.MEGA_ZONES.length || !Array.isArray(LZfn.ROAM_ZONES) || !LZfn.ROAM_ZONES.length)) fnBad.push('LegendZones.ZONES');
+} catch (e) { fnBad.push('异常'); }
+if (fnBad.length) pushBad('功能接口缺失(' + brief(fnBad, 3) + ')');
 var sbxOk = true;
 try {
 if (!A.Game || typeof A.Game.sandbox !== 'function' || typeof A.Game.inSandbox !== 'function' || typeof A.Game.setDice !== 'function') sbxOk = false;
 if (!A.Adventure || typeof A.Adventure.ensure !== 'function') sbxOk = false;
 } catch (e) { sbxOk = false; }
-if (!sbxOk) bad.push('模拟沙盒接口');
+if (!sbxOk) pushBad('模拟沙盒接口');
 var shapeOk = true;
 try {
 if (!Array.isArray(A.POKEDEX) || !A.POKEDEX.length) shapeOk = false;
@@ -6745,7 +6778,251 @@ if (!Array.isArray(gp) || gp.length !== 5) shapeOk = false;
 var bosses = cfg.BLOC_BOSS && cfg.BLOC_BOSS.BOSSES;
 if (!Array.isArray(bosses) || !bosses.length) shapeOk = false;
 } catch (e) { shapeOk = false; }
-if (!shapeOk) bad.push('核心数据形状');
+if (!shapeOk) pushBad('核心数据形状');
+try {
+var WB = getMod('WorldBoss'), LZwb = getMod('LegendZones'), wbBad = [];
+if (!WB) wbBad.push('WorldBoss');
+else ['state', 'trio', 'three', 'trioHp', 'caught', 'shinyId'].forEach(function (k) { if (!hasFn(WB, k)) wbBad.push('WorldBoss.' + k); });
+var z493 = null;
+if (LZwb) {
+try { if (hasFn(LZwb, 'get')) z493 = LZwb.get(493); } catch (e) { }
+if (!z493 && Array.isArray(LZwb.ZONES)) {
+for (var zi = 0; zi < LZwb.ZONES.length; zi++) { var zz = LZwb.ZONES[zi]; if (zz && Number(zz.id) === 493) { z493 = zz; break; } }
+}
+}
+if (!z493 || !z493.wb) wbBad.push('LegendZones(493)');
+if (wbBad.length) pushBad('世界首领数据(' + brief(wbBad, 3) + ')');
+var dexMap = {};
+try { (A.POKEDEX || []).forEach(function (p) { if (p && p.id != null) dexMap[Number(p.id)] = 1; }); } catch (e) { }
+var pids = [493], platBad = [];
+for (var pi = 1; pi <= 17; pi++) pids.push(49300 + pi);
+for (var pj = 0; pj < pids.length; pj++) {
+var pid = pids[pj], okp = true;
+if (!dexMap[pid]) okp = false;
+try { if (!A.FORMS || typeof A.FORMS.baseOf !== 'function' || Number(A.FORMS.baseOf(pid)) !== 493) okp = false; } catch (e) { okp = false; }
+try { var pst = A.Game && A.Game.statsOf({ id: pid, level: 100 }); if (!pst || typeof pst !== 'object') okp = false; } catch (e) { okp = false; }
+if (!okp) platBad.push(String(pid));
+}
+if (platBad.length) pushBad('阿尔宙斯形态异常(' + brief(platBad, 3) + ')');
+if (WB) {
+var trioTypes = null;
+if (hasFn(WB, 'trio')) {
+try {
+var tr = WB.trio();
+if (Array.isArray(tr) && tr.length && !tr.some(function (x) { return !x; })) trioTypes = tr.slice();
+} catch (e) { pushBad('世界首领三属性读取失败'); }
+}
+var hpx = null;
+if (hasFn(WB, 'trioHp')) {
+try { var hp0 = WB.trioHp(); if (Array.isArray(hp0)) hpx = hp0.slice(0, 4); } catch (e) { }
+}
+var hpxOk = !!hpx && hpx.length === 4 && hpx.every(function (v) { v = Number(v); return isFinite(v) && v > 0; });
+if (!hpxOk) pushBad('世界首领血量系数异常');
+if (trioTypes) {
+var unknownTrio = trioTypes.filter(function (t) { return !pcltWbPlate[t]; });
+if (trioTypes.length !== 3) pushBad('世界首领三属性数量异常(' + trioTypes.length + ')');
+if (unknownTrio.length) pushBad('世界首领三属性未支持(' + brief(unknownTrio, 3) + ')');
+else if (trioTypes.length === 3) {
+var cnNames = trioTypes.map(function (t) { return pcltWbCn[t] || t; });
+if (notes.indexOf('阿尔宙斯三属性：') < 0) notes.push('阿尔宙斯三属性：' + cnNames.join('/') + (hpxOk ? ' · 血量系数 ' + hpx.map(String).join('/') : ''));
+}
+} else notes.push('阿尔宙斯：使用默认三属性（活动未开 / 未读到）');
+}
+} catch (e) { pushBad('世界首领校验异常'); }
+try {
+var FT0 = getMod('Fete'), FC = A.CONFIG && A.CONFIG.FETE200, feteBad = [];
+if (!FC || typeof FC !== 'object') feteBad.push('CONFIG.FETE200');
+else {
+if (typeof FC.ON !== 'boolean') feteBad.push('FETE200.ON');
+if (!isFinite(Date.parse(FC.FROM))) feteBad.push('FETE200.FROM');
+if (!(Number(FC.DAYS) > 0)) feteBad.push('FETE200.DAYS');
+}
+if (!FT0) feteBad.push('Fete');
+else {
+if (!hasFn(FT0, 'open')) feteBad.push('Fete.open');
+else { try { if (typeof FT0.open() !== 'boolean') feteBad.push('Fete.open'); } catch (e) { feteBad.push('Fete.open'); } }
+if (!hasFn(FT0, 'msLeft')) feteBad.push('Fete.msLeft');
+else { try { if (!isFinite(Number(FT0.msLeft()))) feteBad.push('Fete.msLeft'); } catch (e) { feteBad.push('Fete.msLeft'); } }
+if (!hasFn(FT0, 'regions')) feteBad.push('Fete.regions');
+else {
+var frg = null;
+try { frg = FT0.regions(); } catch (e) { frg = null; }
+if (!Array.isArray(frg) || !frg.length) feteBad.push('Fete.regions()');
+else {
+var fk0 = frg[0] && frg[0].key != null ? String(frg[0].key) : '';
+if (!hasFn(FT0, 'state')) feteBad.push('Fete.state');
+else if (!fk0) feteBad.push('Fete.regions.key');
+else { try { if (['got', 'ready', 'locked', 'hidden'].indexOf(FT0.state(fk0)) < 0) feteBad.push('Fete.state'); } catch (e) { feteBad.push('Fete.state'); } }
+if (!hasFn(FT0, 'draw')) feteBad.push('Fete.draw');
+else if (fk0) { try { FT0.draw(fk0); } catch (e) { feteBad.push('Fete.draw'); } }
+}
+}
+if (!hasFn(FT0, 'ready')) feteBad.push('Fete.ready');
+else { try { if (!Array.isArray(FT0.ready())) feteBad.push('Fete.ready()'); } catch (e) { feteBad.push('Fete.ready'); } }
+if (!hasFn(FT0, 'got') || !hasFn(FT0, 'pool') || !hasFn(FT0, 'claim')) feteBad.push('Fete.接口');
+}
+if (feteBad.length) pushBad('活动数据异常(' + brief(feteBad, 3) + ')');
+} catch (e) { pushBad('活动校验异常'); }
+try {
+var cfgW = A.CONFIG && A.CONFIG.WISH, gdefs = {};
+try { if (Array.isArray(WISH_GIFT_DEFS)) WISH_GIFT_DEFS.forEach(function (d) { if (d && d.key) gdefs[d.key] = 1; }); } catch (e) { }
+if (!cfgW || !cfgW.gifts || typeof cfgW.gifts !== 'object') pushBad('许愿配置缺失');
+else {
+var wkeys = Object.keys(cfgW.gifts), missTr = [], badReward = [];
+wkeys.forEach(function (k) {
+if (!gdefs[k]) missTr.push(k);
+var g = cfgW.gifts[k];
+if (!g || !Array.isArray(g.w) || !Array.isArray(g.n) || !g.w.length || g.w.length !== g.n.length) badReward.push(k);
+});
+if (missTr.length) pushBad('许愿道具未翻译：' + brief(missTr, 5));
+if (badReward.length) pushBad('许愿奖励配置异常(' + brief(badReward, 3) + ')');
+var rareArr = Array.isArray(cfgW.rare) ? cfgW.rare : [];
+var rareBad = rareArr.filter(function (k) { return !(cfgW.gifts && Object.prototype.hasOwnProperty.call(cfgW.gifts, k)); });
+if (!rareArr.length || rareBad.length) pushBad('许愿稀有道具配置异常' + (rareBad.length ? '(' + brief(rareBad, 3) + ')' : ''));
+}
+var G2 = A.Game, UG = (A.CONFIG && A.CONFIG.UNDERGROUND) || {};
+if (!G2 || !hasFn(G2, 'wishGifts')) pushBad('许愿接口异常');
+else {
+var rmax = Number(UG.RANK_MAX);
+if (!isFinite(rmax) || rmax < 0) rmax = 5;
+rmax = Math.floor(rmax);
+var wgInterfaceBad = false, wgBad = {};
+for (var wr = 0; wr <= rmax; wr++) {
+var wrows = null;
+try { wrows = G2.wishGifts(wr); } catch (e) { wgInterfaceBad = true; break; }
+if (!Array.isArray(wrows) || !wrows.length) { wgInterfaceBad = true; break; }
+for (var wi = 0; wi < wrows.length; wi++) {
+var wk = wrows[wi] && wrows[wi].key;
+if (!wk) continue;
+if (!gdefs[wk]) wgBad[wk] = 1;
+if (!cfgW || !cfgW.gifts || !Object.prototype.hasOwnProperty.call(cfgW.gifts, wk)) wgBad[wk] = 1;
+}
+}
+if (wgInterfaceBad) pushBad('许愿接口异常');
+var wgKeys = Object.keys(wgBad);
+if (wgKeys.length) pushBad('许愿道具未翻译：' + brief(wgKeys, 5));
+}
+var TW = getMod('Tower');
+if (TW && hasFn(TW, 'eggList')) {
+var elist = null;
+try { elist = TW.eggList(); } catch (e) { elist = null; }
+if (!Array.isArray(elist) || !elist.length) pushBad('许愿蛋池为空');
+} else if (TW) pushBad('许愿蛋池接口缺失');
+} catch (e) { pushBad('许愿校验异常'); }
+try {
+var C2 = A.CONFIG || {}, capBad = [];
+function eqNum(a, b) { a = Number(a); return isFinite(a) && Math.abs(a - b) < 1e-9; }
+var caps = [
+['LEGENDARY_CAPTURE_RATE', C2.LEGENDARY_CAPTURE_RATE, 3],
+['CAPTURE_MAX', C2.CAPTURE_MAX, 0.6],
+['ROAMING.CATCH', C2.ROAMING && C2.ROAMING.CATCH, 0.04],
+['RAID.CATCH', C2.RAID && C2.RAID.CATCH, 0.01],
+['RAID.PITY', C2.RAID && C2.RAID.PITY, 150],
+['WORLDBOSS.CATCH', C2.WORLDBOSS && C2.WORLDBOSS.CATCH, 0.01],
+['ELITE.CHROMA.CATCH', C2.ELITE && C2.ELITE.CHROMA && C2.ELITE.CHROMA.CATCH, 0.01],
+['MEGA_RAID.PITY.FROM', C2.MEGA_RAID && C2.MEGA_RAID.PITY && C2.MEGA_RAID.PITY.FROM, 250],
+['MEGA_RAID.PITY.STEP', C2.MEGA_RAID && C2.MEGA_RAID.PITY && C2.MEGA_RAID.PITY.STEP, 0.001],
+['LEGEND_PITY.FROM', C2.LEGEND_PITY && C2.LEGEND_PITY.FROM, 250],
+['LEGEND_PITY.STEP', C2.LEGEND_PITY && C2.LEGEND_PITY.STEP, 0.001],
+['razz-berry.mult', C2.BUFF_BERRIES && C2.BUFF_BERRIES['razz-berry'] && C2.BUFF_BERRIES['razz-berry'].mult, 1.25],
+['golden-razz-berry.mult', C2.BUFF_BERRIES && C2.BUFF_BERRIES['golden-razz-berry'] && C2.BUFF_BERRIES['golden-razz-berry'].mult, 1.5]
+];
+caps.forEach(function (p) { if (!eqNum(p[1], p[2])) capBad.push(p[0]); });
+if (capBad.length) pushBad('捕获数值已变(' + brief(capBad, 3) + ')');
+var G3 = A.Game;
+if (G3 && hasFn(G3, 'fixedRoll')) {
+var fr = null;
+try { fr = Number(G3.fixedRoll('bosscatch', 1, 0)); } catch (e) { }
+if (!isFinite(fr) || fr < 0 || fr > 1) pushBad('捕获随机接口异常');
+} else if (G3) pushBad('捕获随机接口异常');
+if (G3 && G3.S) {
+var bn = G3.S.bossN;
+if (bn != null && (!isFinite(Number(bn)) || Number(bn) < 0 || Math.floor(Number(bn)) !== Number(bn))) pushBad('BOSS序号异常');
+}
+} catch (e) { pushBad('捕获配置校验异常'); }
+try {
+var C3 = A.CONFIG || {}, penBad = [], sup = C3.PENSION && C3.PENSION.SUPPORTS;
+if (!Array.isArray(C3.SHOP) || !C3.SHOP.length) pushBad('商店配置缺失');
+if (!sup || typeof sup !== 'object') penBad.push('SUPPORTS');
+else {
+['eggs', 'hatch', 'level', 'juice', 'find'].forEach(function (k) { if (!sup[k] || typeof sup[k] !== 'object') penBad.push(k); });
+if (!sup.eggs || !Array.isArray(sup.eggs.v) || sup.eggs.v.length !== 7) penBad.push('eggs.v');
+else if (JSON.stringify(sup.eggs.v) !== JSON.stringify([1.05, 1.08, 1.1, 1.15, 1.2, 1.25, 1.3])) pushBad('寄养屋倍率已变');
+}
+if (penBad.length) pushBad('寄养屋辅助配置异常(' + brief(penBad, 3) + ')');
+} catch (e) { pushBad('寄养屋校验异常'); }
+try {
+var LZr = getMod('LegendZones'), mr = getMod('MegaRaid'), supportedRegions = { kanto: 1, johto: 1, hoenn: 1, sinnoh: 1, unova: 1, kalos: 1 }, unknownRegs = {};
+if (LZr) {
+['ZONES', 'MEGA_ZONES', 'ROAM_ZONES'].forEach(function (key) {
+(Array.isArray(LZr[key]) ? LZr[key] : []).forEach(function (z) {
+if (!z || !z.region) return;
+var rg = String(z.region);
+if (rg !== 'mega' && rg !== 'wb' && !supportedRegions[rg]) unknownRegs[rg] = 1;
+});
+});
+}
+var unknownList = Object.keys(unknownRegs);
+if (unknownList.length) pushBad('新增地区未支持(' + brief(unknownList, 3) + ')');
+var mzList = LZr && Array.isArray(LZr.MEGA_ZONES) ? LZr.MEGA_ZONES : [], mzIds = {};
+mzList.forEach(function (z) { if (z && z.id != null) mzIds[Number(z.id)] = 1; });
+if (mr && Array.isArray(mr.BOSSES)) {
+var missMega = mr.BOSSES.filter(function (id) { return !mzIds[Number(id)]; });
+if (missMega.length) pushBad('超级传说地区缺失(' + brief(missMega, 3) + ')');
+}
+var dexSet = {};
+try { (A.POKEDEX || []).forEach(function (p) { if (p && p.id != null) dexSet[Number(p.id)] = 1; }); } catch (e) { }
+var refBad = [], refSeen = {};
+function checkRef(src, rawId) {
+var id = Number(rawId);
+if (!isFinite(id) || id <= 0) { if (rawId != null) refBad.push(src + ':无效'); return; }
+var key = src + ':' + id;
+if (refSeen[key]) return;
+refSeen[key] = 1;
+var ok = !!dexSet[id];
+if (!ok) {
+var base = 0;
+try { if (A.FORMS && typeof A.FORMS.baseOf === 'function') base = Number(A.FORMS.baseOf(id)); } catch (e) { }
+if (base > 0 && dexSet[base]) ok = true;
+}
+if (ok) {
+try { var rst = A.Game && A.Game.statsOf({ id: id, level: 100 }); if (!rst || typeof rst !== 'object') ok = false; } catch (e) { ok = false; }
+}
+if (!ok) refBad.push(src + ':' + id);
+}
+if (LZr) {
+['ZONES', 'MEGA_ZONES', 'ROAM_ZONES'].forEach(function (key) {
+(Array.isArray(LZr[key]) ? LZr[key] : []).forEach(function (z) {
+if (!z) return;
+if (z.id != null) checkRef('zone', z.id);
+if (Array.isArray(z.forms)) z.forms.forEach(function (fid) {
+var ff = fid && typeof fid === 'object' ? fid.id : fid;
+if (ff != null) checkRef('zoneForm', ff);
+});
+});
+});
+}
+if (mr && Array.isArray(mr.BOSSES)) mr.BOSSES.forEach(function (id) { checkRef('megaBoss', id); });
+var cfgB = A.CONFIG && A.CONFIG.BLOC_BOSS;
+if (cfgB && Array.isArray(cfgB.BOSSES)) cfgB.BOSSES.forEach(function (id) { checkRef('blocBoss', id); });
+var TWr = getMod('Tower');
+if (TWr && hasFn(TWr, 'eggList')) {
+var eggs = null;
+try { eggs = TWr.eggList(); } catch (e) { eggs = null; }
+if (Array.isArray(eggs)) eggs.forEach(function (e) {
+var eid = e && typeof e === 'object' ? (e.id != null ? e.id : (e.mon && e.mon.id)) : e;
+if (eid != null) checkRef('egg', eid);
+});
+}
+if (refBad.length) pushBad('图鉴引用缺失(' + brief(refBad, 3) + ')');
+} catch (e) { pushBad('图鉴引用校验异常'); }
+try {
+var tv = window.__pcltTradeVerify;
+if (tv && tv.ok === false && Array.isArray(tv.bad)) {
+var tvBad = tv.bad.filter(function (x) { var s = String(x); return s !== 'API' && s.indexOf('接口未就绪') < 0 && s.indexOf('交换') !== 0; });
+if (tvBad.length) pushBad('交换规则已变(' + brief(tvBad, 3) + ')');
+}
+} catch (e) { }
 var saveOk = true;
 try {
 var S = A.Game && A.Game.S;
@@ -6757,39 +7034,57 @@ if (!m) continue;
 if (m.uid) { if (seen[m.uid]) saveOk = false; seen[m.uid] = 1; }
 if (m.level != null) { var lv = Number(m.level); if (!isFinite(lv) || lv < 1 || lv > maxLv + 5) saveOk = false; }
 }
+if (S.trainer) {
+var tsince = Number(S.trainer.since), tid = S.trainer.id;
+if (!isFinite(tsince) || tsince <= 0 || tid == null || String(tid) === '') saveOk = false;
+} else saveOk = false;
+if (Array.isArray(S.team)) {
+for (var tmi = 0; tmi < S.team.length; tmi++) {
+var tv0 = S.team[tmi], tuid = tv0 && typeof tv0 === 'object' ? (tv0.uid != null ? tv0.uid : tv0.id) : tv0;
+if (tuid == null || !seen[String(tuid)]) { saveOk = false; break; }
+}
+}
 }
 } catch (e) { saveOk = false; }
-if (!saveOk) bad.push('存档数据异常');
-  var ugC = (A.CONFIG && A.CONFIG.UNDERGROUND) || {}, ugBad = [];
-  function pcltSameCfg(a, b) { if (Array.isArray(a) && Array.isArray(b)) return JSON.stringify(a) === JSON.stringify(b); if (a && b && typeof a === 'object' && typeof b === 'object') { var ka = Object.keys(a), kb = Object.keys(b); if (ka.length !== kb.length) return false; for (var q = 0; q < ka.length; q++) if (String(a[ka[q]]) !== String(b[ka[q]])) return false; return true; } return String(a) === String(b); }
-  if (ugC.TEAM != null || ugC.PER_DAY != null) {
-    [['TEAM', 3], ['PER_DAY', 8], ['SLOTS', 1], ['SLOT_BUY', [150, 500, 1000]], ['START_FLOORS', [25, 50, 75, 100, 150]], ['START_BONUS', { 50: 1.05, 75: 1.1, 100: 1.15, 150: 1.3 }], ['GUARD_EVERY', 10], ['FLOORS', 1000]].forEach(function (p) { if (!pcltSameCfg(ugC[p[0]], p[1])) ugBad.push(p[0]); });
-    if (ugC.RECORD_FROM == null) ugBad.push('RECORD_FROM');
-    if (ugBad.length) bad.push('地下数值已变(' + ugBad.slice(0, 3).join('/') + (ugBad.length > 3 ? '…共' + ugBad.length : '') + ')');
-  }
-  try { var uu = A.Game && A.Game.S && A.Game.S.under; if (uu && Number(uu.top || 0) < Number(uu.best || 0)) bad.push('地下记录异常'); } catch (e1) { }
-  if (!window.__pcltFakeApi) try {
-    var rawS = localStorage.getItem((A.CONFIG && A.CONFIG.SAVE_KEY) || 'gachamon-save-v1'), missK = [];
-    if (rawS) { var so = JSON.parse(rawS); if (so && typeof so === 'object') ['v', 'mons', 'team', 'dex', 'under'].forEach(function (k) { if (!(k in so)) missK.push(k); }); }
-    if (missK.length) bad.push('存档已降级(缺' + missK.slice(0, 3).join('/') + ')');
-    if (Object.keys(localStorage).some(function (x) { return /\.unreadable$/.test(x); })) bad.push('存档写入失败过');
-  } catch (e2) { }
-return bad;
+if (!saveOk) pushBad('存档数据异常');
+var ugC = (A.CONFIG && A.CONFIG.UNDERGROUND) || {}, ugBad = [];
+function pcltSameCfg(a, b) { if (Array.isArray(a) && Array.isArray(b)) return JSON.stringify(a) === JSON.stringify(b); if (a && b && typeof a === 'object' && typeof b === 'object') { var ka = Object.keys(a), kb = Object.keys(b); if (ka.length !== kb.length) return false; for (var q = 0; q < ka.length; q++) if (String(a[ka[q]]) !== String(b[ka[q]])) return false; return true; } return String(a) === String(b); }
+if (ugC.TEAM != null || ugC.PER_DAY != null) {
+[['TEAM', 3], ['PER_DAY', 8], ['SLOTS', 1], ['SLOT_BUY', [150, 500, 1000]], ['START_FLOORS', [25, 50, 75, 100, 150]], ['START_BONUS', { 50: 1.05, 75: 1.1, 100: 1.15, 150: 1.3 }], ['GUARD_EVERY', 10], ['FLOORS', 1000]].forEach(function (p) { if (!pcltSameCfg(ugC[p[0]], p[1])) ugBad.push(p[0]); });
+if (ugC.RECORD_FROM == null) ugBad.push('RECORD_FROM');
+if (ugBad.length) pushBad('地下数值已变(' + brief(ugBad, 3) + ')');
+}
+try { var uu = A.Game && A.Game.S && A.Game.S.under; if (uu && Number(uu.top || 0) < Number(uu.best || 0)) pushBad('地下记录异常'); } catch (e1) { }
+if (!window.__pcltFakeApi) try {
+var rawS = localStorage.getItem((A.CONFIG && A.CONFIG.SAVE_KEY) || 'gachamon-save-v1'), missK = [];
+if (rawS) { var so = JSON.parse(rawS); if (so && typeof so === 'object') ['v', 'mons', 'team', 'dex', 'under'].forEach(function (k) { if (!(k in so)) missK.push(k); }); }
+if (missK.length) pushBad('存档已降级(缺' + brief(missK, 3) + ')');
+if (Object.keys(localStorage).some(function (x) { return /\.unreadable$/.test(x); })) pushBad('存档写入失败过');
+} catch (e2) { }
+return { bad: bad.filter(function (x, i, a) { return a.indexOf(x) === i; }), notes: notes.filter(function (x, i, a) { return a.indexOf(x) === i; }) };
+}
+function pcltRuntimeIssues() {
+var report = pcltRuntimeReport();
+if (!report) return null;
+pcltRuntimeNotes = report.notes || [];
+return report.bad || [];
 }
 function pcltRuntimeCheck() {
-var issues = pcltRuntimeIssues();
+var issues = null;
+try { issues = pcltRuntimeIssues(); } catch (e) { pcltRuntimeNotes = []; issues = ['运行时校验异常']; }
 if (issues === null) return false;
 pcltRuntimeBad = issues;
-if (pcltCheckAt) renderCheckResult(pcltBundleBad, pcltCheckAt);
+renderCheckResult(pcltBundleBad, pcltCheckAt);
 return true;
 }
+try { window.__pcltRunCheckNow = function () { try { return pcltRuntimeCheck(); } catch (e) { return false; } }; } catch (e0) { }
 function pcltScheduleRuntimeCheck() {
 if (pcltRuntimeTimer) { try { clearTimeout(pcltRuntimeTimer); } catch (e) { } pcltRuntimeTimer = null; }
 var tries = 0;
 function tick() {
 pcltRuntimeTimer = null;
 if (pcltRuntimeCheck()) return;
-if (++tries < 30) pcltRuntimeTimer = setTimeout(tick, 500);
+if (++tries < 60) pcltRuntimeTimer = setTimeout(tick, 500);
 }
 tick();
 }
@@ -6800,12 +7095,21 @@ var all = (bad || []).slice();
 if (pcltRuntimeBad && pcltRuntimeBad.length) {
 pcltRuntimeBad.forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
 }
-var t = fmtCheckTime(at);
+var t = at ? fmtCheckTime(at) : '';
+var checked = pcltRuntimeBad !== null;
+var notes = (pcltRuntimeNotes || []).slice();
+var txt;
 if (!all.length) {
-el.textContent = '数据校验：全部匹配' + (t ? ' · ' + t : '');
+if (at) txt = '数据校验：全部匹配' + (t ? ' · ' + t : '');
+else if (checked) txt = '数据校验：运行时检查通过';
+else if (pcltBundleFail) txt = '数据校验：' + pcltBundleFail;
+else txt = '数据校验：等待检查…';
 } else {
-el.textContent = '数据校验：' + all.map(function (n) { return n + ' ❌'; }).join(' · ') + (t ? ' · ' + t : '');
+txt = '数据校验：' + all.map(function (n) { return n + ' ❌'; }).join(' · ') + (t ? ' · ' + t : '');
 }
+if (!at && checked) txt += ' · ' + (pcltBundleFail || '游戏包未校验');
+if (notes.length) txt += ' · ' + notes.join(' · ');
+if (el.textContent !== txt) el.textContent = txt;
 }
 function loadCheckResult() {
 try {
@@ -6831,7 +7135,8 @@ fetch(url, { cache: 'no-store' })
 .then(function (txt) {
 dataCheckBusy = false;
 if (!txt) {
-if (el) el.textContent = '数据校验：下载失败（稍后刷新重试）';
+pcltBundleFail = '下载失败（稍后刷新重试）';
+renderCheckResult(pcltBundleBad, pcltCheckAt);
 return;
 }
 var bad = [];
@@ -6840,6 +7145,7 @@ var ok = m.list.every(function (s) { return txt.indexOf(s) >= 0; });
 if (!ok) bad.push(m.name);
 });
 var now = Date.now();
+pcltBundleFail = '';
 pcltBundleBad = bad;
 pcltCheckAt = now;
 try { localStorage.setItem(DIFF_KEY, JSON.stringify({ bad: bad, at: now, hash: hash || '', ver: CHECK_VER, mk: CHECK_MK })); } catch (e) { }
@@ -6849,10 +7155,13 @@ pcltScheduleRuntimeCheck();
 })
 .catch(function () {
 dataCheckBusy = false;
-if (el) el.textContent = '数据校验：下载失败（稍后刷新重试）';
+pcltBundleFail = '下载失败（稍后刷新重试）';
+renderCheckResult(pcltBundleBad, pcltCheckAt);
 });
 } catch (e) {
 dataCheckBusy = false;
+pcltBundleFail = '下载失败（稍后刷新重试）';
+renderCheckResult(pcltBundleBad, pcltCheckAt);
 }
 }
 var PCLT_SHOW_TASTE_KEY = 'pclt-mg-show-taste-v1';
@@ -7554,10 +7863,12 @@ pcltFgDismiss = false; pcltFgMsg = ''; pcltFgSig = '';
 pcltWishDismiss = false; pcltWishMsg = ''; pcltWishSig = '';
 try { pcltFgSync(true); } catch (e) { }
 try { pcltWishSync(); } catch (e) { }
+try { pcltScheduleRuntimeCheck(); } catch (e) { }
 syncGroupUI();
 render();
 };
 loadCheckResult();
+try { pcltScheduleRuntimeCheck(); } catch (e) { }
 box.style.display = 'none';
 tabBtn.style.display = 'block';
 try { pcltFgSync(); } catch (e) { }
@@ -9945,7 +10256,7 @@ function pctpMoodAt(t) {
   return null;
 } function gmcHash() { try { return localStorage.getItem('pclt-mg-gamehash') || ''; } catch (e) { return ''; } }
   function verifyTrade() { var A = api(), cfg = getConfig(), bad = [], ex = [['ON', true], ['BASE', 8], ['K', 2.5], ['MIN', 1], ['MAX', 60], ['JITTER', .2], ['PER_SPECIES', 5], ['PER_MAX', 10], ['HELD', .1], ['LIFE', 90], ['LIFE_MAX', 240], ['BOARD_SHINY', .2], ['SHINY_MORE', 3], ['SHINY_ONLINE', true], ['HOT', [.1, 7, 14]], ['SHINY_NEW', [[0, .15]]], ['SHINY_DAILY', 0], ['SHINY_DEMAND', [.45, .8, 2.5]], ['SHINY_WAIT', 1.5], ['SHINY_LAST', 3], ['SHINY_LAST_HALF', 18], ['SHINY_OFFERS', 3], ['SHINY_DUP', .08], ['OFFERS', 3], ['WISH_MAX', 5], ['WISH_RATE', .032], ['ANY_SHARE', .3], ['MYSTERY_SHARE', .02], ['FORM_SWAP', .5], ['SHINY_ACCEPT', .1], ['SHINY_FLOOR', .15], ['SHINY_TICK', [0, 20, 8, 12]], ['SHINY_TICK_FIRST', [0, .06, .13, .8]], ['SHINY_TICK_DECAY', .82], ['SHINY_TICK_P', [0, .009, .009, .12]], ['SHINY_SLOW', [3, 3, 3, 12]], ['SHINY_MIN', [3, 3, 3, 12]], ['SHINY_LIFE', 180], ['SHINY_TARGET', [180, 180, 90, 120]], ['SHINY_AFTER', .25], ['SHINY_SURE', [0, 0, 0, 1]], ['SHINY_MYST', {EVERY:[7.5,15,10],FIRST:[2,8],P:[.02,.108],BANDS:[[.8,1.25],[.5,1],[0,.8]],POP:2/3}], ['SHINY_MOOD', [[.15, .3, .6], [.6, 1, 1], [.2, 2, 1.6], [.05, 3, 2.5]]], ['SHINY_BAND', 1.8], ['NORMAL_BAND', 1.8], ['SHINY_GOLDEN', ['2026-12-19T15']]]; if (!cfg || !Object.keys(cfg).length) bad.push('交换配置未读取（接口未就绪）'); else ex.forEach(function (p) { if (p[0] === 'SHINY_ASK') { var av = JSON.stringify(cfg.SHINY_ASK); if (av !== '[0.6,0.25]') bad.push('SHINY_ASK'); } else if (JSON.stringify(cfg[p[0]]) !== JSON.stringify(p[1])) bad.push(p[0]); }); var wtObj = null, wtRead = true; try { wtObj = A && A.WorldTrade; } catch (e0) { wtRead = false; } if (wtRead && pctpDirectWorldTrade(wtObj)) { if (['delayMin', 'caps', 'shinyLeft', 'countShiny', 'day', 'tier', 'mood', 'speed', 'moodLevel', 'shinyDemand', 'mystPop', 'mystDemand', 'mystPick', 'mystTick', 'shinyLast', 'score', 'monScore', 'shinyScore', 'isLast', 'lastReg', 'trainer', 'trainerFor', 'worldForm', 'board', 'gotNew'].some(function (k) { return typeof wtObj[k] !== 'function'; })) bad.push('API'); } else if (!pctpBridgeReady()) bad.push('API'); try { var cached = JSON.parse(localStorage.getItem('pclt-mg-datacheck') || 'null'); var gk = (window.__pcltCheckGate || {});
-    if (cached && Array.isArray(cached.bad) && gk.ver && cached.ver === gk.ver && gk.mk && cached.mk === gk.mk && (!gmcHash() || cached.hash === gmcHash())) cached.bad.forEach(function (x) { if (String(x).indexOf('交换') === 0) bad.push(x); }); } catch (e) { } bad = bad.filter(function (x, i, a) { return a.indexOf(x) === i; }); try { window.__pcltTradeVerify = { ok: !bad.length, bad: bad }; } catch (e) { } return bad; } function monLabel(m) { return String(speciesName(m.id, m.name)) + (m.shiny ? ' ✨' : '') + ' <small>Lv.' + m.level + '</small>'; } function findOwned(offer) { var S = getState(), pools = []; try { pools.push(S.mons || []); } catch (e) { } var fallback = null; for (var p = 0; p < pools.length; p++) { for (var i = 0; i < pools[p].length; i++) { var m = pools[p][i]; if (Number(m.id) === Number(offer.id) && Number(m.level) === Number(offer.level)) { if (!!m.shiny === !!offer.shiny) return m; if (!fallback) fallback = m; } } } if (fallback) { var copy = Object.assign({}, fallback); copy.shiny = !!offer.shiny; return copy; } return { id: offer.id, level: offer.level, shiny: !!offer.shiny, name: offer.name }; } function pctpTickRand(key) { var n = 2166136261, s = String(key); for (var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); n ^= n >>> 15; n = Math.imul(n, 2246822507); n ^= n >>> 13; return (n >>> 0) / 4294967296; } function pctpTickPlan(to, WT) { var start = Number(to && to.at) || 0, expires = Number(to && to.expires) || 0; if (!to || to.myst || to.tx == null || !start || !expires) return null; if (to.no === true) return { state: 'fail', ready: 0, confirmed: true }; if (to.no === false || Number(to.ready) > 0) return { state: 'accept', ready: Number(to.ready) || 0, confirmed: to.no === false || Number(to.ready) > 0 }; var g = expires - 5 * 60000, deadline = Number(to.tt) > 0 ? start + Number(to.tt) * 60000 : Infinity, A = start; for (var i = 0; i < 1000; i++) { A += ((i === 0 && to.t0 || to.tx) * 60000) / (WT.speed(A) || 1); if (to.sure && A > Math.min(deadline, g)) return { state: 'accept', ready: Math.round(Math.min(deadline, g)), sure: true, confirmed: false, chance: 1 }; if (A > g) return { state: 'fail', ready: 0, failAt: g, confirmed: false }; var p = Math.max(Number(to.tp) || 0, (to.tf != null ? Number(to.tf) : Number(to.tp) || 0) * Math.pow(Number(to.tr) || 0, i)) * (A > deadline ? (to.ta != null ? Number(to.ta) : 1) : 1); if (pctpTickRand(to.id + ':' + i) < p) return { state: 'accept', ready: Math.round(A), confirmed: false, chance: p, tick: i }; } return { state: 'fail', ready: 0, failAt: g, confirmed: false }; } function pctpMystChance(cfg, pop) { var m = cfg && cfg.SHINY_MYST || {}, p = Array.isArray(m.P) ? m.P : [0, 0], a = Number(p[0]), b = Number(p[1]); if (!isFinite(a)) a = 0; if (!isFinite(b)) b = 0; return Math.max(0, Math.min(1, a + b * Math.max(0, Number(pop) || 0))); } function pctpShortNum(v, d) { var n = Number(v); if (!isFinite(n)) return d == null ? '' : String(d); return String(Math.round(n * 10) / 10); } function pctpCfgAt(v, idx, dflt) {
+    if (cached && Array.isArray(cached.bad) && gk.ver && cached.ver === gk.ver && gk.mk && cached.mk === gk.mk && (!gmcHash() || cached.hash === gmcHash())) cached.bad.forEach(function (x) { if (String(x).indexOf('交换') === 0) bad.push(x); }); } catch (e) { } bad = bad.filter(function (x, i, a) { return a.indexOf(x) === i; }); try { var pcltTvObj = { ok: !bad.length, bad: bad }, pcltTvSig = JSON.stringify(pcltTvObj); if (window.__pcltTradeVerifySig !== pcltTvSig) { window.__pcltTradeVerifySig = pcltTvSig; window.__pcltTradeVerify = pcltTvObj; if (typeof window.__pcltRunCheckNow === 'function') window.__pcltRunCheckNow(); } } catch (e) { } return bad; } function monLabel(m) { return String(speciesName(m.id, m.name)) + (m.shiny ? ' ✨' : '') + ' <small>Lv.' + m.level + '</small>'; } function findOwned(offer) { var S = getState(), pools = []; try { pools.push(S.mons || []); } catch (e) { } var fallback = null; for (var p = 0; p < pools.length; p++) { for (var i = 0; i < pools[p].length; i++) { var m = pools[p][i]; if (Number(m.id) === Number(offer.id) && Number(m.level) === Number(offer.level)) { if (!!m.shiny === !!offer.shiny) return m; if (!fallback) fallback = m; } } } if (fallback) { var copy = Object.assign({}, fallback); copy.shiny = !!offer.shiny; return copy; } return { id: offer.id, level: offer.level, shiny: !!offer.shiny, name: offer.name }; } function pctpTickRand(key) { var n = 2166136261, s = String(key); for (var i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); n ^= n >>> 15; n = Math.imul(n, 2246822507); n ^= n >>> 13; return (n >>> 0) / 4294967296; } function pctpTickPlan(to, WT) { var start = Number(to && to.at) || 0, expires = Number(to && to.expires) || 0; if (!to || to.myst || to.tx == null || !start || !expires) return null; if (to.no === true) return { state: 'fail', ready: 0, confirmed: true }; if (to.no === false || Number(to.ready) > 0) return { state: 'accept', ready: Number(to.ready) || 0, confirmed: to.no === false || Number(to.ready) > 0 }; var g = expires - 5 * 60000, deadline = Number(to.tt) > 0 ? start + Number(to.tt) * 60000 : Infinity, A = start; for (var i = 0; i < 1000; i++) { A += ((i === 0 && to.t0 || to.tx) * 60000) / (WT.speed(A) || 1); if (to.sure && A > Math.min(deadline, g)) return { state: 'accept', ready: Math.round(Math.min(deadline, g)), sure: true, confirmed: false, chance: 1 }; if (A > g) return { state: 'fail', ready: 0, failAt: g, confirmed: false }; var p = Math.max(Number(to.tp) || 0, (to.tf != null ? Number(to.tf) : Number(to.tp) || 0) * Math.pow(Number(to.tr) || 0, i)) * (A > deadline ? (to.ta != null ? Number(to.ta) : 1) : 1); if (pctpTickRand(to.id + ':' + i) < p) return { state: 'accept', ready: Math.round(A), confirmed: false, chance: p, tick: i }; } return { state: 'fail', ready: 0, failAt: g, confirmed: false }; } function pctpMystChance(cfg, pop) { var m = cfg && cfg.SHINY_MYST || {}, p = Array.isArray(m.P) ? m.P : [0, 0], a = Number(p[0]), b = Number(p[1]); if (!isFinite(a)) a = 0; if (!isFinite(b)) b = 0; return Math.max(0, Math.min(1, a + b * Math.max(0, Number(pop) || 0))); } function pctpShortNum(v, d) { var n = Number(v); if (!isFinite(n)) return d == null ? '' : String(d); return String(Math.round(n * 10) / 10); } function pctpCfgAt(v, idx, dflt) {
 var x = Array.isArray(v) ? v[idx] : v;
 if (x == null) x = dflt;
 var n = Number(x);
