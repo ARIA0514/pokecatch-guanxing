@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.89
+// @version      3.91
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -947,11 +947,17 @@ var catBarOpen = false;
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.89'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.91'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
 "@@DATA_CHECK@@",
+"【3.91 更新说明】",
+"1.「配队模拟」新增阿尔宙斯，实际阿尔宙斯轮换的三属性需要等游戏内活动开启后确认。",
+"2.修正了「基拉祈许愿」中部分道具翻译的问题。",
+"3.「神兽捕获」可在通过点击表头的各分类进行筛选。",
+"4.调整优化了部分UI。",
+"",
 "【3.85 更新说明】",
 "1.「预测」新增「基拉祈许愿」。",
 "2.「培育屋」同步游戏更新。未来可闪蛋号新增可查看最近的两颗无条件闪或者靛莓果闪蛋号。对于闪光百变怪加成有疑问，可阅读「培育屋」下一颗蛋闪卡片内的说明。",
@@ -3728,13 +3734,63 @@ function capActiveCats(cats) {
 var off = capOffKeys();
 return (cats || []).filter(function (c) { return off.indexOf(c.key) < 0; });
 }
+function capPredTbodyHTML(pred, cats0, offNow) {
+var h = [], i, j;
+for (i = 0; i < pred.rows.length; i++) {
+var row = pred.rows[i], thText = capPctText(row.threshold);
+h.push('<tr class="' + (i === 0 ? 'cap-next' : '') + '"><td class="cap-k">#' + esc(String(row.k)) + '</td>');
+for (j = 0; j < cats0.length; j++) {
+var cat = cats0[j], off = offNow.indexOf(cat.key) >= 0;
+if (off) h.push('<td class="cap-off-td" aria-hidden="true"></td>');
+else h.push('<td>' + capStatusCell(cat, row.idxs[cat.key], thText) + '</td>');
+}
+h.push('</tr>');
+}
+return h.join('');
+}
+function capPredNoteHTML(pred, cats) {
+if (!cats.length) return '已点暗全部分类，点亮上方分类后查看 K 值表。';
+if (!pred.rows.length) return '接下来 ' + esc(String(pred.scanned || CAP_SCAN_MAX)) + ' 个 K 在当前显示分类下都不可，暂时没有可抓项。';
+return '';
+}
+function capApplyFilterInPlace(save, cfg, cats0, pred) {
+var panel = listEl && listEl.querySelector('.cap-panel'), scroll = panel && panel.querySelector('.cap-scroll'), table = scroll && scroll.querySelector('.cap-table');
+if (!panel || !scroll || !table) return false;
+var offNow = capOffKeys(), cats = pred.cats, i;
+var btns = panel.querySelectorAll('.cap-th-btn[data-cap-cat]');
+for (i = 0; i < btns.length; i++) {
+var btn = btns[i], key = btn.getAttribute('data-cap-cat'), cat = null;
+for (var ci = 0; ci < cats0.length; ci++) if (cats0[ci].key === key) { cat = cats0[ci]; break; }
+if (!cat) continue;
+var on = offNow.indexOf(key) < 0;
+btn.className = 'cap-th-btn ' + (on ? 'on' : 'off');
+btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+btn.title = (on ? '点击点暗：' : '点击点亮：') + cat.label + ' · ' + cat.sub;
+}
+var tbody = table.querySelector('tbody');
+if (pred.hasSeed && cats.length && pred.rows.length) {
+if (!tbody) { tbody = document.createElement('tbody'); table.appendChild(tbody); }
+tbody.innerHTML = capPredTbodyHTML(pred, cats0, offNow);
+} else if (tbody && tbody.parentNode) tbody.parentNode.removeChild(tbody);
+var noteText = pred.hasSeed ? capPredNoteHTML(pred, cats) : '';
+var note = panel.querySelector('.wc-pred-note');
+if (noteText) {
+if (!note) { note = document.createElement('div'); note.className = 'wc-pred-note'; }
+if (note.previousElementSibling !== scroll) scroll.parentNode.insertBefore(note, scroll.nextSibling);
+note.innerHTML = noteText;
+} else if (note && note.parentNode) note.parentNode.removeChild(note);
+listEl.setAttribute('data-cap-sig', capRenderSig(save, cfg, cats));
+return true;
+}
 function capToggleCat(key) {
 if (CAP_CAT_KEYS.indexOf(key) < 0) return;
 var off = capOffKeys(), i = off.indexOf(key);
 if (i >= 0) off.splice(i, 1);
 else off.push(key);
 capSaveOffKeys(off);
-renderCatchPrediction(readSave());
+var save = readSave(), cfg = capConfig(), cats0 = capCategories(cfg);
+if (capApplyFilterInPlace(save, cfg, cats0, capPredict(save))) { setFoot(capFootText(save)); setStatus(''); return; }
+renderCatchPrediction(save);
 }
 function capBindFilterUI() {
 if (!listEl) return;
@@ -8225,6 +8281,16 @@ if (!best || v > best.value) best = { value: v, taste: taste, label: c.label };
 }
 return best;
 }
+function computeMonSig(m) {
+if (!m) return '';
+var o = {}, ks = Object.keys(m);
+for (var i = 0; i < ks.length; i++) {
+var k = ks[i];
+if (k === 'hp' || k === 'status' || k === 'confused' || k === 'sleep' || k === 'where' || k === 'caughtAt' || k === 'xp' || k === 'wins' || k === 'tries') continue;
+o[k] = m[k];
+}
+try { return JSON.stringify(o); } catch (e) { return [m.uid || '', m.id || 0, m.level || 0, m.rank || 0, m.shiny ? 1 : 0].join(','); }
+}
 function compute(poolOverride, outFirst, actualPool) {
 var API = getAPI();
 if (!API) return { error: '还没捕获到游戏内部 API（需要页面加载前运行脚本）' };
@@ -8239,6 +8305,20 @@ var lendBy = {}; window.__pcltLendOffers().forEach(function (x) { lendBy[x.mon.u
 var all = poolOverride ? poolOverride.slice() : (G.allMons ? G.allMons() : save.mons.slice());
 if (!poolOverride && target.borrowRegion) window.__pcltLendPayload(target.borrowRegion).forEach(function (x) { all.push(x.mon); });
 all = all.filter(function (m) { return m && m.id; });
+var cacheSig = '', cacheHit = null;
+if (!poolOverride && !actualPool) {
+var sigParts = [targetSig(target), outFirst ? 1 : 0, target.borrowRegion || ''];
+for (var si = 0; si < all.length; si++) sigParts.push(computeMonSig(all[si]));
+try {
+(window.__pcltLendOffers() || []).forEach(function (x) {
+var lm = (x && x.mon) || {};
+sigParts.push('L:' + [x && x.friendName || '', x && x.levelNum || 0, x && x.pct || 0, x && x.raidBonusPct || 0].join(',') + '|' + computeMonSig(lm));
+});
+} catch (e) { }
+cacheSig = sigParts.join('|');
+for (var ck = 0; ck < REC_CACHE.length; ck++) if (REC_CACHE[ck].sig === cacheSig) { cacheHit = REC_CACHE[ck].res; break; }
+if (cacheHit) return cacheHit;
+}
 var tlist = superWbTargetList(target);
 var scored = [];
 var rankStat = 1.15;
@@ -8327,10 +8407,13 @@ uids = Adv.counterTeam(input, 6, legendLimit) || [];
 if (!team.length) team = scored.slice(0, 6);
 } catch (e) { }
 if (!team.length) team = scored.slice(0, 6);
-return { target: target, team: capLends(team), all: scored };
+var computeRes = { target: target, team: capLends(team), all: scored };
+if (cacheSig) { REC_CACHE.unshift({ sig: cacheSig, res: computeRes }); if (REC_CACHE.length > 3) REC_CACHE.length = 3; }
+return computeRes;
 }
 var SIM = { busy: false, status: '', results: {}, simEl: null, kind: '', gen: 0, reqId: null };
 var OPT = null;
+var REC_CACHE = [];
 function simulate(team, runs, ctx, gen, specs) {
 if (gen != null && gen !== SIM.gen) return Promise.reject(new Error('已停止'));
 if (!window.__pcltSim) return Promise.reject(new Error('模拟 Worker 未就绪'));
