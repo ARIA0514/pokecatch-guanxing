@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         电电的龙
 // @namespace    local.pokecatch.guanxing
-// @version      3.92
+// @version      3.94
 // @updateURL    https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @downloadURL  https://raw.githubusercontent.com/ARIA0514/pokecatch-guanxing/main/pokecatch-guanxing.user.js
 // @description  Mega 石条件与预计次数、地下探险方案与战利品预览、野生闪光预测、刺刺耳皮丘预测、蛋闪预测、彩虹方块糖果预测、当日团体战读取、团战配队与战斗模拟、糖果工厂队伍优化、宝可方块首领模拟
@@ -947,11 +947,14 @@ var catBarOpen = false;
 var slotIdx = 0;
 var UNDER_OPT = { busy: false, busyBay: -1, start: 1, progress: '', result: null, resultBay: -1, results: {}, error: '', errorBay: -1, applying: false, applyError: '', applyNotice: '', startSync: null, preferFriends: false, timer: null }; var PCLT_UG_PREFER_KEY='pclt-mg-under-prefer-friends-v1';try{UNDER_OPT.preferFriends=localStorage.getItem(PCLT_UG_PREFER_KEY)==='1';}catch(e){}
 var UG_THEME_CN = { volcanic: '火山', crystal: '水晶', flooded: '水淹', dark: '暗黑', ancient: '远古', galleries: '坑道', lush: '繁茂', industrial: '工业', frozen: '冰封', ossuary: '骸骨', hideout: '巢穴', meteor: '陨石' };
-var VERSION = '3.92'; try { window.__pcltVersion = VERSION; } catch (e) { }
+var VERSION = '3.94'; try { window.__pcltVersion = VERSION; } catch (e) { }
 var CHANGELOG = [
 "本脚本为非官方工具，出于个人兴趣制作并免费分享。",
 "使用中遇到问题，可加刚建的QQ小群：1130421881反馈，交流游戏也欢迎~球球你们了加群吧。",
 "@@DATA_CHECK@@",
+"【3.94 更新说明】",
+"1.「神兽捕获」可以使用垫刀计划了。使用前务必先阅读使用说明。",
+"",
 "【3.91 更新说明】",
 "1.「配队模拟」新增阿尔宙斯，实际阿尔宙斯轮换的三属性需要等游戏内活动开启后确认。",
 "2.修正了「基拉祈许愿」中部分道具翻译的问题。",
@@ -1748,7 +1751,7 @@ var CSS = [
 '#pclt-mg .ul-info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border:1px solid #7fa9e8;border-radius:50%;color:#9fc4ff;font:700 11px/1 system-ui,"Microsoft YaHei",sans-serif;cursor:help;vertical-align:1px;outline:none;user-select:none}', '#pclt-mg .ul-info:focus{border-color:#ffd479;color:#ffd479}', '#pclt-mg-tip{position:fixed;z-index:2147483647;display:none;width:310px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:9px 11px;background:rgba(15,20,30,.98);border:1px solid rgba(127,169,232,.55);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.55);color:#c9d3e2;font:11px/1.55 system-ui,"Microsoft YaHei",sans-serif;pointer-events:none}', '#pclt-mg-tip .tip-h{margin-bottom:4px;color:#9fd0ff;font-weight:700;font-size:12px}', '#pclt-mg-tip .tip-sub{padding:3px 0 2px;color:#9fb2cf}', '#pclt-mg-tip .tip-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06)}', '#pclt-mg-tip .tip-row b{color:#ffd479;font-weight:600;text-align:right}', '#pclt-mg-tip .tip-note{padding:3px 0 0;color:#8b99ae}',
 '#pclt-mg .ul-sec{padding:6px 10px 2px;color:#8fb8ff;font-size:12px}', "", "", '#pclt-mg .sh-h{color:#9fb2cf;font-size:12px;font-weight:700;line-height:1.5;margin-bottom:2px}', "", '#pclt-mg .sh-big{padding:0;color:#ffd877;font-size:21px;font-weight:800;line-height:1.35}', '#pclt-mg .muted{color:#7d8798;font-size:12px}', '#pclt-mg .sh-big2{padding:0;color:#8fe0ab;font-size:18px;font-weight:600}', '#pclt-mg .sh-dim{padding:0;color:#7d8798;font-size:21px;font-weight:800;line-height:1.35}',
 '#pclt-mg .fos-shiny{color:#ffd479}', '#pclt-mg .ul-row span.fos-shiny{color:#ffd479}', '#pclt-mg .taste-up,#pcra .taste-up,#pcbloc .taste-up{color:var(--green,#4cc96a)}', '#pclt-mg .taste-dn,#pcra .taste-dn,#pcbloc .taste-dn{color:var(--danger-text,#ff8a8a)}', '#pclt-mg .sh-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;color:#9aa4b2}', '#pclt-mg .sh-bar .sh-btn{margin-left:auto;background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer}', '#pclt-mg .sh-bar .sh-btn.on{background:#b5761f;color:#fff;border-color:#b5761f}', '#pclt-mg .sh-off{padding:10px;color:#7d8798;font-size:12px}', '#pclt-mg .sh-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:#e9eef5}', '#pclt-mg .sh-confirm span{flex:1}', '#pclt-mg .sh-confirm button{background:#2a3242;color:#9fb2cf;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}',
-'#pclt-mg .sh-confirm .sh-yes{background:#b5761f;color:#fff;border-color:#b5761f}', '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:12px;line-height:1.7}', '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:12px;line-height:1.6}', '#pclt-mg .ul-next-egg{margin:0 10px 4px;padding:4px 8px;border-radius:6px;background:rgba(255,212,121,.07);border-left:3px solid rgba(255,212,121,.42);color:#d0c5a5;font-size:13px;font-weight:400;line-height:1.6}', '#pclt-mg .ul-next-shiny{margin:0 10px 8px;padding:6px 8px;border-radius:6px;background:rgba(255,212,121,.20);border-left:3px solid #ffd479;color:#ffe08a;font-size:16px;font-weight:800;line-height:1.6;letter-spacing:.2px}', '#pclt-mg .mg-sec-h .ul-info{margin-left:6px;vertical-align:-2px;font-weight:700}', '#pclt-mg .ul-row.next{background:rgba(255,212,121,.14);border-left:3px solid #ffd479;padding-left:7px}', '#pclt-mg .mg-list{overflow:auto;flex:1}', '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:12px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}', '#pclt-mg .mg-sec-r{display:flex;align-items:center;gap:6px}', '#pclt-mg .mg-sec-h small{color:#7d8798}',
+'#pclt-mg .sh-confirm .sh-yes{background:#b5761f;color:#fff;border-color:#b5761f}', '#pclt-mg .ul-warn{margin:8px 10px;padding:8px 10px;border-radius:8px;background:rgba(255,212,121,.14);border-left:3px solid #ffd479;color:#ffd479;font-size:12px;line-height:1.7}', '#pclt-mg .ul-items{padding:0 10px 6px;color:#cfe0ff;font-size:12px;line-height:1.6}', '#pclt-mg .ul-next-egg{margin:0 10px 4px;padding:4px 8px;border-radius:6px;background:rgba(255,212,121,.07);border-left:3px solid rgba(255,212,121,.42);color:#d0c5a5;font-size:13px;font-weight:400;line-height:1.6}', '#pclt-mg .ul-next-shiny{margin:0 10px 8px;padding:6px 8px;border-radius:6px;background:rgba(255,212,121,.20);border-left:3px solid #ffd479;color:#ffe08a;font-size:16px;font-weight:800;line-height:1.6;letter-spacing:.2px}', '#pclt-mg .mg-sec-h .ul-info{margin-left:6px;vertical-align:-2px;font-weight:700}', '#pclt-mg .ul-row.next{background:rgba(255,212,121,.14);border-left:3px solid #ffd479;padding-left:7px}', '#pclt-mg .mg-list{overflow:auto;flex:1}', '#pclt-mg.cap-tab .mg-list{scrollbar-gutter:stable}', '#pclt-mg .mg-sec-h{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;margin-top:2px;background:rgba(255,255,255,.05);color:#8fb8ff;font-size:12px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}', '#pclt-mg .mg-sec-r{display:flex;align-items:center;gap:6px}', '#pclt-mg .mg-sec-h small{color:#7d8798}',
 '#pclt-mg .mg-tog{all:unset;cursor:pointer;padding:0 4px;color:#9fb2cf;font-size:12px;line-height:1}', '#pclt-mg .g-row{display:flex;gap:6px;align-items:baseline;padding:3px 10px;cursor:pointer;border-top:1px solid rgba(255,255,255,.03)}', '#pclt-mg .g-row:hover{background:rgba(255,255,255,.05)}', '#pclt-mg .g-row.flash{background:rgba(47,111,228,.25)}', '#pclt-mg .g-row.owned{opacity:.6}', '#pclt-mg .g-row.hot{background:rgba(255,176,80,.16);box-shadow:inset 3px 0 0 #ffc46b;color:#ffe9c2;font-weight:600}', '#pclt-mg .g-row.warn{background:rgba(255,72,72,.34);box-shadow:inset 4px 0 0 #ff5a5a;color:#ffe1e1;font-weight:600}', "", '#pclt-mg .ta-mon{font-size:12px;color:#ffe9c2;margin-bottom:5px}', "", '#pclt-mg .ta-cur{color:#7d8798;font-size:12px;margin-bottom:5px}', '#pclt-mg .ta-line{display:flex;align-items:center;gap:6px;margin:5px 0;color:#9aa4b2}', '#pclt-mg .ta-line select{flex:1;background:#20263a;color:#e9eef5;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 4px;font-size:12px}', '#pclt-mg .ta-res{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(255,150,0,.18);color:#ffd479;line-height:1.6}', "",
 "", '#pclt-mg .ta-note{margin-top:6px;color:#7d8798;font-size:12px;line-height:1.6}', '#pclt-mg .g-here{font-style:normal;font-size:12px;margin-right:2px}', '#pclt-mg .g-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', '#pclt-mg .g-left{flex:1;display:flex;align-items:center;gap:2px;min-width:0}', '#pclt-mg .g-n.g-any{white-space:normal;overflow:visible;text-overflow:clip;flex:1;line-height:1.5}', '#pclt-mg .g-left .g-n{flex:0 1 auto;max-width:60%;}', '#pclt-mg .g-cond{color:#7d8798;font-size:12px;font-style:normal}', '#pclt-mg .g-sel{color:#8fe0ab;font-style:normal}', '#pclt-mg .g-loc{max-width:140px;font:12px system-ui,"Microsoft YaHei",sans-serif;color:#cfe0ff;background:#1b2130;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 2px;margin:0 2px;vertical-align:middle}',
 '#pclt-mg .g-t{flex:0 0 auto;font-size:12px;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .g-t.ok{color:#8fe0ab}', '#pclt-mg .g-t.part{color:#ffd479}', '#pclt-mg .raid-host{display:none;min-height:0;overflow:auto;flex:1}', '#pclt-mg .raid-host #pcra{position:static;width:auto;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;display:block}', '#pclt-mg .raid-host #pcra .body{max-height:none;overflow:visible}', '#pclt-mg .raid-host #pcra .simout{max-height:none;overflow:visible}',
@@ -1758,7 +1761,11 @@ var CSS = [
 '#pclt-mg .chg-meta{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15);color:#7d8798;font-size:12px}', '#pclt-mg .chg-urgent{margin:8px 0 12px;padding:9px 10px;border:1px solid #ff9f43;border-radius:8px;background:rgba(255,159,67,.14);color:#ffd79a;font-size:12.5px;line-height:1.75;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,159,67,.12)}', '#pclt-mg .diag-link{color:#7d8798;text-decoration:none;cursor:pointer}', '#pclt-mg .diag-link:hover{color:#9fd0ff}', '#pclt-mg,#pclt-mg *{font-family:system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg-tab{position:fixed;z-index:2147483000;top:70px;left:352px;width:40px;height:40px;padding:0;box-sizing:border-box;background:#fff;color:#1c2130;border:2px solid #fff;border-radius:8px;cursor:pointer;font:12px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.45);display:none}', '#pclt-mg-tab img{width:32px;height:32px;display:block;margin:auto;pointer-events:none}', '@media (max-width:900px),(pointer:coarse){#pclt-mg{left:8px;top:60px;width:min(88vw,340px);max-height:min(72vh,620px);max-height:min(72dvh,620px);background:#12161e}#pclt-mg-tab{left:8px;top:60px}#pclt-mg .hd{padding:6px 8px}#pclt-mg .bar{gap:4px;padding:5px 8px}#pclt-mg .bar .m-tab{padding:3px 6px;font-size:12px}#pclt-mg .g-row{padding:2px 8px}#pclt-mg .mg-sec-h{padding:4px 8px}#pclt-mg.lc-mode{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto;max-width:none;background:rgba(15,21,33,.99);height:min(92vh,820px);height:min(92dvh,820px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.58)}#pclt-mg.lc-mode .hd{padding:12px 15px 8px;cursor:default}#pclt-mg.lc-mode .hd b{font-size:14px}#pclt-mg.lc-mode .gbar{padding:8px 13px 0;gap:6px}#pclt-mg.lc-mode .m-group{padding:7px 15px;font-size:14px}#pclt-mg.lc-mode .bar{gap:6px;padding:8px 13px 9px}#pclt-mg.lc-mode .bar .m-tab{padding:7px 10px;font-size:13px;border-radius:8px}#pclt-mg.lc-mode .mg-list{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#45576f transparent}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar{width:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-thumb{background:#45576f;border-radius:4px}#pclt-mg.lc-mode .mg-list::-webkit-scrollbar-track{background:transparent}#pclt-mg.lc-mode .lc{padding:0 13px 10px}#pclt-mg.lc-mode .lc-cats{gap:8px;padding:8px 0 10px;border-radius:0}#pclt-mg.lc-mode .lc-cats label{font-size:14px}#pclt-mg.lc-mode .lc-region{height:50px;font-size:15px;border-radius:11px;padding:0 32px 0 13px}#pclt-mg.lc-mode .lc-head{padding:4px 3px 8px}#pclt-mg.lc-mode .lc-head b{font-size:16px}#pclt-mg.lc-mode .lc-head small{font-size:12px}#pclt-mg.lc-mode .lc-list{gap:7px}#pclt-mg.lc-mode .lc-row{min-height:64px;gap:10px;padding:8px 11px;border-radius:12px}#pclt-mg.lc-mode .lc-ava{--s:44;flex-basis:44px;width:44px;height:44px;border-radius:10px}#pclt-mg.lc-mode .lc-txt b{font-size:15px;line-height:1.25}#pclt-mg.lc-mode .lc-txt small{font-size:11px;margin-top:3px}#pclt-mg.lc-mode .lc-sw{gap:6px;padding:0 2px;margin:0;min-height:44px}#pclt-mg.lc-mode .lc-sw i{width:48px;height:28px}#pclt-mg.lc-mode .lc-sw i:after{top:3px;left:3px;width:22px;height:22px}#pclt-mg.lc-mode .lc-row.on .lc-sw i:after{left:23px}#pclt-mg.lc-mode .lc-sw em{font-size:11px;min-width:36px}#pclt-mg.lc-mode .mg-foot{padding:7px 15px;font-size:12px;line-height:1.55;background:#101622;flex:0 0 auto}#pclt-mg .mg-list .g-row{flex-direction:column;align-items:stretch;gap:3px;padding:7px 9px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left{flex-wrap:wrap;gap:4px 6px;align-items:center}#pclt-mg .mg-list .g-row .g-n{flex:none;max-width:100%;width:auto;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:13px;line-height:1.5}#pclt-mg .mg-list .g-row .g-left .g-n{flex:0 1 auto;max-width:100%}#pclt-mg .mg-list .g-row .g-t{white-space:normal;line-height:1.45;font-size:12px}#pclt-mg .mg-list .g-row .g-loc{flex:0 1 auto;min-width:0;max-width:100%;height:30px;min-height:30px;line-height:28px;font-size:12px;padding:0 24px 0 7px;border-radius:6px;box-sizing:border-box}#pclt-mg .mg-list .g-row.owned{opacity:.72}#pclt-mg .mg-list .mg-sec-h{padding:7px 9px;font-size:13px}}',
 'html.pclt-theme-light #pclt-mg,html.pclt-theme-light #pclt-mg-tip,html.pclt-theme-light #pcra:not(.embed),html.pclt-theme-light #pccandy:not(.embed),html.pclt-theme-light #pcbloc:not(.embed){filter:invert(1) hue-rotate(180deg)} html.pclt-theme-light #pclt-mg select,html.pclt-theme-light #pccandy select,html.pclt-theme-light #pcra select,html.pclt-theme-light #pcbloc select{filter:invert(1) hue-rotate(180deg);color-scheme:light!important;background-color:#fff!important;color:#1f2937!important;border-color:rgba(15,23,42,.25)!important} html.pclt-theme-light #pclt-mg select option,html.pclt-theme-light #pccandy select option,html.pclt-theme-light #pcra select option,html.pclt-theme-light #pcbloc select option{background:#fff;color:#1f2937} html.pclt-theme-light #pclt-mg select option:checked,html.pclt-theme-light #pccandy select option:checked,html.pclt-theme-light #pcra select option:checked,html.pclt-theme-light #pcbloc select option:checked{background:#dbeafe;color:#1f2937} html.pclt-theme-light #pclt-mg .lc-ava{filter:invert(1) hue-rotate(180deg)} html.pclt-theme-light #pclt-mg img.m-ico{filter:invert(1) hue-rotate(180deg)}',
 "", "", "", "", "", '#pclt-mg .dr-tag{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;color:#fff;font-style:normal;font-size:11px;line-height:1.5;font-weight:600}', "", "",
-'#pclt-mg .lc{padding:0 10px 6px;color:#e9eef5}', '#pclt-mg .lc-m-sum{display:flex;align-items:center;gap:7px;height:34px;margin:6px 2px 10px;padding:0 12px;border-radius:10px;color:#a8ebc4;background:linear-gradient(90deg,rgba(38,145,101,.27),rgba(38,145,101,.08));border:1px solid rgba(75,198,143,.26);font-size:13px}', '#pclt-mg .lc-m-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58d89c;box-shadow:0 0 8px #45c68a}', '#pclt-mg .lc-m-sum b{font-size:15px}', '#pclt-mg .lc-note{padding:7px 9px;margin-bottom:8px;border:1px solid rgba(127,169,232,.28);border-radius:7px;background:rgba(47,111,228,.09);color:#aebdd4;font-size:12px;line-height:1.55}', '#pclt-mg .lc-note b{color:#d9e7ff;font-weight:700}', '#pclt-mg .lc-cats{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:4;background:rgba(18,22,30,.985);padding:8px 0 7px;margin:0;box-shadow:0 5px 8px -7px rgba(0,0,0,.8)}', '#pclt-mg .lc-cats label{font-size:13px;font-weight:700;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .lc-region{flex:1;min-width:0;height:38px;padding:0 32px 0 11px;border:1px solid rgba(127,169,232,.38);border-radius:8px;background:#182338;color:#e9eef5;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer;outline:none}', '#pclt-mg .lc-region:focus{border-color:#6fa4ff;box-shadow:0 0 0 2px rgba(47,111,228,.22)}', '#pclt-mg .lc-region option{background:#182338;color:#e9eef5}', '#pclt-mg .lc-cat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#182031;color:#c8d4e6;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-cat:hover{border-color:rgba(127,169,232,.65)}', '#pclt-mg .lc-cat.sel{background:#2f6fe4;border-color:#6fa4ff;color:#fff;box-shadow:0 0 0 1px rgba(111,164,255,.2)}', '#pclt-mg .lc-cat span{font:11px/1.2 system-ui,"Microsoft YaHei",sans-serif;color:#8292a9;white-space:nowrap}', '#pclt-mg .lc-cat.has:not(.sel) span{color:#8fe0ab}', '#pclt-mg .lc-cat.sel span{color:#dbe9ff}', '#pclt-mg .lc-head{padding:5px 1px 4px}', '#pclt-mg .lc-head b{font-size:14px;color:#ffd479}', '#pclt-mg .lc-head small{margin-left:7px;color:#9aa9bf;font-size:12px}', '#pclt-mg .lc-bulk{display:flex;gap:6px;margin-bottom:7px}', '#pclt-mg .lc-bulk button{flex:1;padding:7px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.14);font:600 12px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-on{background:#1f7a54;color:#eafff4;border-color:#36a776!important}', '#pclt-mg .lc-off{background:#252d3c;color:#d4ddec}', '#pclt-mg .lc-bulk button[disabled]{opacity:.38;cursor:default}', '#pclt-mg .lc-list{display:flex;flex-direction:column;gap:5px}', '#pclt-mg .lc-row{display:flex;align-items:center;gap:7px;width:100%;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;background:rgba(255,255,255,.025);color:#dfe8f4;text-align:left;cursor:default;font:inherit}', '#pclt-mg .lc-row:not(.locked) .lc-sw:hover i{box-shadow:0 0 0 3px rgba(111,164,255,.18)}', '#pclt-mg .lc-row.on{border-color:rgba(56,178,124,.65);background:rgba(34,143,98,.16)}', '#pclt-mg .lc-row.locked{opacity:.45;cursor:default}', '#pclt-mg .lc-ava{--s:38;--k:calc(var(--s)/36);position:relative;flex:0 0 calc(var(--s)*1px);width:calc(var(--s)*1px);height:calc(var(--s)*1px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:#d9e2ef;box-shadow:inset 0 0 0 2px #3b4d67,inset 0 0 0 3px rgba(255,255,255,.3);box-sizing:border-box}', '#pclt-mg .lc-ava img{position:absolute;left:50%;top:calc(var(--k)*3px);width:auto;height:auto;max-width:none;max-height:none;margin:0;display:block;image-rendering:pixelated;transform-origin:50% 0;transform:translate(-50%) scale(var(--k))}', '#pclt-mg .lc-ava img.ac-mon{position:static;left:auto;top:auto;width:100%;height:100%;object-fit:contain;transform:none;transform-origin:center}', '#pclt-mg .lc-ava b{color:#8ca0bd;font:700 12px/1.4 system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg .lc-row.on .lc-ava{box-shadow:inset 0 0 0 2px #6fdca8,inset 0 0 0 3px rgba(255,255,255,.24)}', '#pclt-mg .lc-txt{flex:1;min-width:0}', '#pclt-mg .lc-txt b{display:block;font-size:13px;color:#e9eef5;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', '#pclt-mg .lc-txt small{display:block;font-size:11px;color:#8393a9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}', '#pclt-mg .lc-sw{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:5px 3px;margin:-5px -3px;border-radius:8px;color:inherit;font:inherit;cursor:pointer}', '#pclt-mg .lc-sw i{position:relative;display:inline-block;width:30px;height:17px;border-radius:999px;background:#3b4556}', '#pclt-mg .lc-sw i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#c3ccd9;transition:left .15s}', '#pclt-mg .lc-row.on .lc-sw i{background:#2aa66f}', '#pclt-mg .lc-row.on .lc-sw i:after{left:15px;background:#fff}', '#pclt-mg .lc-sw em{font:600 11px system-ui,"Microsoft YaHei",sans-serif;color:#8f9db1;font-style:normal;min-width:38px;text-align:right}', '#pclt-mg .lc-row.on .lc-sw em{color:#8fe0ab}', '#pclt-mg .lc-empty{padding:14px 10px;text-align:center;color:#93a2b8}',
+'#pclt-mg .lc{padding:0 10px 6px;color:#e9eef5}', '#pclt-mg .lc-m-sum{display:flex;align-items:center;gap:7px;height:34px;margin:6px 2px 10px;padding:0 12px;border-radius:10px;color:#a8ebc4;background:linear-gradient(90deg,rgba(38,145,101,.27),rgba(38,145,101,.08));border:1px solid rgba(75,198,143,.26);font-size:13px}', '#pclt-mg .lc-m-sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58d89c;box-shadow:0 0 8px #45c68a}', '#pclt-mg .lc-m-sum b{font-size:15px}', '#pclt-mg .lc-note{padding:7px 9px;margin-bottom:8px;border:1px solid rgba(127,169,232,.28);border-radius:7px;background:rgba(47,111,228,.09);color:#aebdd4;font-size:12px;line-height:1.55}', '#pclt-mg .lc-note b{color:#d9e7ff;font-weight:700}', '#pclt-mg .lc-cats{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:4;background:rgba(18,22,30,.985);padding:8px 0 7px;margin:0;box-shadow:0 5px 8px -7px rgba(0,0,0,.8)}', '#pclt-mg .lc-cats label{font-size:13px;font-weight:700;color:#9fb2cf;white-space:nowrap}', '#pclt-mg .lc-region{flex:1;min-width:0;height:38px;padding:0 32px 0 11px;border:1px solid rgba(127,169,232,.38);border-radius:8px;background:#182338;color:#e9eef5;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer;outline:none}', '#pclt-mg .lc-region:focus{border-color:#6fa4ff;box-shadow:0 0 0 2px rgba(47,111,228,.22)}', '#pclt-mg .lc-region option{background:#182338;color:#e9eef5}', '#pclt-mg .lc-cat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#182031;color:#c8d4e6;font:600 13px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-cat:hover{border-color:rgba(127,169,232,.65)}', '#pclt-mg .lc-cat.sel{background:#2f6fe4;border-color:#6fa4ff;color:#fff;box-shadow:0 0 0 1px rgba(111,164,255,.2)}', '#pclt-mg .lc-cat span{font:11px/1.2 system-ui,"Microsoft YaHei",sans-serif;color:#8292a9;white-space:nowrap}', '#pclt-mg .lc-cat.has:not(.sel) span{color:#8fe0ab}', '#pclt-mg .lc-cat.sel span{color:#dbe9ff}', '#pclt-mg .lc-head{padding:5px 1px 4px}', '#pclt-mg .lc-head b{font-size:14px;color:#ffd479}', '#pclt-mg .lc-head small{margin-left:7px;color:#9aa9bf;font-size:12px}', '#pclt-mg .lc-bulk{display:flex;gap:6px;margin-bottom:7px}', '#pclt-mg .lc-bulk button{flex:1;padding:7px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.14);font:600 12px system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}', '#pclt-mg .lc-on{background:#1f7a54;color:#eafff4;border-color:#36a776!important}', '#pclt-mg .lc-off{background:#252d3c;color:#d4ddec}', '#pclt-mg .lc-bulk button[disabled]{opacity:.38;cursor:default}', '#pclt-mg .lc-list{display:flex;flex-direction:column;gap:5px}', '#pclt-mg .lc-row{display:flex;align-items:center;gap:7px;width:100%;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;background:rgba(255,255,255,.025);color:#dfe8f4;text-align:left;cursor:default;font:inherit}', '#pclt-mg .lc-row:not(.locked) .lc-sw:hover i{box-shadow:0 0 0 3px rgba(111,164,255,.18)}', '#pclt-mg .lc-row.on{border-color:rgba(56,178,124,.65);background:rgba(34,143,98,.16)}', '#pclt-mg .lc-row.locked{opacity:.45;cursor:default}', '#pclt-mg .lc-ava{--s:38;--k:calc(var(--s)/36);position:relative;flex:0 0 calc(var(--s)*1px);width:calc(var(--s)*1px);height:calc(var(--s)*1px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:#d9e2ef;box-shadow:inset 0 0 0 2px #3b4d67,inset 0 0 0 3px rgba(255,255,255,.3);box-sizing:border-box}', '#pclt-mg .lc-ava img{position:absolute;left:50%;top:calc(var(--k)*3px);width:auto;height:auto;max-width:none;max-height:none;margin:0;display:block;image-rendering:pixelated;transform-origin:50% 0;transform:translate(-50%) scale(var(--k))}', '#pclt-mg .lc-ava img.ac-mon{position:static;left:auto;top:auto;width:100%;height:100%;object-fit:contain;transform:none;transform-origin:center}', '#pclt-mg .lc-ava b{color:#8ca0bd;font:700 12px/1.4 system-ui,"Microsoft YaHei",sans-serif}', '#pclt-mg .lc-row.on .lc-ava{box-shadow:inset 0 0 0 2px #6fdca8,inset 0 0 0 3px rgba(255,255,255,.24)}', '#pclt-mg .lc-txt{flex:1;min-width:0}', '#pclt-mg .lc-txt b{display:block;font-size:13px;color:#e9eef5;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}', '#pclt-mg .lc-txt small{display:block;font-size:11px;color:#8393a9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}', '#pclt-mg .lc-sw{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:5px 3px;margin:-5px -3px;border-radius:8px;color:inherit;font:inherit;cursor:pointer}', '#pclt-mg .lc-sw i{position:relative;display:inline-block;width:30px;height:17px;border-radius:999px;background:#3b4556}', '#pclt-mg .lc-sw i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#c3ccd9;transition:left .15s}', '#pclt-mg .lc-row.on .lc-sw i{background:#2aa66f}', '#pclt-mg .lc-row.on .lc-sw i:after{left:15px;background:#fff}', '#pclt-mg .lc-sw em{font:600 11px system-ui,"Microsoft YaHei",sans-serif;color:#8f9db1;font-style:normal;min-width:38px;text-align:right}', '#pclt-mg .lc-row.on .lc-sw em{color:#8fe0ab}',
+'#pclt-mg .lc-after{flex:0 0 auto;min-width:48px;padding:4px 5px;border:1px solid rgba(127,169,232,.32);border-radius:6px;background:rgba(255,255,255,.03);color:#9fb2cf;font:600 9.5px system-ui,"Microsoft YaHei",sans-serif;line-height:1.2;white-space:nowrap;text-align:center;cursor:pointer}',
+'#pclt-mg .lc-after:hover:not(:disabled){border-color:#6eaeff;color:#dcecff}',
+'#pclt-mg .lc-after.on{border-color:#d5a94b;background:rgba(255,200,88,.14);color:#ffd877}',
+'#pclt-mg .lc-after:disabled{opacity:.35;cursor:default}', '#pclt-mg .lc-empty{padding:14px 10px;text-align:center;color:#93a2b8}',
 '#pclt-mg .ng-title{padding:9px 10px 4px;color:#9fd0ff;font-size:16px;font-weight:800;letter-spacing:.3px}','#pclt-mg .ng-title.pink{color:#ffb0d4}','#pclt-mg .ng-title.gold{color:#ffd877}','#pclt-mg .ng-title small{font-size:10px;font-weight:400;color:#8ba0bb;margin-left:6px;letter-spacing:0}','#pclt-mg .ng-peers{display:flex;gap:6px;padding:0 10px 5px}','#pclt-mg .ng-peer{flex:1;min-width:0;border:1px solid #30445f;background:rgba(255,255,255,.025);border-radius:9px;padding:5px 7px;line-height:1.45}','#pclt-mg .ng-peer.pink{border-color:rgba(255,145,196,.33);background:rgba(255,117,178,.075)}','#pclt-mg .ng-peer small{display:block;color:#91a5c0;font-size:10px;line-height:17px;min-height:17px}','#pclt-mg .ng-peer b{display:block;font-size:13px;font-weight:800;color:#edf4ff}','#pclt-mg .ng-peer.pink b{color:#ffb3d5}','#pclt-mg .ng-peer span{display:block;color:#9fb1c8;font-size:9.5px}','#pclt-mg .ng-hero{margin:3px 10px 7px;padding:7px 9px;border-radius:9px;border:1px solid transparent;border-left:3px solid transparent}','#pclt-mg .ng-hero.pink{border-color:rgba(255,145,196,.33);border-left-color:#ff8fc3;background:linear-gradient(90deg,rgba(255,117,178,.16),rgba(255,117,178,.045))}','#pclt-mg .ng-hero.gold{border-color:rgba(255,209,102,.38);border-left-color:#ffd166;background:linear-gradient(90deg,rgba(255,200,88,.17),rgba(255,200,88,.04))}','#pclt-mg .ng-peer.ng-parent{display:flex;flex-direction:column}', '#pclt-mg .ng-peers.ng-near-mode{padding-top:9px}', '#pclt-mg .ng-peer.near{position:relative;border-color:#ffc56b;background:linear-gradient(135deg,rgba(160,66,107,.56),rgba(118,61,35,.72));box-shadow:0 0 15px rgba(255,148,180,.27)}', '#pclt-mg .ng-peer.near small{color:#ffe0c2}', '#pclt-mg .ng-peer.near b{color:#ffe29a;font-size:15px;text-shadow:0 0 8px rgba(255,205,105,.32)}', '#pclt-mg .ng-peer.near>span{color:#ffd9c3}', '#pclt-mg .ng-peer.near .ng-peer-label .ul-info{color:#fff0d1;border-color:#ffe0ad}', '#pclt-mg .ng-peer.near.one{border-color:#ffd27a;background:linear-gradient(135deg,rgba(190,62,113,.68),rgba(151,77,33,.78));box-shadow:0 0 19px rgba(255,150,180,.44);animation:ngNearPulse 1.8s ease-in-out infinite}', '#pclt-mg .ng-peer.near.zero{border-color:#ffe08a;background:linear-gradient(135deg,rgba(255,117,149,.45),rgba(173,104,32,.82));box-shadow:0 0 22px rgba(255,193,112,.5);animation:ngNearPulse .95s ease-in-out infinite}', '#pclt-mg .ng-peer.near.zero b{font-size:15px;line-height:1.45}', '#pclt-mg .ng-badge{position:absolute;right:5px;top:-9px;z-index:1;display:block;padding:0 6px;border-radius:999px;background:linear-gradient(90deg,#ffcf72,#ff9ebc);color:#2a1720;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.2px;line-height:1.7;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35)}', '#pclt-mg .ng-peer.near.zero .ng-badge{background:linear-gradient(90deg,#ffe08a,#ffb763)}', '@keyframes ngNearPulse{0%,100%{box-shadow:0 0 8px rgba(255,160,165,.28)}50%{box-shadow:0 0 23px rgba(255,177,130,.62)}}','#pclt-mg .ng-hero.gold.ng-shiny-now{position:relative;margin-top:12px;border-color:#ffe08a;border-left-color:#ffe08a;background:linear-gradient(135deg,rgba(255,117,149,.45),rgba(173,104,32,.82));box-shadow:0 0 22px rgba(255,193,112,.5);animation:ngNearPulse .95s ease-in-out infinite}', '#pclt-mg .ng-hero.ng-shiny-now .ng-ey{color:#fff0c8;text-shadow:0 1px 2px rgba(82,35,12,.45)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-big{color:#ffe29a;text-shadow:0 0 8px rgba(255,205,105,.32)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-desc{color:#ffe5d0}', '#pclt-mg .ng-hero.ng-shiny-now .ng-badge{background:linear-gradient(90deg,#ffe08a,#ffb763)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox{border-color:rgba(255,230,166,.6);background:rgba(93,42,25,.5)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox small{color:#ffe7c2}', '#pclt-mg .ng-hero.ng-shiny-now .ng-nextbox b{color:#fff2c4}', '#pclt-mg .ng-hero.ng-shiny-now .ng-ey .ul-info{color:#5a2b16;border-color:#ffe7b0;background:rgba(255,237,183,.8)}', '#pclt-mg .ng-hero.ng-shiny-now .ng-chip.gold{border-color:rgba(255,224,163,.7);background:rgba(100,48,25,.55);color:#fff0b8}', '#pclt-mg .ng-hero.ng-shiny-now .ul-next-shiny{background:var(--pclt-shiny-hint-bg);color:var(--pclt-shiny-hint-text);border-left:2px solid var(--pclt-shiny-hint-bd);border-radius:5px}', '#pclt-mg .ng-egg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 9px 2px}', '#pclt-mg .ng-egg-card{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;min-height:55px;padding:7px 8px 6px 10px;border-radius:9px;border:1px solid #314b66;background:linear-gradient(145deg,rgba(32,55,80,.83),rgba(19,36,54,.82));box-sizing:border-box}', '#pclt-mg .ng-egg-card.shiny{border-color:rgba(255,209,102,.45);background:linear-gradient(145deg,rgba(103,78,37,.43),rgba(26,44,60,.86));box-shadow:inset 3px 0 0 #ffd166}', '#pclt-mg .ng-egg-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}', '#pclt-mg .ng-egg-no{font-size:9.5px;line-height:1.45;color:#8fa8c1;white-space:nowrap;letter-spacing:.05px}', '#pclt-mg .ng-egg-state{font-size:9px;line-height:1.65;font-weight:800;border-radius:999px;padding:0 6px;white-space:nowrap}', '#pclt-mg .ng-egg-state.gold{color:#ffe18d;background:rgba(255,198,85,.14);border:1px solid rgba(255,209,102,.37)}', '#pclt-mg .ng-egg-state.mute{color:#8fa5bb;background:rgba(255,255,255,.027);border:1px solid #344b62;font-weight:600}', '#pclt-mg .ng-egg-bottom{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:20px;margin-top:0}', '#pclt-mg .ng-egg-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.3;font-weight:800;color:#eef6ff;letter-spacing:.2px}', '#pclt-mg .ng-egg-card.shiny .ng-egg-name{color:#ffe4a3}', '#pclt-mg .ng-egg-berry{flex:none;display:inline-block;font-size:8px;line-height:1.55;font-weight:600;white-space:nowrap;color:#8ea5bf;background:rgba(125,155,185,.08);border:1px solid rgba(125,155,185,.2);border-radius:4px;padding:0 4px}', '#pclt-mg .ng-peer small.ng-peer-label{display:flex;align-items:center;gap:4px;white-space:nowrap;line-height:17px}', '#pclt-mg .ng-peer-label .ul-info{display:inline-flex;align-items:center;justify-content:center;margin-left:0;flex:0 0 17px;width:17px;height:17px;min-width:17px;box-sizing:border-box;padding:0;line-height:1;color:#9fc4ff;font-size:11px;font-weight:400}', '#pclt-mg .ul-warn.ng-urgent{font-size:11px;letter-spacing:-.1px;padding-left:9px;padding-right:8px;white-space:nowrap}', '#pclt-mg .ng-egghead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:1px}', '#pclt-mg .ng-ey{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#ffe2a3}', '#pclt-mg .ng-nextbox{display:inline-flex;align-items:baseline;gap:5px;padding:2px 7px;border:1px solid #415d82;border-radius:7px;background:rgba(22,40,66,.75);white-space:nowrap;line-height:1.35}', '#pclt-mg .ng-nextbox small{font-size:10px;color:#9fb5d2;font-weight:400}', '#pclt-mg .ng-nextbox b{font-size:12px;color:#e5f0ff;font-weight:700}','#pclt-mg .ng-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}','#pclt-mg .ng-big{font-size:21px;font-weight:800;line-height:1.35;color:#ffd877}','#pclt-mg .ng-hero.pink .ng-big{color:#ffb3d5}','#pclt-mg .ng-chip{font-size:11px;border-radius:999px;padding:2px 8px;background:#1a2a40;color:#cbdaf0;border:1px solid #334965}','#pclt-mg .ng-chip.gold{color:#ffe08a;border-color:#5b4b25;background:#2f2714}','#pclt-mg .ng-desc{font-size:11px;color:#aab9cc;margin-top:2px}','#pclt-mg .ng-targets{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;padding:0 10px 4px}','#pclt-mg .ng-target{display:flex;justify-content:space-between;align-items:center;gap:4px;background:rgba(255,255,255,.035);border:1px solid #2b4260;border-radius:6px;padding:3px 6px;font-size:10px;line-height:1.55}','#pclt-mg .ng-target b{color:#ffd888;font-weight:700;font-size:11px}','#pclt-mg .ng-target span{color:#a9b9ce;text-align:right}','#pclt-mg .ng-target.next{border-color:#765f2c;background:rgba(255,209,102,.10)}','#pclt-mg .ng-target.tail{border-style:dashed;border-color:#567595}','#pclt-mg .ng-gate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 10px 5px;padding:7px 9px;border:1px dashed #3a506d;border-radius:9px;background:rgba(255,255,255,.02)}','#pclt-mg .ng-gate.on{border:1px solid #7a6431;background:rgba(255,200,88,.055)}','#pclt-mg .ng-gate-t{font-size:13px;font-weight:800;color:#dbe8fa}','#pclt-mg .ng-gate p{margin:2px 0 0;font-size:10px;line-height:1.5;color:#8da0b9}','#pclt-mg .ng-gate .sh-btn{flex:0 0 auto;background:#22334a;color:#d3e4fb;border:1px solid #49617f;border-radius:7px;padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap}','#pclt-mg .ng-gate .sh-btn.on{background:#b5761f;color:#fff;border-color:#d5a34e}','#pclt-mg .ng-subtabs{display:flex;gap:4px;margin:3px 10px 6px;padding:3px;background:#0c1726;border:1px solid #2a3e59;border-radius:8px}','#pclt-mg .ng-sub{flex:1;text-align:center;border-radius:6px;padding:4px 5px;color:#8fa3be;font-size:12px;line-height:1.5}','#pclt-mg .ng-sub[data-view]{cursor:pointer}','#pclt-mg .ng-sub.on{background:#213752;color:#eff6ff;font-weight:700}','#pclt-mg .ng-sub.lock{color:#6c819e}','#pclt-mg .ng-sub.on.gold{background:#4a3918;color:#ffe08a}',,
 '#pclt-mg .stg{display:flex;flex-direction:column;gap:10px;padding:12px 10px 10px}','#pclt-mg .stg-row{display:flex;align-items:center;gap:10px;margin-top:0;margin-bottom:0;min-height:34px}','#pclt-mg .stg-name{flex:0 0 auto;color:#aebed3;font-size:12px;font-weight:650}','#pclt-mg .stg-mode{display:flex;gap:3px;flex:1;min-width:0;padding:3px;border:1px solid #31465e;border-radius:11px;background:#0b1421;box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}','#pclt-mg .stg-opt{flex:1;min-width:0;height:26px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#91a7bf;cursor:pointer;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.3px;transition:background .12s,color .12s}','#pclt-mg .stg-opt:not(.on):hover{color:#d6e6fa;background:rgba(255,255,255,.04)}','#pclt-mg .stg-opt.on{background:linear-gradient(180deg,#2f72e2,#2d6dde);border-color:#6eaeff;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(40,111,233,.4),inset 0 1px 0 rgba(255,255,255,.21)}','#pclt-mg .stg-parallel-row{margin-top:0}','#pclt-mg .stg-parallel-mode .stg-opt{font-size:11.5px;letter-spacing:0}','#pclt-mg .stg-opt:disabled{opacity:.45;cursor:default;box-shadow:none}',
 '#pclt-mg .stg-switch{position:relative;flex:none;margin-left:auto;width:46px;height:26px;min-width:46px;min-height:26px;padding:0;box-sizing:border-box;border:1px solid var(--pclt-switch-bd,#3b5873);border-radius:999px;background:var(--pclt-switch-bg,#1a2b3d);box-shadow:inset 0 1px 3px rgba(0,0,0,.22);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}',
@@ -1898,8 +1905,15 @@ var WISH_CSS = [
 '#pclt-mg .cap-table th:first-child,#pclt-mg .cap-table td:first-child{width:42px;padding-left:4px}',
 '#pclt-mg .cap-table td{font-size:8.5px;line-height:1.3;padding:3px 1px}',
 '#pclt-mg .cap-table td.cap-k{color:#ffd877;font-weight:800;font-variant-numeric:tabular-nums}',
-'#pclt-mg .cap-table tr.cap-hit td{background:rgba(255,200,88,.04)}',
+'#pclt-mg .cap-table tbody tr[data-cap-k]{cursor:pointer}',
+'#pclt-mg .cap-table tbody tr[data-cap-k]:hover td{background:rgba(255,255,255,.045)}',
+'#pclt-mg .cap-table tbody tr.cap-hit td{background:rgba(255,200,88,.04)}',
 '#pclt-mg .cap-table tr.cap-next td:first-child{box-shadow:inset 2px 0 0 #ffd166}',
+'#pclt-mg .cap-table tbody tr.cap-target td{background:rgba(76,160,255,.15)}',
+'#pclt-mg .cap-table tbody tr.cap-target td:first-child{box-shadow:inset 2px 0 0 #63c8ff}',
+'#pclt-mg .cap-table tbody tr.cap-target td.cap-k{color:#bfe7ff}',
+'#pclt-mg .cap-table tbody tr.cap-target td.cap-off-td{background:rgba(76,160,255,.06)}',
+'#pclt-mg .cap-table tbody tr[data-cap-k]:focus-visible{outline:2px solid #6eaef5;outline-offset:-2px}',
 '#pclt-mg .cap-case{display:inline-block;box-sizing:border-box;min-width:0;max-width:54px;width:100%;padding:1px 1px;border:1px solid transparent;border-radius:4px;font-size:8px;font-weight:750;line-height:1.4;white-space:nowrap}',
 '#pclt-mg .cap-dash{color:#4d627b;font-size:8.5px;font-weight:700;line-height:1.4}',
 '#pclt-mg .cap-free{color:#8fe6b0;background:rgba(88,211,135,.12);border-color:rgba(88,211,135,.3)}',
@@ -1909,24 +1923,32 @@ var WISH_CSS = [
 'html.pclt-theme-light body #pclt-mg .cap-table thead th{background:#eaf2fa}',
 'html.pclt-theme-light body #pclt-mg .cap-table td.cap-k{color:#9a6500}',
 'html.pclt-theme-light body #pclt-mg .cap-table tr.cap-hit td{background:#fff9ec}',
+'html.pclt-theme-light body #pclt-mg .cap-table tbody tr[data-cap-k]:hover td{background:#f2f8ff}',
+'html.pclt-theme-light body #pclt-mg .cap-table tbody tr.cap-target td{background:#e4f2ff}',
+'html.pclt-theme-light body #pclt-mg .cap-table tbody tr.cap-target td:first-child{box-shadow:inset 2px 0 0 #2f80d8}',
+'html.pclt-theme-light body #pclt-mg .cap-table tbody tr.cap-target td.cap-k{color:#0f4c81}',
+'html.pclt-theme-light body #pclt-mg .cap-table tbody tr.cap-target td.cap-off-td{background:#eef6fe}',
 'html.pclt-theme-light body #pclt-mg .cap-dash{color:#9babb9}',
 'html.pclt-theme-light body #pclt-mg .cap-free{color:#1f6b44;background:#e8f7ee;border-color:#b6e3ca}',
 'html.pclt-theme-light body #pclt-mg .cap-razz{color:#7a5400;background:#fff5d9;border-color:#e5cd91}',
 'html.pclt-theme-light body #pclt-mg .cap-gold{color:#8a4e00;background:#ffefd6;border-color:#e7c28a}',
 'html.pclt-theme-light body #pclt-mg .cap-none{color:#9babb9;background:#f3f7fb;border-color:#e0e9f1}',
 '#pclt-mg .cap-cat-th{padding:2px 1px!important}',
-'#pclt-mg .cap-th-btn{display:block;width:100%;min-width:0;margin:0;padding:3px 1px;border:1px solid transparent;border-radius:5px;background:transparent;color:#a8d4ff;font:inherit;font-size:8.5px;font-weight:800;line-height:1.25;white-space:normal;cursor:pointer;appearance:none;-webkit-appearance:none;transition:border-color .12s,background-color .12s,color .12s,opacity .12s}',
-'#pclt-mg .cap-th-btn:hover{border-color:rgba(127,176,233,.42);background:rgba(60,132,235,.14);color:#e7f4ff}',
+'#pclt-mg .cap-panel .wc-cap .cap-cap-l{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}',
+'#pclt-mg .cap-panel .wc-cap .cap-hint{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid rgba(112,185,255,.42);border-radius:999px;background:rgba(52,132,255,.14);color:#9ed8ff;font-size:9px;font-weight:750;line-height:1.35;letter-spacing:.1px}',
+'html.pclt-theme-light body #pclt-mg .cap-panel .wc-cap .cap-hint{border-color:#8fc0ee;background:#e8f3ff;color:#235b8f}',
+'#pclt-mg .cap-th-btn{display:block;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:3px 1px;border:1px solid rgba(127,176,233,.42);border-radius:5px;background:rgba(60,132,235,.14);color:#dff0ff;font:inherit;font-size:8.5px;font-weight:800;line-height:1.25;white-space:normal;text-align:center;cursor:pointer;appearance:none;-webkit-appearance:none;transition:border-color .12s,background-color .12s,color .12s}',
+'#pclt-mg .cap-th-btn:hover{border-color:rgba(132,191,255,.68);background:rgba(66,139,240,.22);color:#eaf5ff}',
 '#pclt-mg .cap-th-btn:focus-visible{outline:2px solid #6eaef5;outline-offset:0}',
-'#pclt-mg .cap-th-btn.on{color:#a8d4ff;background:rgba(60,132,235,.12)}',
-'#pclt-mg .cap-th-btn.off{color:#7f95ad;font-weight:600;background:transparent}',
+'#pclt-mg .cap-th-btn.on{border-color:rgba(127,176,233,.42);background:rgba(60,132,235,.14);color:#dff0ff;font-weight:800}',
+'#pclt-mg .cap-th-btn.off{border:1px dashed rgba(133,154,178,.42);background:rgba(255,255,255,.015);color:#8095ab;font-weight:800}',
+'#pclt-mg .cap-th-btn.off:hover{border-color:rgba(144,177,212,.62);background:rgba(255,255,255,.04);color:#bdd4ea}',
 '#pclt-mg .cap-table td.cap-off-td{background:rgba(255,255,255,.012)}',
-'#pclt-mg .cap-th-btn.off:hover{border-color:rgba(127,176,233,.36);background:rgba(255,255,255,.04);color:#c9def4}',
-'html.pclt-theme-light body #pclt-mg .cap-th-btn{color:#235b8f}',
-'html.pclt-theme-light body #pclt-mg .cap-th-btn.on{color:#235b8f;background:#e2effc}',
-'html.pclt-theme-light body #pclt-mg .cap-th-btn:hover{border-color:#9ebfdf;background:#edf5fd;color:#173b5c}',
-'html.pclt-theme-light body #pclt-mg .cap-th-btn.off{color:#7f96ab;background:transparent}',
-'html.pclt-theme-light body #pclt-mg .cap-th-btn.off:hover{border-color:#b7cfe6;background:#eef6fd;color:#2f5678}',
+'html.pclt-theme-light body #pclt-mg .cap-th-btn{color:#173b5c;border-color:#9ebfdf;background:#edf5fd}',
+'html.pclt-theme-light body #pclt-mg .cap-th-btn.on{color:#173b5c;border-color:#9ebfdf;background:#edf5fd;font-weight:800}',
+'html.pclt-theme-light body #pclt-mg .cap-th-btn:hover{border-color:#7aaedd;background:#e1effc;color:#173b5c}',
+'html.pclt-theme-light body #pclt-mg .cap-th-btn.off{color:#8a9fb4;border:1px dashed #c2d3e4;background:#f7fafd;font-weight:800}',
+'html.pclt-theme-light body #pclt-mg .cap-th-btn.off:hover{border-color:#9bbbd8;background:#eef6fd;color:#3b6286}',
 'html.pclt-theme-light body #pclt-mg .cap-table td.cap-off-td{background:#f4f8fc}',
 '#pclt-mg .wc-wish-card .wc-cap{padding:8px 10px 7px}',
 '#pclt-mg .wc-wish-card .wc-cap span{font-size:14px;line-height:1.45}',
@@ -1949,18 +1971,45 @@ var WISH_CSS = [
 '#pclt-mg .wc-wish-card .wc-page-info{font-size:11px}',
 '#pclt-mg .wc-wish-card .wc-page-info small{font-size:9.5px}',
 '#pclt-mg .cap-pad-card .cap-pad-body{padding:8px 9px 9px}',
+'#pclt-mg .cap-pad-card .wc-cap{align-items:center}',
+'#pclt-mg .cap-pad-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:22px;padding:0;margin-left:auto;border:1px solid rgba(127,169,232,.32);border-radius:6px;background:rgba(255,255,255,.035);color:#9fc4ff;font:inherit;line-height:1;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none;transition:border-color .12s,background .12s,color .12s}',
+'#pclt-mg .cap-pad-toggle:hover{border-color:#6eaeff;background:rgba(54,135,235,.16);color:#e7f4ff}',
+'#pclt-mg .cap-pad-toggle:focus-visible{outline:2px solid #6eaeff;outline-offset:1px}',
+'#pclt-mg .cap-pad-toggle .cap-pad-arrow{display:block;width:0;height:0;border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-top:5.5px solid currentColor;transition:transform .15s}',
+'#pclt-mg .cap-pad-card:not(.cap-pad-collapsed) .cap-pad-arrow{transform:rotate(180deg)}',
+'#pclt-mg .cap-pad-card.cap-pad-collapsed .cap-pad-body{display:none}',
+'#pclt-mg .cap-pad-card.cap-pad-collapsed .wc-cap{border-bottom-color:transparent}',
 '#pclt-mg .cap-pad-fields{display:flex;flex-direction:column;gap:6px}',
 '#pclt-mg .cap-pad-field{display:flex;align-items:center;gap:7px;min-width:0}',
+'#pclt-mg .cap-pad-head{display:inline-flex;align-items:center;gap:4px;min-width:0}',
+'#pclt-mg .wc-cap .cap-pad-help{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:14px;height:14px;margin-left:0;border:1px solid #7fa9e8;border-radius:50%;color:#9fc4ff;font:700 10px/1 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:0;cursor:help;vertical-align:0;outline:none;user-select:none}',
+'#pclt-mg .cap-pad-pair{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px;align-items:start}',
+'#pclt-mg .cap-pad-pair .cap-pad-field{flex-direction:column;align-items:stretch;gap:3px}',
+'#pclt-mg .cap-pad-pair .cap-pad-field>span{flex:0 0 auto}',
+'#pclt-mg .cap-pad-field.cap-pad-stack{flex-direction:column;align-items:stretch;gap:3px}',
+'#pclt-mg .cap-pad-field.cap-pad-stack>span{flex:0 0 auto}',
+'#pclt-mg .cap-pad-pair .cap-pad-picked{padding:5px 7px;font-size:10px}',
+'#pclt-mg .cap-pad-pair .cap-pad-select{padding-right:24px !important}',
 '#pclt-mg .cap-pad-field>span{flex:0 0 52px;color:#9fb2cf;font-size:10px;font-weight:700;line-height:1.3;white-space:nowrap}',
 '#pclt-mg .cap-pad-select{flex:1 1 auto;min-width:0;width:100%;height:30px;padding:0 8px;border:1px solid #35536e;border-radius:7px;background:#122238;color:#d7e6f8;font:inherit;font-size:11px;font-weight:650;line-height:28px;outline:none;appearance:none;-webkit-appearance:none}',
 '#pclt-mg .cap-pad-select:focus{border-color:#6eaef5}',
 '#pclt-mg .cap-pad-select:disabled{opacity:.55}',
+'#pclt-mg .cap-pad-picked{flex:1 1 auto;min-width:0;width:100%;min-height:30px;padding:6px 8px;border:1px dashed rgba(127,169,232,.35);border-radius:7px;background:rgba(255,255,255,.025);color:#cbddf0;font-size:10.5px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}',
+'#pclt-mg .cap-pad-picked.empty{color:#879db7}',
+'#pclt-mg .cap-pad-picked.target{color:#ffe2a0;border-color:rgba(255,200,88,.45);background:rgba(255,200,88,.06)}',
+'#pclt-mg .cap-pad-warn{margin-top:6px;padding:6px 7px;border:1px solid rgba(255,200,88,.45);border-left:3px solid #ffd166;border-radius:7px;background:rgba(255,200,88,.08);color:#ffe2a0;font-size:10px;font-weight:650;line-height:1.55}',
+'#pclt-mg .cap-pad-warn-h{display:block;margin-bottom:1px;color:#ffd877;font-size:10px;font-weight:800;line-height:1.45}',
+'#pclt-mg .cap-pad-warn-t{display:block;margin-top:1px;color:#ffd877;font-weight:800}',
+'#pclt-mg .cap-pad-warn-line{display:block}',
 '#pclt-mg .cap-pad-sum{margin-top:7px;padding:6px 7px;border:1px dashed rgba(127,169,232,.26);border-radius:7px;background:rgba(47,111,228,.06);color:#a9bfd8;font-size:10px;line-height:1.55}',
 '#pclt-mg .cap-pad-sum b{color:#ffe2a0;font-weight:800}',
 '#pclt-mg .cap-pad-notice{margin-top:6px;padding:6px 7px;border:1px solid rgba(127,169,232,.25);border-radius:7px;background:rgba(47,111,228,.08);color:#bcd3ec;font-size:10px;font-weight:650;line-height:1.5}',
 '#pclt-mg .cap-pad-notice.ok{color:#8fe6b0;background:rgba(88,211,135,.09);border-color:rgba(88,211,135,.3)}',
 '#pclt-mg .cap-pad-notice.warn{color:#ffd877;background:rgba(255,200,88,.09);border-color:rgba(255,200,88,.3)}',
 '#pclt-mg .cap-pad-notice.err{color:#ff9f9f;background:rgba(255,100,100,.09);border-color:rgba(255,100,100,.3)}',
+'#pclt-mg .cap-pad-warn .cap-pad-buff{margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,200,88,.28);color:#ffe2a0;font-size:10px;font-weight:650;line-height:1.5}',
+'#pclt-mg .cap-pad-warn .cap-pad-buff:first-child{margin-top:0;padding-top:0;border-top:0}',
+'#pclt-mg .cap-pad-warn .cap-pad-buff b{color:#ffd877;font-weight:800}',
 '#pclt-mg .cap-pad-hint{margin-top:6px;color:#879db7;font-size:9.5px;line-height:1.5}',
 '#pclt-mg .cap-pad-actions{display:flex;align-items:center;gap:6px;margin-top:7px}',
 '#pclt-mg .cap-pad-btn{flex:1 1 auto;height:32px;padding:0 10px;border:1px solid #4a7fb8;border-radius:8px;background:linear-gradient(180deg,#2e6cbd,#23559a);color:#f3f9ff;font:inherit;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer;appearance:none;-webkit-appearance:none}',
@@ -1973,26 +2022,45 @@ var WISH_CSS = [
 '#pclt-mg .cap-pad-bar{height:7px;margin-top:6px;border:1px solid rgba(127,169,232,.22);border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden}',
 '#pclt-mg .cap-pad-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3d8bf2,#63d4ff);transition:width .25s ease}',
 '#pclt-mg .cap-pad-meta{margin-top:5px;color:#9fb2cf;font-size:10px;line-height:1.45;overflow-wrap:anywhere}',
+'#pclt-mg .cap-pad-loopbar{display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 7px;border:1px solid rgba(127,169,232,.22);border-radius:7px;background:rgba(255,255,255,.02);color:#9fb2cf;font-size:9.5px;line-height:1.4}',
+'#pclt-mg .cap-pad-loop-chk{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:#c4d8f2;font-weight:700;white-space:nowrap;cursor:pointer}',
+'#pclt-mg .cap-pad-loop-chk input{width:12px;height:12px;margin:0;accent-color:#3d8bf2;cursor:pointer}',
+'#pclt-mg .cap-pad-loop-desc{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9fb2cf}',
+'#pclt-mg .cap-pad-loop-go{flex:0 0 auto;border:0;padding:2px 4px;background:transparent;color:#7fb8ff;font:inherit;font-size:9.5px;font-weight:700;white-space:nowrap;cursor:pointer}',
+'#pclt-mg .cap-pad-loop-go:hover{color:#b7d9ff;text-decoration:underline}',
 '#pclt-mg .cap-pad-note{margin-top:4px;color:#849ab4;font-size:9.5px;line-height:1.45}',
 '#pclt-mg .cap-pad-stop{width:100%;margin-top:8px;border-color:#b85a5a;background:linear-gradient(180deg,#b34747,#8f3232);color:#fff}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-field>span{color:#405a73}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-select{border-color:#c9d9e8;background:#fff;color:#223b52}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-picked{border-color:#c9d9e8;background:#fff;color:#223b52}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-picked.empty{color:#6f8499}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-picked.target{color:#8a5a00;border-color:#e5cd91;background:#fff7e4}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-warn{border-color:#e5c382;border-left-color:#c99636;background:#fff7e6;color:#7a5400}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-warn-h,html.pclt-theme-light body #pclt-mg .cap-pad-warn-t{color:#8a4e00}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-sum{border-color:#cdddf0;background:#f7faff;color:#5d7389}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-sum b{color:#8a5a00}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-notice{border-color:#c9d9e8;background:#f3f8ff;color:#3c5c7a}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-notice.ok{color:#1f6b44;background:#e8f7ee;border-color:#b6e3ca}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-notice.warn{color:#7a5400;background:#fff5d9;border-color:#e5cd91}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-notice.err{color:#a23a3a;background:#fdeeee;border-color:#efc2c2}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-warn .cap-pad-buff{color:#8a5a00;border-top-color:#e5cd91}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-warn .cap-pad-buff b{color:#7a5400}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-hint{color:#6f8499}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-refresh{border-color:#c9d9e8;background:#fff;color:#2d5f8f}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-refresh:hover{border-color:#9ebfdf;background:#eef5fc;color:#1b4b77}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-line{color:#405a73}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-line b{color:#8a5a00}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-meta{color:#5d7389}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-loopbar{border-color:#cdddf0;background:#f7faff;color:#5d7389}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-loop-chk{color:#2c4a67}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-loop-desc{color:#5d7389}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-loop-go{color:#2d5f8f}',
 'html.pclt-theme-light body #pclt-mg .cap-pad-note{color:#6f8499}',
-'html.pclt-theme-light body #pclt-mg .cap-pad-bar{border-color:#cdddf0;background:#e9f1f8}'
+'html.pclt-theme-light body #pclt-mg .cap-pad-bar{border-color:#cdddf0;background:#e9f1f8}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-toggle{border-color:#c9d9e8;background:#f4f8fd;color:#4d6b89}',
+'html.pclt-theme-light body #pclt-mg .cap-pad-toggle:hover{border-color:#9ebfdf;background:#e9f3fc;color:#1b4b77}'
 ].join('');
-var box, tabBtn, listEl, footEl, statusEl;
+var box, tabBtn, padMini, listEl, footEl, statusEl;
 var tasteUid = '', tasteLike = '', tasteHate = '', tasteForm = '', tasteSig = '', tasteSelAt = 0;
 function defaultStatus() {
 if (!statusEl) return;
@@ -2078,6 +2146,19 @@ if (advTab) advTab.click();
 setTimeout(step, 250);
 };
 try { step(); } catch (e) { if (noticeTab === 'mega' || noticeTab === 'special') showMsNotice(noticeTab, '打开地图失败：' + e.message, 'warn'); else say('打开地图失败：' + e.message); }
+}
+function underEvoSellPrice(id) {
+var sid = String(id || '');
+if (!sid || sid === 'rare-candy' || sid.indexOf('exp-candy') === 0) return 0;
+try {
+var A = window.__pcAPI, G = A && A.Game, C = A && A.CONFIG;
+if (!G || !C || !C.SHOP || typeof G.sellPrice !== 'function') return 0;
+var found = false;
+for (var i = 0; i < C.SHOP.length; i++) if (C.SHOP[i] && C.SHOP[i].id === sid) { found = true; break; }
+if (!found) return 0;
+var p = Number(G.sellPrice(sid)) || 0;
+return p > 0 ? p : 0;
+} catch (e) { return 0; }
 }
 function aggUnder(slot) {
 var res = slot.res || {};
@@ -2777,9 +2858,18 @@ var a = aggUnder(sl);
 var left = Math.max(0, (Number(sl.end) || 0) - Date.now());
 var mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
 var timeTxt = left > 0 ? (mm + ' 分 ' + (ss < 10 ? '0' : '') + ss + ' 秒') : '已完成';
-var items = Object.keys(a.items).map(function (id) {
-return (ITEM_CN[id] || id) + ' ×' + Number(a.items[id]).toLocaleString(undefined, { maximumFractionDigits: 1 });
+var items = [], evoTotal = 0, hasEvo = false;
+Object.keys(a.items).forEach(function (id) {
+var cnt = Number(a.items[id]) || 0;
+var evoPrice = underEvoSellPrice(id);
+if (evoPrice > 0) {
+evoTotal += cnt * evoPrice;
+hasEvo = true;
+return;
+}
+items.push((ITEM_CN[id] || id) + ' ×' + cnt.toLocaleString(undefined, { maximumFractionDigits: 1 }));
 });
+if (hasEvo) items.unshift('进化道具价值约 ' + underFmt(Math.round(evoTotal)) + ' 金币');
 var geo = a.geodes.map(function (n, t) {
 return n ? (GEODE_CN[t] || ('晶洞' + t)) + ' ×' + n : '';
 }).filter(Boolean);
@@ -3635,7 +3725,7 @@ setStatus('');
 }
 var CAP_SCAN_MAX = 1000;
 var CAP_SHOW_ROWS = 20;
-var CAP_CASE_LABELS = ['无果', '蔓莓果', '金蔓莓果', '不可'];
+var CAP_CASE_LABELS = ['可抓', '蔓莓果', '金蔓莓果', '不可'];
 var CAP_CASE_CLASS = ['cap-free', 'cap-razz', 'cap-gold', 'cap-none'];
 var CAP_FILTER = 'normal';
 var CAP_RESET_SCROLL = false;
@@ -3660,8 +3750,105 @@ if (save && save.bossN != null && isFinite(Number(save.bossN))) cur = Math.max(0
 }
 return cur == null ? 0 : cur;
 }
+function capCaptureBuffInfo(save) {
+var b = null;
+try {
+var A = window.__pcAPI;
+var S = A && A.Game && A.Game.S;
+if (S && S.buffs && S.buffs.capture) b = S.buffs.capture;
+} catch (e) { }
+if (!b) { try { b = save && save.buffs && save.buffs.capture; } catch (e2) { } }
+if (!b || b.until == null) return null;
+var key = String(b.key || '');
+if (key !== 'razz-berry' && key !== 'golden-razz-berry') return null;
+var now = Date.now();
+try {
+var A2 = window.__pcAPI;
+if (A2) {
+var t = null;
+if (A2.Game && typeof A2.Game.time === 'function') { t = Number(A2.Game.time()); if (!isFinite(t) || t <= 0) t = null; }
+if (t == null && A2.Clock && typeof A2.Clock.now === 'function') { t = Number(A2.Clock.now()); if (!isFinite(t) || t <= 0) t = null; }
+if (t != null) now = t;
+}
+} catch (e3) { }
+var until = Number(b.until);
+if (!isFinite(until)) return null;
+var left = until - now;
+if (!(left > 0)) return null;
+return { key: key, name: key === 'golden-razz-berry' ? '金色蔓莓果' : '蔓莓果', until: until, left: left };
+}
+function capPadBuffTimeText(left) {
+var secs = Math.max(1, Math.ceil((Number(left) || 0) / 1000));
+if (secs >= 3600) {
+var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+return '剩余 ' + h + ' 小时 ' + m + ' 分钟';
+}
+if (secs >= 60) {
+var mm = Math.floor(secs / 60), ss = secs % 60;
+return '剩余 ' + mm + ' 分 ' + ss + ' 秒';
+}
+return '剩余 ' + secs + ' 秒';
+}
+function capPadBuffHintSync() {
+if (!listEl) return;
+if (tabName !== 'catch') return;
+if (!box || box.style.display === 'none') return;
+var show = !CAP_PAD.job && Number(CAP_PAD.targetK) > 0;
+var info = null;
+if (show) {
+var liveBuffs = null;
+try { var LA = capPadApi(); liveBuffs = LA && LA.Game && LA.Game.S && LA.Game.S.buffs; } catch (eLive) { }
+info = capCaptureBuffInfo(null);
+if (!info && !liveBuffs) {
+var save = CAP_PAD.lastSave || null;
+if (!save) { try { save = readSave(); } catch (e0) { } }
+if (save) info = capCaptureBuffInfo(save);
+}
+}
+var el = listEl.querySelector('[data-cap-pad-buff]');
+if (!el && info) {
+var pred = CAP_PAD.lastPred;
+if (pred) {
+var wh = capPadWarnHTML(pred, CAP_PAD.lastSave || null);
+var sum = listEl.querySelector('.cap-pad-sum');
+if (wh && sum && sum.parentNode) {
+sum.insertAdjacentHTML('afterend', wh);
+el = listEl.querySelector('[data-cap-pad-buff]');
+}
+}
+}
+if (!el) return;
+if (!info) {
+if (el.style.display !== 'none') el.style.display = 'none';
+el.__sig = '';
+var card = el.parentNode;
+if (card && card.classList && card.classList.contains('cap-pad-warn') && !card.querySelector('.cap-pad-warn-line') && !card.querySelector('.cap-pad-warn-h')) {
+if (card.parentNode) card.parentNode.removeChild(card);
+}
+return;
+}
+var timeTxt = capPadBuffTimeText(info.left);
+var sig = info.key + '|' + timeTxt;
+if (el.__sig !== sig) {
+el.__sig = sig;
+if (!el.__buffName || el.__buffName.parentNode !== el) {
+el.innerHTML = '当前已使用<b class="cap-pad-buff-name"></b><span class="cap-pad-buff-rest"></span>';
+el.__buffName = el.querySelector('.cap-pad-buff-name');
+el.__buffRest = el.querySelector('.cap-pad-buff-rest');
+}
+if (el.__buffName.textContent !== info.name) el.__buffName.textContent = info.name;
+var rest = '（' + timeTxt + '）';
+if (el.__buffRest.textContent !== rest) el.__buffRest.textContent = rest;
+}
+if (el.style.display !== 'block') el.style.display = 'block';
+}
 function capFootText(save) {
-return '神兽捕获·当前BOSS=' + capCurrentBossN(save);
+var n = 1;
+try {
+if (CAP_PAD && CAP_PAD.job) n = Math.max(1, Math.min(5, Math.floor(Number(CAP_PAD.job.stopBefore)) || 1));
+else if (typeof capPadStopBefore === 'function') n = capPadStopBefore();
+} catch (e) { }
+return '神兽捕获·当前BOSS=' + capCurrentBossN(save) + ' · 到达 K-' + n + ' 自动停止';
 }
 function capConfig() {
 var A = window.__pcAPI || {}, C = A.CONFIG || {};
@@ -3698,10 +3885,10 @@ normalPityStep: Number(C.LEGEND_PITY && C.LEGEND_PITY.STEP) > 0 ? Number(C.LEGEN
 }
 function capCategories(cfg) {
 return [
-{ key: 'raid', label: '每日团本', berry: true, rates: cfg.raid, sub: '基础 ' + capPctText(cfg.raid[0]) },
+{ key: 'raid', label: '今日团战', berry: true, rates: cfg.raid, sub: '基础 ' + capPctText(cfg.raid[0]) },
 { key: 'normal', label: '普通神兽', berry: true, rates: cfg.normal, sub: '基础 ' + capPctText(cfg.normal[0]) },
 { key: 'mega', label: '超级传说', berry: false, rates: cfg.mega, sub: '基础 ' + capPctText(cfg.mega[0]) },
-{ key: 'elite', label: '异色团本', berry: false, rates: cfg.elite, sub: '固定 ' + capPctText(cfg.elite[0]) },
+{ key: 'elite', label: '异色神兽', berry: false, rates: cfg.elite, sub: '固定 ' + capPctText(cfg.elite[0]) },
 { key: 'arceus', label: '阿尔宙斯', berry: false, rates: cfg.arceus, sub: '固定 ' + capPctText(cfg.arceus[0]) },
 { key: 'roam', label: '游走神兽', berry: true, rates: cfg.roam, sub: '基础 ' + capPctText(cfg.roam[0]) }
 ];
@@ -3736,9 +3923,11 @@ return (cats || []).filter(function (c) { return off.indexOf(c.key) < 0; });
 }
 function capPredTbodyHTML(pred, cats0, offNow) {
 var h = [], i, j;
+var targetK = Number(CAP_PAD && CAP_PAD.targetK) || 0;
 for (i = 0; i < pred.rows.length; i++) {
 var row = pred.rows[i], thText = capPctText(row.threshold);
-h.push('<tr class="' + (i === 0 ? 'cap-next' : '') + '"><td class="cap-k">#' + esc(String(row.k)) + '</td>');
+var cls = (i === 0 ? 'cap-next ' : '') + (targetK && Number(row.k) === targetK ? 'cap-target' : '');
+h.push('<tr class="' + cls + '" data-cap-k="' + esc(String(row.k)) + '" tabindex="0" title="点击设为目标 K"><td class="cap-k">#' + esc(String(row.k)) + '</td>');
 for (j = 0; j < cats0.length; j++) {
 var cat = cats0[j], off = offNow.indexOf(cat.key) >= 0;
 if (off) h.push('<td class="cap-off-td" aria-hidden="true"></td>');
@@ -3753,6 +3942,9 @@ if (!cats.length) return '已点暗全部分类，点亮上方分类后查看 K 
 if (!pred.rows.length) return '接下来 ' + esc(String(pred.scanned || CAP_SCAN_MAX)) + ' 个 K 在当前显示分类下都不可，暂时没有可抓项。';
 return '';
 }
+function capHeaderTitleHTML() {
+return '<span class="cap-cap-l"><span>可抓 K 值列表</span></span>';
+}
 function capApplyFilterInPlace(save, cfg, cats0, pred) {
 var panel = listEl && listEl.querySelector('.cap-panel'), scroll = panel && panel.querySelector('.cap-scroll'), table = scroll && scroll.querySelector('.cap-table');
 if (!panel || !scroll || !table) return false;
@@ -3765,7 +3957,6 @@ if (!cat) continue;
 var on = offNow.indexOf(key) < 0;
 btn.className = 'cap-th-btn ' + (on ? 'on' : 'off');
 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-btn.title = (on ? '点击点暗：' : '点击点亮：') + cat.label + ' · ' + cat.sub;
 }
 var tbody = table.querySelector('tbody');
 if (pred.hasSeed && cats.length && pred.rows.length) {
@@ -3780,6 +3971,8 @@ if (note.previousElementSibling !== scroll) scroll.parentNode.insertBefore(note,
 note.innerHTML = noteText;
 } else if (note && note.parentNode) note.parentNode.removeChild(note);
 listEl.setAttribute('data-cap-sig', capRenderSig(save, cfg, cats));
+CAP_PAD.lastPred = pred; CAP_PAD.lastSave = save;
+try { capPadSyncState(pred, save); } catch (eSync) { }
 return true;
 }
 function capToggleCat(key) {
@@ -3798,6 +3991,55 @@ var btns = listEl.querySelectorAll('.cap-th-btn[data-cap-cat]');
 Array.prototype.forEach.call(btns, function (btn) {
 btn.onclick = function () { capToggleCat(btn.getAttribute('data-cap-cat')); };
 });
+capBindTableRows();
+}
+function capBindTableRows() {
+if (!listEl) return;
+var table = listEl.querySelector('.cap-table');
+if (!table) return;
+table.onclick = function (ev) {
+var t = ev && ev.target;
+while (t && t !== table) {
+if (t.nodeType === 1 && t.tagName === 'TR' && t.hasAttribute('data-cap-k')) {
+capSetTargetK(t.getAttribute('data-cap-k'));
+return;
+}
+t = t.parentNode;
+}
+};
+table.onkeydown = function (ev) {
+if (!ev || (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar')) return;
+var t = ev.target;
+while (t && t !== table && !(t.nodeType === 1 && t.tagName === 'TR' && t.hasAttribute('data-cap-k'))) t = t.parentNode;
+if (t && t !== table && t.tagName === 'TR' && t.hasAttribute('data-cap-k')) {
+if (ev.preventDefault) ev.preventDefault();
+capSetTargetK(t.getAttribute('data-cap-k'));
+}
+};
+}
+function capSetTargetK(k) {
+k = Number(k) || 0;
+if (!k) return;
+CAP_PAD.targetK = k;
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+if (!listEl) return;
+var rows = listEl.querySelectorAll('.cap-table tbody tr[data-cap-k]'), i;
+for (i = 0; i < rows.length; i++) {
+var on = Number(rows[i].getAttribute('data-cap-k')) === k;
+if (rows[i].classList) {
+if (on) rows[i].classList.add('cap-target');
+else rows[i].classList.remove('cap-target');
+} else {
+if (on) rows[i].className += ' cap-target';
+else rows[i].className = (' ' + rows[i].className + ' ').replace(/ cap-target /g, ' ').replace(/^\s+|\s+$/g, '');
+}
+}
+var pred = CAP_PAD.lastPred || null, save = CAP_PAD.lastSave || null;
+if (!pred) {
+try { save = readSave(); pred = capPredict(save); } catch (e1) { pred = null; }
+}
+if (pred) { CAP_PAD.lastPred = pred; CAP_PAD.lastSave = save; }
+capPadSyncState(pred, save);
 }
 function capFixedRoll(save, k, sub) {
 var A = window.__pcAPI || {}, G = A.Game;
@@ -3868,21 +4110,159 @@ return '<span class="cap-case ' + cls + '" title="' + esc(tip) + '">' + label + 
 }
 function capCategoryNote(cat, cfg) {
 var berryTxt = '蔓莓果 ×' + cfg.mult[0] + '、金蔓莓果 ×' + cfg.mult[1];
-if (cat.key === 'raid') return '每日团本：基础 ' + capPctText(cat.rates[0]) + '，' + berryTxt + '；每日第 ' + cfg.raidPity + ' 次保底必中（未计当前保底进度，保底同样消耗 K）。';
+if (cat.key === 'raid') return '今日团战：基础 ' + capPctText(cat.rates[0]) + '，' + berryTxt + '；每日第 ' + cfg.raidPity + ' 次保底必中（未计当前保底进度，保底同样消耗 K）。';
 if (cat.key === 'mega') return '超级传说：基础 ' + capPctText(cat.rates[0]) + '，果子无效；Mega 团 ' + cfg.megaPityFrom + ' 次保底递增（每次 +' + capPctText(cfg.megaPityStep) + '，最高 100%；未计当前进度）。';
 if (cat.key === 'arceus') return '阿尔宙斯：世界 Boss 固定 ' + capPctText(cat.rates[0]) + '，果子无效。';
-if (cat.key === 'elite') return '异色团本：固定 ' + capPctText(cat.rates[0]) + '，果子无效；Mega 区异色团本按 Mega 团保底概率。';
+if (cat.key === 'elite') return '异色神兽：固定 ' + capPctText(cat.rates[0]) + '，果子无效；Mega 区异色神兽按 Mega 团保底概率。';
 if (cat.key === 'normal') return '普通神兽：基础 ' + capPctText(cat.rates[0]) + '（' + cfg.legendRate + '/255），' + berryTxt + '；未计传说区域 ' + cfg.normalPityFrom + ' 次保底递增（每次 +' + capPctText(cfg.normalPityStep) + '）。';
 return '游走神兽：基础 ' + capPctText(cat.rates[0]) + '，' + berryTxt + '。';
+}
+function capSeedText(save) {
+var tr = null;
+try { tr = save && save.trainer; } catch (e) { }
+if (!tr) { try { var S = window.__pcAPI && window.__pcAPI.Game && window.__pcAPI.Game.S; tr = S && S.trainer; } catch (e2) { } }
+if (!tr) { try { tr = CAP_PAD && CAP_PAD.lastSave && CAP_PAD.lastSave.trainer; } catch (e3) { } }
+try { return tr ? String(tr.since) + ':' + String(tr.id) : ''; } catch (e4) { return ''; }
 }
 function capRenderSig(save, cfg, cats) {
 var apiRoll = false, seedTxt = '';
 try { apiRoll = !!(window.__pcAPI && window.__pcAPI.Game && typeof window.__pcAPI.Game.fixedRoll === 'function'); } catch (e) { }
-try { if (save && save.trainer) seedTxt = String(save.trainer.since) + ':' + String(save.trainer.id); } catch (e2) { }
+seedTxt = capSeedText(save);
 var keys = (cats || []).map(function (c) { return c.key; }).join(',');
-return [capCurrentBossN(save), seedTxt, apiRoll ? 1 : 0, JSON.stringify(cfg), keys, CAP_SCAN_MAX, CAP_SHOW_ROWS].join('|');
+return [capCurrentBossN(save), seedTxt, apiRoll ? 1 : 0, JSON.stringify(cfg), keys, CAP_SCAN_MAX, CAP_SHOW_ROWS, capPadRaidSig()].join('|');
 }
-var CAP_PAD = { targetK: 0, sourceKey: '', job: null, notice: '', noticeType: '', timerReady: false };
+var CAP_PAD = { targetK: 0, stopBefore: 1, sourceType: '', sourceRegion: '', sourceKey: '', job: null, notice: '', noticeType: '', timerReady: false, tickTimer: null, lastPred: null, lastSave: null, lastSources: null, raidSyncPending: false, raidAutoTried: false, raidAutoKey: '' };
+var CAP_PAD_TYPES = [
+{ key: 'raid', label: '今日团战' },
+{ key: 'normal', label: '普通神兽' },
+{ key: 'chroma', label: '异色神兽' },
+{ key: 'wb', label: '普通阿尔宙斯' }
+];
+var CAP_PAD_RESTORE_STORE = 'pclt-cap-pad-restore-loops';
+var CAP_PAD_AFTER_LOOP_STORE = 'pclt-cap-pad-after-loop';
+var CAP_PAD_COLLAPSED_STORE = 'pclt-cap-pad-collapsed';
+function capPadIsCollapsed() {
+try { return localStorage.getItem(CAP_PAD_COLLAPSED_STORE) === '1'; } catch (e) { return false; }
+}
+function capPadSetCollapsed(on) {
+try { localStorage.setItem(CAP_PAD_COLLAPSED_STORE, on ? '1' : '0'); } catch (e) { }
+}
+function capPadAfterRestoreEnabled() {
+try { return localStorage.getItem(CAP_PAD_RESTORE_STORE) !== '0'; } catch (e) { return true; }
+}
+function capPadSetAfterRestore(on) {
+try { localStorage.setItem(CAP_PAD_RESTORE_STORE, on ? '1' : '0'); } catch (e) { }
+}
+function capPadAfterLoopOverride() {
+try {
+var raw = localStorage.getItem(CAP_PAD_AFTER_LOOP_STORE) || '';
+if (!raw) return null;
+var o = JSON.parse(raw);
+if (!o || o.key == null || o.ch == null) return null;
+var ch = Number(o.ch);
+if (!isFinite(ch) || ch < 0) return null;
+var k = o.key;
+if (/^\d+$/.test(String(k))) k = Number(k);
+return { key: k, ch: Math.floor(ch), name: String(o.name || '') };
+} catch (e) { return null; }
+}
+function capPadSetAfterLoopOverride(o) {
+try {
+if (!o) localStorage.removeItem(CAP_PAD_AFTER_LOOP_STORE);
+else localStorage.setItem(CAP_PAD_AFTER_LOOP_STORE, JSON.stringify(o));
+} catch (e) { }
+}
+function capPadCurrentLoops(A) {
+var out = [];
+try {
+var adv = A && A.Adventure;
+var st = adv && adv.state;
+var arr = st && st.loops;
+if (arr && arr.length) {
+for (var i = 0; i < arr.length; i++) {
+var k = arr[i], dup = false;
+for (var j = 0; j < out.length; j++) if (String(out[j]) === String(k)) { dup = true; break; }
+if (!dup) out.push(k);
+}
+}
+} catch (e) { }
+return out;
+}
+function capPadLoopSet(A, keys, refresh) {
+var adv = A && A.Adventure;
+if (!adv || typeof adv.toggleLoop !== 'function') return false;
+var want = [];
+(keys || []).forEach(function (k) {
+if (k == null) return;
+for (var d = 0; d < want.length; d++) if (String(want[d]) === String(k)) return;
+want.push(k);
+});
+var cur = capPadCurrentLoops(A), i, j, changed = false, saved = true;
+for (i = 0; i < cur.length; i++) {
+var ck = cur[i], keep = false;
+for (j = 0; j < want.length; j++) if (String(want[j]) === String(ck)) { keep = true; break; }
+if (!keep) { try { adv.toggleLoop(ck); changed = true; } catch (e) { } }
+}
+for (i = 0; i < want.length; i++) {
+var wk = want[i], on = false;
+try { on = typeof adv.isLooping === 'function' ? !!adv.isLooping(wk) : false; } catch (e2) { on = false; }
+if (!on) { try { adv.toggleLoop(wk); changed = true; } catch (e3) { } }
+}
+if (changed) {
+try { if (A.Game && typeof A.Game.save === 'function') A.Game.save(); } catch (e4) { saved = false; }
+if (refresh) { try { if (A.App && typeof A.App.refresh === 'function') A.App.refresh(); } catch (e5) { } }
+}
+var now = capPadCurrentLoops(A);
+if (now.length !== want.length) return false;
+for (i = 0; i < want.length; i++) {
+var found = false;
+for (j = 0; j < now.length; j++) if (String(now[j]) === String(want[i])) { found = true; break; }
+if (!found) return false;
+}
+return saved;
+}
+function capPadAfterLoopSummary(A) {
+if (!capPadAfterRestoreEnabled()) return '关闭（结束后不开启循环）';
+var ov = capPadAfterLoopOverride();
+if (ov) return '指定：' + (ov.name || ('第 ' + (Number(ov.ch) + 1) + ' 章'));
+var cur = capPadCurrentLoops(A);
+if (cur.length) return '沿用开始前 ' + cur.length + ' 章';
+return '开始前未开启循环';
+}
+function capPadAfterLoopRestore(A, job) {
+if (!A || !job) return true;
+var adv = A.Adventure;
+var enabled = job.afterLoopEnabled !== false;
+if (!enabled) return capPadLoopSet(A, [], true);
+var ov = job.afterLoopOverride || null;
+if (ov && ov.key != null) {
+var ok = false;
+try {
+if (typeof adv.setChapter === 'function' && ov.ch != null && isFinite(Number(ov.ch))) adv.setChapter(Number(ov.ch));
+ok = capPadLoopSet(A, [ov.key], true);
+} catch (e) { ok = false; }
+if (ok) return true;
+}
+return capPadLoopSet(A, job.prevLoops || [], true);
+}
+function capPadStopBefore() {
+var n = Math.floor(Number(CAP_PAD && CAP_PAD.stopBefore));
+if (!isFinite(n) || n < 1) n = 1;
+if (n > 5) n = 5;
+return n;
+}
+function capPadStopK(targetK, stopBefore) {
+var b = stopBefore == null ? capPadStopBefore() : Math.floor(Number(stopBefore));
+if (!isFinite(b) || b < 1) b = 1;
+if (b > 5) b = 5;
+return (Number(targetK) || 0) - b;
+}
+function capPadDoneMsg(job, k) {
+var sb = Math.max(1, Math.min(5, Math.floor(Number(job && job.stopBefore)) || 1));
+if (sb === 1) return '已到达停止点 K=' + k + '（K-1），下一次捕获使用 K=' + job.targetK + '。';
+return '已到达停止点 K=' + k + '（K-' + sb + '），距目标 #' + job.targetK + ' 还差 ' + sb + ' 个 K。';
+}
+function capPadRegionLabel(rk) { return REGION_CN[rk] || rk || '其他'; }
 function capPadApi() {
 try {
 var A = window.__pcAPI;
@@ -3902,11 +4282,54 @@ return null;
 }
 function capPadFindZone(A, id) {
 try {
-var L = A && A.LegendZones, zs = L && L.ZONES;
-if (!zs || !zs.length) return null;
+var L = A && A.LegendZones;
+if (!L) return null;
+if (typeof L.get === 'function') {
+try {
+var gz = L.get(Number(id));
+if (gz) return gz;
+} catch (e0) { }
+}
+var lists = [L.ZONES, L.MEGA_ZONES, L.ROAM_ZONES];
+for (var li = 0; li < lists.length; li++) {
+var zs = lists[li];
+if (!zs || !zs.length) continue;
 for (var i = 0; i < zs.length; i++) if (Number(zs[i] && zs[i].id) === Number(id)) return zs[i];
+}
 } catch (e) { }
 return null;
+}
+function capPadZoneLoc(z) {
+if (!z) return '';
+if (z.zone) return String(z.zone);
+if (z.title) return String(z.title);
+return z.id != null ? ('#' + z.id) : '';
+}
+function capPadZoneMonName(z) {
+var id = Number(z && z.id) || 0, n = '';
+try { if (id) n = monName(id); } catch (e) { n = ''; }
+if (!n || /^No\./.test(n)) {
+var alt = Number(z && (z.base || z.chromaOf)) || 0;
+try { if (alt) n = monName(alt); } catch (e2) { n = ''; }
+}
+return n || '';
+}
+function capPadChromaEnterable(A, z) {
+if (!z || !A) return false;
+var L = A.LegendZones, id = Number(z.id);
+if (!L || !isFinite(id)) return false;
+var stage = 0;
+try { stage = Number(typeof L.chromaStage === 'function' ? L.chromaStage(id) : 0) || 0; } catch (e0) { return false; }
+if (z.chromaOf) return stage === 2;
+var open = false;
+try { open = !!(typeof L.eliteOpen === 'function' && L.eliteOpen(z)); } catch (e1) { return false; }
+if (!open || (stage !== 1 && stage !== 2)) return false;
+if (z.mega) {
+try {
+if (A.MegaRaid && typeof A.MegaRaid.capDone === 'function' && !A.MegaRaid.capDone(id)) return false;
+} catch (e2) { return false; }
+}
+return true;
 }
 function capPadSources() {
 var A = capPadApi(), out = [], used = {}, i;
@@ -3924,31 +4347,53 @@ if (block) continue;
 var rkKey = 'raid:' + rk;
 if (used[rkKey]) continue;
 used[rkKey] = 1;
-out.push({ key: rkKey, kind: 'raid', id: rk, label: '每日团本 · ' + (REGION_CN[rk] || r.cn || r.name || rk) });
+var rlab0 = REGION_CN[rk] || r.cn || r.name || rk;
+out.push({ key: rkKey, kind: 'raid', type: 'raid', tier: 0, id: rk, region: rk, regionLabel: rlab0, areaLabel: rlab0, label: '今日团战 · ' + rlab0 });
 }
 }
-var L = A.LegendZones, zs = L && L.ZONES;
-if (zs && zs.length) {
-for (i = 0; i < zs.length; i++) {
-var z = zs[i];
-if (!z || z.mega || z.wb || z.mch) continue;
+var L = A.LegendZones;
+function pushZone(z, type, tier, keyPrefix) {
+if (!z) return;
+var zid = Number(z.id);
+if (!isFinite(zid)) return;
+var key = keyPrefix + ':' + zid;
+if (used[key]) return;
+used[key] = 1;
+var reg = String(z.region || 'other');
+var loc = capPadZoneLoc(z), mn = capPadZoneMonName(z);
+var area = mn || loc || ('#' + zid);
+if (type === 'chroma') area += ' · 异色';
+var rlab = capPadRegionLabel(reg);
+var label = area;
+out.push({ key: key, kind: 'zone', type: type, tier: tier || 0, id: zid, region: reg, regionLabel: rlab, areaLabel: area, label: label });
+}
+if (L && L.ZONES && L.ZONES.length) {
+for (i = 0; i < L.ZONES.length; i++) {
+var z = L.ZONES[i];
+if (!z || z.mega || z.wb || z.mch || z.roam) continue;
 var st = '';
 try { st = L.state(z); } catch (e1) { }
-if (st !== 'open') continue;
-var zid = Number(z.id);
-if (!isFinite(zid)) continue;
-var zk = 'zone:' + zid;
-if (used[zk]) continue;
-used[zk] = 1;
-var loc = z.zone ? String(z.zone) : ('#' + zid), mn = '';
-try { mn = monName(zid); } catch (e2) { }
-var lab = '传说区域 · ' + (REGION_CN[z.region] || z.region || '');
-if (loc) lab += ' · ' + loc;
-if (mn) lab += '（' + mn + '）';
-out.push({ key: zk, kind: 'zone', id: zid, label: lab });
+if (st === 'open') pushZone(z, 'normal', 0, 'normal');
+if (capPadChromaEnterable(A, z)) pushZone(z, 'chroma', 6, 'chroma');
 }
 }
-} catch (e3) { }
+if (L && L.MEGA_ZONES && L.MEGA_ZONES.length) {
+for (i = 0; i < L.MEGA_ZONES.length; i++) {
+var mz = L.MEGA_ZONES[i];
+if (mz && capPadChromaEnterable(A, mz)) pushZone(mz, 'chroma', 6, 'chroma');
+}
+}
+if (L && typeof L.get === 'function') {
+var wb = null;
+try { wb = L.get(493); } catch (e2) { wb = null; }
+if (wb && wb.wb) {
+var wst = '';
+try { wst = L.state(wb); } catch (e3) { }
+if (wst === 'open') pushZone(wb, 'wb', 0, 'wb');
+if (capPadChromaEnterable(A, wb)) pushZone(wb, 'chroma', 6, 'chroma');
+}
+}
+} catch (e4) { }
 return out;
 }
 function capPadFindSource(key) {
@@ -3957,41 +4402,169 @@ var list = capPadSources();
 for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
 return null;
 }
-function capPadRowLabel(row, cats) {
-var parts = [], i;
-for (i = 0; i < cats.length; i++) {
-var idx = row && row.idxs && row.idxs[cats[i].key] != null ? row.idxs[cats[i].key] : 3;
-if (idx === 0) parts.push(cats[i].label);
-else if (idx === 1) parts.push(cats[i].label + '·蔓莓');
-else if (idx === 2) parts.push(cats[i].label + '·金蔓');
+function capPadTypeSources(list, type) {
+var out = [];
+for (var i = 0; i < (list || []).length; i++) if (list[i].type === type) out.push(list[i]);
+return out;
 }
-if (parts.length > 3) parts = parts.slice(0, 3).concat(['等']);
-return parts.join(' / ') || '可抓';
+function capPadRegionsFor(list) {
+var out = [], seen = {}, order = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos'], i, rk, rm = {};
+for (i = 0; i < (list || []).length; i++) {
+rk = list[i] && list[i].region;
+if (rk && !rm[rk]) rm[rk] = list[i].regionLabel || capPadRegionLabel(rk);
+}
+for (i = 0; i < order.length; i++) {
+rk = order[i];
+if (rm[rk] && !seen[rk]) { seen[rk] = 1; out.push({ key: rk, label: rm[rk] }); }
+}
+for (rk in rm) if (Object.prototype.hasOwnProperty.call(rm, rk) && !seen[rk]) { seen[rk] = 1; out.push({ key: rk, label: rm[rk] }); }
+return out;
+}
+function capPadEnsureSelection(sources) {
+sources = sources || [];
+var type = CAP_PAD.sourceType || '', i, typed = [];
+if (!type) { CAP_PAD.sourceRegion = ''; CAP_PAD.sourceKey = ''; return; }
+for (i = 0; i < sources.length; i++) if (sources[i].type === type) typed.push(sources[i]);
+if (type === 'wb') {
+CAP_PAD.sourceRegion = '';
+CAP_PAD.sourceKey = typed.length ? typed[0].key : '';
+return;
+}
+if (type === 'raid') {
+CAP_PAD.sourceRegion = '';
+if (!typed.length && !capPadRaidsReady(capPadApi())) return;
+var okR = false;
+for (i = 0; i < typed.length; i++) if (typed[i].key === CAP_PAD.sourceKey) { okR = true; break; }
+if (!okR) CAP_PAD.sourceKey = '';
+return;
+}
+if (type !== 'normal' && type !== 'chroma') { CAP_PAD.sourceType = ''; CAP_PAD.sourceRegion = ''; CAP_PAD.sourceKey = ''; return; }
+var regions = capPadRegionsFor(typed), regOk = false;
+if (CAP_PAD.sourceRegion) for (i = 0; i < regions.length; i++) if (regions[i].key === CAP_PAD.sourceRegion) { regOk = true; break; }
+if (!regOk) { CAP_PAD.sourceRegion = ''; CAP_PAD.sourceKey = ''; }
+if (CAP_PAD.sourceRegion) {
+var areaOk = false;
+for (i = 0; i < typed.length; i++) if (typed[i].region === CAP_PAD.sourceRegion && typed[i].key === CAP_PAD.sourceKey) { areaOk = true; break; }
+if (!areaOk) CAP_PAD.sourceKey = '';
+} else CAP_PAD.sourceKey = '';
+}
+function capPadRaidsReady(A) {
+try { return !!(A && A.Raids && typeof A.Raids.ready === 'function' && A.Raids.ready()); } catch (e) { return false; }
+}
+function capPadRaidSig() {
+if ((CAP_PAD.sourceType || '') !== 'raid') return '';
+var A = capPadApi(), R = A && A.Raids, out = ['r'];
+if (!R) return 'r0';
+try { out.push(typeof R.ready === 'function' && R.ready() ? '1' : '0'); } catch (e) { out.push('x'); }
+try { out.push(typeof R.dateKey === 'function' ? String(R.dateKey()) : ''); } catch (e2) { }
+try {
+var srcs = capPadSources();
+for (var i = 0; i < srcs.length; i++) if (srcs[i].type === 'raid') out.push(srcs[i].key);
+} catch (e3) { }
+out.push(CAP_PAD.sourceKey || '');
+return out.join(',');
+}
+function capPadRefreshRaids(manual) {
+var A = capPadApi(), R = A && A.Raids;
+if (!R) return false;
+var ready = capPadRaidsReady(A);
+if (ready) { CAP_PAD.raidSyncPending = false; return false; }
+if (CAP_PAD.raidSyncPending) return true;
+var dk = '';
+try { dk = typeof R.dateKey === 'function' ? String(R.dateKey()) : ''; } catch (e) { }
+if (!manual && CAP_PAD.raidAutoTried && CAP_PAD.raidAutoKey === dk) return false;
+if (typeof R.sync !== 'function') return false;
+CAP_PAD.raidAutoTried = true;
+CAP_PAD.raidAutoKey = dk;
+CAP_PAD.raidSyncPending = true;
+if (manual) { CAP_PAD.notice = '正在加载今日团战数据…'; CAP_PAD.noticeType = ''; }
+var finish = function (ok) {
+CAP_PAD.raidSyncPending = false;
+if (CAP_PAD.job) return;
+CAP_PAD.notice = ok ? '' : '今日团战数据加载失败，请点击“刷新对象”重试。';
+CAP_PAD.noticeType = ok ? '' : 'warn';
+if (tabName === 'catch') capPadRerender();
+};
+try {
+var p = R.sync();
+if (p && typeof p.then === 'function') {
+p.then(function (ok) { finish(ok !== false); }, function () { finish(false); });
+} else if (capPadRaidsReady(A)) {
+CAP_PAD.raidSyncPending = false;
+if (manual) { CAP_PAD.notice = ''; CAP_PAD.noticeType = ''; if (tabName === 'catch') capPadRerender(); }
+} else {
+finish(false);
+}
+} catch (e4) {
+finish(false);
+}
+return true;
+}
+function capPadWarnHTML(pred, save) {
+var targetK = Number(CAP_PAD && CAP_PAD.targetK) || 0;
+if (!targetK || !pred || !pred.hasSeed) return '';
+var nearest = pred.rows && pred.rows.length ? (Number(pred.rows[0].k) || 0) : 0;
+var offNow = capOffKeys(), lines = [];
+if (nearest && targetK !== nearest) lines.push('<span class="cap-pad-warn-line">当前所选 K 值（#' + targetK + '）非最近 K 值（#' + nearest + '）。</span>');
+if (offNow.length > 0) lines.push('<span class="cap-pad-warn-line">当前有分类被隐藏，可抓 K 值列表可能不全。</span>');
+var buffInfo = capCaptureBuffInfo(save || null);
+if (!lines.length && !buffInfo) return '';
+var h = '<div class="cap-pad-warn" role="status">';
+if (lines.length) h += '<b class="cap-pad-warn-h">请确认垫刀目标 K</b>' + lines.join('');
+h += '<div class="cap-pad-buff" data-cap-pad-buff style="display:none"></div>';
+return h + '</div>';
 }
 function capPadSummaryText(cur) {
 var targetK = Number(CAP_PAD.targetK) || 0;
-if (!targetK) return '选择目标 K 后显示垫刀区间。';
-var stopK = targetK - 1;
-if (cur === stopK) return '当前 K=' + esc(String(cur)) + ' · 已到达停止点，可直接挑战 <b>#' + esc(String(targetK)) + '</b>。';
-if (cur > stopK) return '当前 K=' + esc(String(cur)) + ' · 目标 <b>#' + esc(String(targetK)) + '</b> 已错过，请重新选择。';
+if (!targetK) return '点击下方 K 值表某一行选择目标 K 后显示垫刀区间。';
+var padN = capPadStopBefore(), stopK = targetK - padN;
+if (stopK < 0) return '目标 <b>#' + esc(String(targetK)) + '</b> 之前不足 ' + esc(String(padN)) + ' 个 K，请减小提前停止数或重新选择目标 K。';
+if (cur === stopK) {
+if (padN === 1) return '当前 K=<b>' + esc(String(cur)) + '</b> · 已到达停止点 K=' + esc(String(stopK)) + '（K-1），可直接挑战 <b>#' + esc(String(targetK)) + '</b>。';
+return '当前 K=<b>' + esc(String(cur)) + '</b> · 已到达停止点 K=' + esc(String(stopK)) + '（K-' + esc(String(padN)) + '），距目标 <b>#' + esc(String(targetK)) + '</b> 还差 ' + esc(String(padN)) + ' 个 K。';
+}
+if (cur > stopK) return '当前 K=<b>' + esc(String(cur)) + '</b> · 目标 <b>#' + esc(String(targetK)) + '</b> 的停止点 K=' + esc(String(stopK)) + '（K-' + esc(String(padN)) + '）已错过，请重新选择。';
 var need = stopK - cur;
-return '当前 K=' + esc(String(cur)) + ' → 停止 K=<b>' + esc(String(stopK)) + '</b> · 还需垫 <b>' + esc(String(need)) + '</b> 次 · 下一次目标 <b>#' + esc(String(targetK)) + '</b>';
+return '当前 K=<b>' + esc(String(cur)) + '</b> → 停止 K=<b>' + esc(String(stopK)) + '</b>（K-' + esc(String(padN)) + '） · 还需垫 <b>' + esc(String(need)) + '</b> 次 · 目标 <b>#' + esc(String(targetK)) + '</b>';
 }
 function capPadStartDisabled() {
 var A = capPadApi();
 if (!A || !CAP_PAD.targetK || !CAP_PAD.sourceKey) return true;
+var stopK = capPadStopK(CAP_PAD.targetK);
+if (stopK < 0) return true;
 var k = capPadLiveK(A);
 if (k == null) return true;
-return k >= CAP_PAD.targetK - 1;
+return k >= stopK;
 }
 function capPadSourceHint(sources) {
 var A = capPadApi();
 if (!A) return '正在等待游戏接口，进入游戏后自动可用。';
+sources = sources || [];
+var type = CAP_PAD.sourceType || '', i;
+if (!type) return '';
+var typed = capPadTypeSources(sources, type);
 var raids = A.Raids;
 var raidsNotReady = false;
 try { raidsNotReady = !!(raids && typeof raids.ready === 'function' && !raids.ready()); } catch (e) { }
-if (!sources.length) return raidsNotReady ? '暂无可用的垫刀对象：请点击“刷新对象”或打开一次团本界面加载团本数据，或确认有开放中的传说区域。' : '暂无可用的垫刀对象：团本需先编队且今日未捕获，传说区域需处于开放状态。';
-if (raidsNotReady) return '每日团本数据尚未加载（点击“刷新对象”或打开一次团本界面后可选择）；当前仅列出开放中的传说区域。';
+if (type === 'raid') {
+if (raidsNotReady) return CAP_PAD.raidSyncPending ? '正在自动加载今日团战数据…' : '今日团战数据尚未加载（点击“刷新对象”重试）。';
+if (!typed.length) return '当前没有开放中的今日团战（需已编队且今日未捕获）。';
+if (!CAP_PAD.sourceKey) return '请选择开放中的团本地区。';
+return '';
+}
+if (type === 'normal' || type === 'chroma') {
+if (!typed.length) return type === 'normal' ? '当前没有开放中的普通神兽区域。' : '当前没有开放中的异色神兽。';
+if (!CAP_PAD.sourceRegion) return '';
+var inReg = [];
+for (i = 0; i < typed.length; i++) if (typed[i].region === CAP_PAD.sourceRegion) inReg.push(typed[i]);
+if (!inReg.length) return type === 'normal' ? '该地区当前没有开放中的普通神兽区域。' : '该地区当前没有开放中的异色神兽。';
+if (!CAP_PAD.sourceKey) return '请选择开放中的区域。';
+return '';
+}
+if (type === 'wb') {
+if (!typed.length) return '当前没有开放中的普通阿尔宙斯（今日已捕获或尚未开放）。';
+return '';
+}
 return '';
 }
 function capPadSearchSummary(cur) {
@@ -3999,37 +4572,73 @@ var html = capPadSummaryText(cur);
 return html;
 }
 function capPadCardHTML(pred, save) {
-var job = CAP_PAD.job, A = capPadApi(), h = [], cur = capCurrentBossN(save);
-h.push('<div class="wc-card cap-pad-card"><div class="wc-cap"><span>垫刀计划</span><small>到达 K-1 自动停止</small></div><div class="cap-pad-body">');
+var job = CAP_PAD.job, A = capPadApi(), h = [], cur = capCurrentBossN(save), i;
+var padCollapsed = capPadIsCollapsed();
+var padN = job ? Math.max(1, Math.min(5, Math.floor(Number(job.stopBefore)) || 1)) : capPadStopBefore();
+h.push('<div class="wc-card cap-pad-card' + (padCollapsed ? ' cap-pad-collapsed' : '') + '"><div class="wc-cap"><span class="cap-pad-head"><span>垫刀计划（请先阅读右侧问号使用说明）</span><span class="ul-info cap-pad-help" tabindex="0" role="button" data-tip="cap-pad-help" aria-label="垫刀计划说明">?</span></span><button type="button" class="cap-pad-toggle" aria-controls="cap-pad-body" aria-expanded="' + (padCollapsed ? 'false' : 'true') + '" aria-label="' + (padCollapsed ? '展开垫刀计划' : '收起垫刀计划') + '" title="' + (padCollapsed ? '展开垫刀计划' : '收起垫刀计划') + '"><i class="cap-pad-arrow" aria-hidden="true"></i></button></div><div class="cap-pad-body" id="cap-pad-body">');
 if (job) {
 var total = Math.max(1, job.stopK - job.startK), doneN = Math.max(0, Math.min(total, cur - job.startK)), pct = Math.round(doneN / total * 100);
 h.push('<div class="cap-pad-line"><span>正在垫刀</span><b>K ' + esc(String(cur)) + ' / ' + esc(String(job.stopK)) + '</b></div>');
 h.push('<div class="cap-pad-bar"><i style="width:' + pct + '%"></i></div>');
 h.push('<div class="cap-pad-meta">目标 #' + esc(String(job.targetK)) + ' · 已垫 ' + esc(String(doneN)) + ' / ' + esc(String(total)) + ' 次 · ' + esc(job.sourceLabel) + '</div>');
-h.push('<div class="cap-pad-note">达到 K=' + esc(String(job.stopK)) + ' 后立即停止；关闭面板、切换分类、页面隐藏或离开冒险界面也会停止。</div>');
+h.push('<div class="cap-pad-note">达到 K=' + esc(String(job.stopK)) + ' 后立即停止；切出标签页/最小化、离开冒险界面或点击停止会立刻停止垫刀。</div>');
 h.push('<button type="button" class="cap-pad-btn cap-pad-stop">停止垫刀</button>');
 } else {
-var sources = capPadSources(), foundSrc = false, i;
-for (i = 0; i < sources.length; i++) if (sources[i].key === CAP_PAD.sourceKey) { foundSrc = true; break; }
-if (!foundSrc) CAP_PAD.sourceKey = '';
+if ((CAP_PAD.sourceType || '') === 'raid') capPadRefreshRaids(false);
+var sources = capPadSources();
+CAP_PAD.lastSources = sources;
+capPadEnsureSelection(sources);
+var type = CAP_PAD.sourceType || '', typed = type ? capPadTypeSources(sources, type) : [];
 h.push('<div class="cap-pad-fields">');
-h.push('<label class="cap-pad-field"><span>目标 K</span><select class="cap-pad-select cap-pad-target"' + (!pred.hasSeed || !pred.rows.length ? ' disabled' : '') + '><option value="">' + (pred.hasSeed ? (pred.rows.length ? '请选择目标 K' : '暂无可抓目标') : '等待读取存档') + '</option>');
-var rows = pred.rows || [], foundTarget = false;
-for (i = 0; i < rows.length; i++) {
-var rk = Number(rows[i].k) || 0;
-if (rk === CAP_PAD.targetK) foundTarget = true;
-h.push('<option value="' + esc(String(rk)) + '"' + (rk === CAP_PAD.targetK ? ' selected' : '') + '>#' + esc(String(rk)) + ' · ' + esc(capPadRowLabel(rows[i], pred.cats)) + '</option>');
-}
-if (CAP_PAD.targetK && !foundTarget) h.push('<option value="' + esc(String(CAP_PAD.targetK)) + '" selected>#' + esc(String(CAP_PAD.targetK)) + '（列表外目标）</option>');
+h.push('<div class="cap-pad-pair">');
+h.push('<div class="cap-pad-field"><span>目标 K</span><div class="cap-pad-picked cap-pad-target-show' + (CAP_PAD.targetK ? ' target' : ' empty') + '">' + (CAP_PAD.targetK ? '#' + esc(String(CAP_PAD.targetK)) + ' · 点击表行可改选' : '点击下方 K 值表某一行选择') + '</div></div>');
+h.push('<label class="cap-pad-field"><span>提前停止</span><select class="cap-pad-select cap-pad-offset">');
+for (i = 1; i <= 5; i++) h.push('<option value="' + i + '"' + (i === padN ? ' selected' : '') + '>K-' + i + (i === 1 ? '（默认）' : '') + '</option>');
 h.push('</select></label>');
-h.push('<label class="cap-pad-field"><span>垫刀对象</span><select class="cap-pad-select cap-pad-source"' + (!sources.length ? ' disabled' : '') + '><option value="">' + (sources.length ? '请选择垫刀对象' : '暂无可选对象') + '</option>');
-for (i = 0; i < sources.length; i++) h.push('<option value="' + esc(sources[i].key) + '"' + (sources[i].key === CAP_PAD.sourceKey ? ' selected' : '') + '>' + esc(sources[i].label) + '</option>');
-h.push('</select></label></div>');
+h.push('</div>');
+h.push('<div class="cap-pad-pair">');
+h.push('<label class="cap-pad-field"><span>垫刀对象</span><select class="cap-pad-select cap-pad-type"><option value="">请选择垫刀对象</option>');
+for (i = 0; i < CAP_PAD_TYPES.length; i++) {
+var pt = CAP_PAD_TYPES[i];
+h.push('<option value="' + esc(pt.key) + '"' + (pt.key === type ? ' selected' : '') + '>' + esc(pt.label) + '</option>');
+}
+h.push('</select></label>');
+var allowRegion = type === 'normal' || type === 'chroma';
+var regions = allowRegion ? capPadRegionsFor(typed) : [];
+var regDisabled = !allowRegion || !regions.length;
+h.push('<label class="cap-pad-field"><span>地区</span><select class="cap-pad-select cap-pad-region"' + (regDisabled ? ' disabled' : '') + '><option value="">请选择地区</option>');
+for (i = 0; i < regions.length; i++) h.push('<option value="' + esc(regions[i].key) + '"' + (regions[i].key === CAP_PAD.sourceRegion ? ' selected' : '') + '>' + esc(regions[i].label) + '</option>');
+h.push('</select></label>');
+h.push('</div>');
+var areaList = [], areaDisabled = true;
+if (type === 'raid') {
+areaList = typed;
+areaDisabled = !typed.length;
+} else if (type === 'normal' || type === 'chroma') {
+var inReg = [];
+if (CAP_PAD.sourceRegion) for (i = 0; i < typed.length; i++) if (typed[i].region === CAP_PAD.sourceRegion) inReg.push(typed[i]);
+if (typed.length && CAP_PAD.sourceRegion && inReg.length) { areaList = inReg; areaDisabled = false; }
+} else if (type === 'wb') {
+areaList = typed;
+areaDisabled = !typed.length;
+}
+h.push('<label class="cap-pad-field cap-pad-stack"><span>开放区域</span><select class="cap-pad-select cap-pad-source"' + (areaDisabled ? ' disabled' : '') + '><option value="">请选择开放区域</option>');
+for (i = 0; i < areaList.length; i++) h.push('<option value="' + esc(areaList[i].key) + '"' + (areaList[i].key === CAP_PAD.sourceKey ? ' selected' : '') + '>' + esc(areaList[i].label) + '</option>');
+h.push('</select></label>');
+h.push('</div>');
+var loopRestoreOn = capPadAfterRestoreEnabled();
+var loopSummary = capPadAfterLoopSummary(A);
+h.push('<div class="cap-pad-loopbar">');
+h.push('<label class="cap-pad-loop-chk" title="开启后，垫刀结束或停止时先离开团本/区域，再恢复循环章节；关闭则保持不循环。"><input type="checkbox" class="cap-pad-restore-cb"' + (loopRestoreOn ? ' checked' : '') + '><span>结束后恢复循环</span></label>');
+h.push('<span class="cap-pad-loop-desc" title="' + esc(loopSummary) + '">' + esc(loopSummary) + '</span>');
+h.push('<button type="button" class="cap-pad-loop-go" title="前往循环章节设置垫刀后循环章节">改章节</button>');
+h.push('</div>');
 h.push('<div class="cap-pad-sum">' + capPadSearchSummary(cur) + '</div>');
+var warnHtml = capPadWarnHTML(pred, save);
+if (warnHtml) h.push(warnHtml);
 if (CAP_PAD.notice) h.push('<div class="cap-pad-notice ' + esc(CAP_PAD.noticeType || '') + '">' + esc(CAP_PAD.notice) + '</div>');
 var sh = capPadSourceHint(sources);
-if (sh) h.push('<div class="cap-pad-hint">' + esc(sh) + '</div>');
-h.push('<div class="cap-pad-hint">垫刀会真实消耗所选 BOSS 的挑战与捕获机会，不使用树果；其他高价值 BOSS 不参与 V1。</div>');
+if (sh) h.push('<div class="cap-pad-hint cap-pad-src-hint">' + esc(sh) + '</div>');
 h.push('<div class="cap-pad-actions"><button type="button" class="cap-pad-btn cap-pad-start"' + (capPadStartDisabled() ? ' disabled' : '') + '>开始垫刀</button><button type="button" class="cap-pad-refresh">刷新对象</button></div>');
 }
 h.push('</div></div>');
@@ -4037,9 +4646,30 @@ return h.join('');
 }
 function capPadBindUI() {
 if (!listEl) return;
-var selT = listEl.querySelector('.cap-pad-target');
-if (selT) selT.onchange = function () {
-CAP_PAD.targetK = Number(selT.value) || 0;
+var padToggle = listEl.querySelector('.cap-pad-toggle');
+if (padToggle) padToggle.onclick = function () {
+capPadSetCollapsed(!capPadIsCollapsed());
+capPadRerender();
+};
+var selType = listEl.querySelector('.cap-pad-type');
+if (selType) selType.onchange = function () {
+CAP_PAD.sourceType = selType.value || '';
+CAP_PAD.sourceRegion = ''; CAP_PAD.sourceKey = '';
+CAP_PAD.raidAutoTried = false; CAP_PAD.raidAutoKey = '';
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+capPadRerender();
+};
+var selRegion = listEl.querySelector('.cap-pad-region');
+if (selRegion) selRegion.onchange = function () {
+CAP_PAD.sourceRegion = selRegion.value || '';
+CAP_PAD.sourceKey = '';
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+capPadRerender();
+};
+var selOffset = listEl.querySelector('.cap-pad-offset');
+if (selOffset) selOffset.onchange = function () {
+var n = Math.floor(Number(selOffset.value));
+CAP_PAD.stopBefore = (isFinite(n) && n >= 1 && n <= 5) ? n : 1;
 CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
 capPadUpdateForm();
 };
@@ -4053,49 +4683,164 @@ var startBtn = listEl.querySelector('.cap-pad-start');
 if (startBtn) startBtn.onclick = function () { capPadStart(); };
 var stopBtn = listEl.querySelector('.cap-pad-stop');
 if (stopBtn) stopBtn.onclick = function () { capPadStop(); };
+var restoreCb = listEl.querySelector('.cap-pad-restore-cb');
+if (restoreCb) restoreCb.onchange = function () {
+capPadSetAfterRestore(!!restoreCb.checked);
+var desc = listEl.querySelector('.cap-pad-loop-desc');
+if (desc) {
+var sum = capPadAfterLoopSummary(capPadApi());
+desc.textContent = sum;
+desc.title = sum;
+}
+CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
+var noticeEl = listEl.querySelector('.cap-pad-notice');
+if (noticeEl && noticeEl.parentNode) noticeEl.parentNode.removeChild(noticeEl);
+};
+var loopGoBtn = listEl.querySelector('.cap-pad-loop-go');
+if (loopGoBtn) loopGoBtn.onclick = function () {
+try {
+var loopTab = box && box.querySelector('.m-tab[data-tab="loop"]');
+if (loopTab) loopTab.click();
+} catch (eLoopGo) { }
+};
 var refBtn = listEl.querySelector('.cap-pad-refresh');
 if (refBtn) refBtn.onclick = function () {
 if (CAP_PAD.job) return;
 CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
-var A = capPadApi();
-try {
-if (A && A.Raids && typeof A.Raids.ready === 'function' && !A.Raids.ready() && typeof A.Raids.sync === 'function') {
-CAP_PAD.notice = '正在加载团本数据…'; CAP_PAD.noticeType = '';
-capPadRerender();
-var p = A.Raids.sync();
-if (p && typeof p.then === 'function') {
-p.then(function () {
-if (CAP_PAD.job) return;
-CAP_PAD.notice = ''; CAP_PAD.noticeType = '';
-capPadRerender();
-}, function () {
-if (CAP_PAD.job) return;
-CAP_PAD.notice = '团本数据加载失败，请稍后重试。'; CAP_PAD.noticeType = 'warn';
-capPadRerender();
-});
-}
-return;
-}
-} catch (e) {
-if (CAP_PAD.notice && CAP_PAD.notice.indexOf('正在加载团本数据') === 0) { CAP_PAD.notice = '团本数据加载失败，请稍后重试。'; CAP_PAD.noticeType = 'warn'; }
-}
+CAP_PAD.raidAutoTried = false; CAP_PAD.raidAutoKey = '';
+try { capPadRefreshRaids(true); } catch (e) { }
 capPadRerender();
 };
 }
-function capPadUpdateForm() {
+function capPadSyncState(pred, save) {
 if (!listEl) return;
-var save = readSave(), cur = capCurrentBossN(save);
+var hasLive = !!capPadApi();
+if (!save && !hasLive) {
+try { save = readSave(); } catch (e1) { save = null; }
+}
+if (!pred) {
+try { pred = capPredict(save || null); } catch (e0) { pred = null; }
+}
+var cur = capCurrentBossN(save);
 var sum = listEl.querySelector('.cap-pad-sum');
-if (sum) sum.innerHTML = capPadSearchSummary(cur);
-var notice = listEl.querySelector('.cap-pad-notice');
-if (notice && notice.parentNode) notice.parentNode.removeChild(notice);
+if (sum) {
+var sumHtml = capPadSearchSummary(cur);
+if (sum.innerHTML !== sumHtml) sum.innerHTML = sumHtml;
+}
+var targetShow = listEl.querySelector('.cap-pad-target-show');
+if (targetShow) {
+var tk = Number(CAP_PAD.targetK) || 0;
+targetShow.className = 'cap-pad-picked cap-pad-target-show' + (tk ? ' target' : ' empty');
+targetShow.textContent = tk ? ('#' + tk + ' · 点击表行可改选') : '点击下方 K 值表某一行选择';
+}
+if (tabName === 'catch') { try { setFoot(capFootText(save)); } catch (eFoot) { } }
+var warnEl = listEl.querySelector('.cap-pad-warn');
+var wh = capPadWarnHTML(pred, save);
+if (warnEl) {
+if (wh) warnEl.outerHTML = wh;
+else if (warnEl.parentNode) warnEl.parentNode.removeChild(warnEl);
+} else if (wh && sum && sum.parentNode) {
+sum.insertAdjacentHTML('afterend', wh);
+}
+var noticeEl = listEl.querySelector('.cap-pad-notice');
+if (noticeEl && noticeEl.parentNode && !CAP_PAD.notice) noticeEl.parentNode.removeChild(noticeEl);
+var hintEl = listEl.querySelector('.cap-pad-src-hint');
+var hintSources = CAP_PAD.lastSources || capPadSources();
+var sh = capPadSourceHint(hintSources);
+if (sh) {
+if (!hintEl) {
+hintEl = document.createElement('div');
+hintEl.className = 'cap-pad-hint cap-pad-src-hint';
+var actionsEl = listEl.querySelector('.cap-pad-actions');
+if (actionsEl && actionsEl.parentNode) actionsEl.parentNode.insertBefore(hintEl, actionsEl);
+}
+hintEl.textContent = sh;
+} else if (hintEl && hintEl.parentNode) hintEl.parentNode.removeChild(hintEl);
 var btn = listEl.querySelector('.cap-pad-start');
 if (btn) btn.disabled = capPadStartDisabled();
+try { capPadBuffHintSync(); } catch (eBuf) { }
+}
+function capPadUpdateForm() {
+if (!listEl) return;
+var save = readSave();
+var notice = listEl.querySelector('.cap-pad-notice');
+if (notice && notice.parentNode) notice.parentNode.removeChild(notice);
+var pred = capPredict(save);
+CAP_PAD.lastPred = pred; CAP_PAD.lastSave = save;
+capPadSyncState(pred, save);
 }
 function capPadRerender() {
+try { capPadMiniSync(); } catch (eMini) { }
 if (!box || !listEl || tabName !== 'catch') return;
 try { listEl.removeAttribute('data-cap-sig'); } catch (e) { }
 try { renderCatchPrediction(readSave()); } catch (e2) { }
+}
+function pcltTabBoundsForPad(padVisible) {
+var vw = Math.max(0, window.innerWidth || 0), vh = Math.max(0, window.innerHeight || 0);
+var aw = (tabBtn && tabBtn.offsetWidth) || 40, ah = (tabBtn && tabBtn.offsetHeight) || 40;
+var pr = padVisible && padMini && padMini.getBoundingClientRect ? padMini.getBoundingClientRect() : null;
+var cw = pr ? (pr.width || 112) : 0;
+var ch = pr ? (pr.height || 43) : 0;
+var extraX = padVisible ? Math.max(0, (cw - aw) / 2) : 0;
+var extraY = padVisible ? (4 + ch) : 0;
+var minX = Math.max(0, Math.min(extraX, Math.max(0, vw - aw)));
+var maxX = Math.max(minX, vw - aw - extraX);
+var minY = 0;
+var maxY = Math.max(minY, vh - ah - extraY);
+return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+}
+function capPadMiniPlace() {
+if (!padMini || !tabBtn || padMini.style.display === 'none') return;
+var r = tabBtn.getBoundingClientRect();
+var cw = padMini.offsetWidth || 112;
+padMini.style.left = Math.round(r.left + r.width / 2 - cw / 2) + 'px';
+padMini.style.top = Math.round(r.bottom + 4) + 'px';
+}
+function capPadMiniSync() {
+if (!padMini || !tabBtn || !box) return;
+var job = CAP_PAD && CAP_PAD.job;
+var panelClosed = box.style.display === 'none';
+var tabShown = tabBtn.style.display !== 'none';
+var show = !!(job && panelClosed && tabShown);
+if (!show) {
+if (padMini.style.display !== 'none') padMini.style.display = 'none';
+padMini.__sig = '';
+return;
+}
+var A = capPadApi(), k = capPadLiveK(A);
+if (k == null) { try { k = capCurrentBossN(readSave()); } catch (e) { k = null; } }
+if (k == null) k = job.lastK != null ? job.lastK : job.startK;
+var cur = Number(k);
+if (!isFinite(cur)) cur = Number(job.lastK) || Number(job.startK) || 0;
+var startK = Number(job.startK); if (!isFinite(startK)) startK = cur;
+var stopK = Number(job.stopK) || 0;
+var total = Math.max(1, stopK - startK);
+var doneN = Math.max(0, Math.min(total, cur - startK));
+var pct = Math.max(0, Math.min(100, Math.round(doneN / total * 100)));
+if (padMini.style.display !== 'block') padMini.style.display = 'block';
+var sig = cur + '|' + stopK + '|' + doneN + '|' + total;
+if (padMini.__sig !== sig) {
+padMini.__sig = sig;
+var kEl = padMini.querySelector('.pm-k');
+if (kEl) kEl.textContent = 'K ' + cur + '/' + stopK;
+var nEl = padMini.querySelector('.pm-n');
+if (nEl) nEl.textContent = '已垫 ' + doneN + '/' + total + ' 次';
+var barEl = padMini.querySelector('.pm-bar i');
+if (barEl) barEl.style.width = pct + '%';
+padMini.setAttribute('aria-label', '垫刀进度：K ' + cur + '/' + stopK + '，已垫 ' + doneN + '/' + total + ' 次，点击展开面板');
+}
+var r = tabBtn.getBoundingClientRect();
+var b = pcltTabBoundsForPad(true);
+var nx = Math.max(b.minX, Math.min(b.maxX, r.left));
+var ny = Math.max(b.minY, Math.min(b.maxY, r.top));
+if (Math.abs(nx - r.left) > 0.5 || Math.abs(ny - r.top) > 0.5) {
+var qx = Math.floor(nx), qy = Math.floor(ny);
+tabBtn.style.left = qx + 'px';
+tabBtn.style.top = qy + 'px';
+tabBtn.style.right = 'auto';
+try { localStorage.setItem('pclt-mg-tab-pos', JSON.stringify({ x: qx, y: qy })); } catch (e2) { }
+}
+capPadMiniPlace();
 }
 function capPadLeave(A, job) {
 if (!A || !A.Adventure || !job) return;
@@ -4114,8 +4859,10 @@ if (window.__pcltApiLive === false) return '当前引擎副本不可操作，请
 if (!src) return '请选择垫刀对象。';
 if (!targetK) return '请选择目标 K。';
 if (liveK == null) return '无法读取实时 bossN，已禁止启动。';
-if (liveK === targetK - 1) return '已经到达 K=' + (targetK - 1) + '，可直接挑战目标神兽。';
-if (liveK >= targetK) return '目标 K 已错过，请重新选择。';
+var padN = capPadStopBefore(), stopK = targetK - padN;
+if (stopK < 0) return '目标 #' + targetK + ' 之前不足 ' + padN + ' 个 K，请减小提前停止数或重新选择目标 K。';
+if (liveK === stopK) return '已经到达停止点 K=' + stopK + '（目标 #' + targetK + '，提前 K-' + padN + '）。';
+if (liveK > stopK) return '停止点 K=' + stopK + '（K-' + padN + '）已错过，请重新选择目标 K 或提前停止数。';
 if (document.hidden) return '页面当前不可见，无法自动垫刀。';
 var adv = A.Adventure, st = null;
 try { st = adv.state || null; } catch (e) { }
@@ -4124,7 +4871,6 @@ try { if (adv.simulating) return '游戏正在离线模拟中，请稍后再试�
 if (st.paused) return '游戏当前已暂停，请先恢复游戏。';
 if (st.pending) return '当前有未处理的冒险事件，请先处理后再开始垫刀。';
 if (st.event || st.zone || st.league || st.tower) return '请先退出当前活动/区域/联盟/爬塔，再开始垫刀。';
-if (st.loops && st.loops.length) return '请先关闭循环章节（当前开启 ' + st.loops.length + ' 章），否则垫刀停止后可能继续消耗 K。';
 try {
 var team = A.Game.teamMons && A.Game.teamMons();
 if (!team || !team.length) return '请先在游戏中准备好出战队伍。';
@@ -4138,18 +4884,133 @@ try { block = A.Raids && typeof A.Raids.block === 'function' ? A.Raids.block(src
 if (block) return '当前团本不可用：' + block;
 } else if (src.kind === 'zone') {
 var z = capPadFindZone(A, src.id);
-if (!z) return '找不到该传说区域。';
+if (!z) return src.type === 'wb' ? '找不到普通阿尔宙斯。' : '找不到该传说区域。';
 var zst = '';
 try { zst = A.LegendZones.state(z); } catch (e6) { }
+if (src.type === 'chroma') {
+if (!capPadChromaEnterable(A, z)) return '该异色神兽当前不可挑战。';
+} else if (src.type === 'wb') {
+if (zst !== 'open') return '普通阿尔宙斯当前不可挑战（今日已捕获或尚未开放）。';
+} else {
 if (zst !== 'open') return '该传说区域当前不可挑战。';
+}
 } else return '不支持的垫刀对象。';
 return '';
+}
+function capPadPrepareRaidFriends(A, reg) {
+var out = { friend: 0, added: 0 };
+try {
+var G = A && A.Game, FL = A && A.FriendLend, key = 'raid:' + reg;
+if (!G || !FL || !reg || typeof G.eventTeam !== 'function' || typeof G.save !== 'function') return out;
+var team = G.eventTeam(key);
+if (!team || typeof team.slice !== 'function') return out;
+try { if (typeof FL.keep === 'function') FL.keep(); } catch (e0) { }
+var isCopy = typeof FL.isCopy === 'function' ? FL.isCopy : function (u) { return typeof u === 'string' && u.indexOf('f:') === 0; };
+var maxLent = 4;
+try { if (A.CONFIG && A.CONFIG.RAID && isFinite(Number(A.CONFIG.RAID.LENT))) maxLent = Math.max(0, Number(A.CONFIG.RAID.LENT)); } catch (e1) { }
+var maxPerFriend = 3;
+try { if (FL.MAX != null && isFinite(Number(FL.MAX))) maxPerFriend = Math.max(1, Number(FL.MAX)); } catch (e2) { }
+var usedMap = {};
+try { var fst = typeof FL.st === 'function' ? FL.st() : null; usedMap = (fst && fst.used) || {}; } catch (e3) { }
+function usedByFriend(from) {
+var prefix = 'f:' + from + ':', n = 0;
+for (var k in usedMap) if (Object.prototype.hasOwnProperty.call(usedMap, k) && k.indexOf(prefix) === 0) n++;
+return n;
+}
+function getMon(u) {
+try { return G.getMon ? G.getMon(u) : null; } catch (e) { return null; }
+}
+function beingOf(m) {
+try { return G.beingOf ? G.beingOf(m) : null; } catch (e) { return null; }
+}
+function conflicts(m, taken) {
+var b = beingOf(m);
+for (var j = 0; j < taken.length; j++) {
+var o = taken[j];
+if (!o) continue;
+if (b != null && o.b != null && b === o.b) return true;
+try { if (G.teamApart && G.teamApart(m, o.m)) return true; } catch (e) { }
+}
+return false;
+}
+function locked(m) {
+if (typeof FL.lock !== 'function') return false;
+try { return !!FL.lock(m); } catch (e) { return true; }
+}
+function friendFrom(m) {
+return m && m.lent && m.lent.from != null ? String(m.lent.from) : '';
+}
+var own = [], lent = [], taken = [], chosen = {}, fromCount = {}, i, u, m, j;
+for (i = 0; i < team.length; i++) {
+u = team[i];
+if (!u) continue;
+m = getMon(u);
+if (!m) continue;
+if (isCopy(u)) {
+if (lent.length >= maxLent || locked(m) || conflicts(m, taken)) continue;
+var from0 = friendFrom(m);
+if (from0) {
+if (fromCount[from0] == null) fromCount[from0] = usedByFriend(from0);
+if (fromCount[from0] >= maxPerFriend) continue;
+fromCount[from0]++;
+}
+lent.push(u);
+taken.push({ m: m, b: beingOf(m) });
+} else {
+own.push(u);
+taken.push({ m: m, b: beingOf(m) });
+}
+}
+var existingFriend = lent.length;
+if (lent.length < maxLent && typeof FL.offers === 'function') {
+var offers = [];
+try { offers = FL.offers() || []; } catch (e4) { offers = []; }
+for (i = 0; i < offers.length && lent.length < maxLent; i++) {
+var of = offers[i];
+if (!of || !of.uid) continue;
+u = String(of.uid);
+if (chosen[u]) continue;
+var already = false;
+for (j = 0; j < lent.length; j++) if (lent[j] === u) { already = true; break; }
+if (already) continue;
+if (!isCopy(u)) continue;
+m = getMon(u) || of;
+if (locked(m)) continue;
+var from = friendFrom(of) || friendFrom(m);
+if (from) {
+if (fromCount[from] == null) fromCount[from] = usedByFriend(from);
+if (fromCount[from] >= maxPerFriend) continue;
+}
+if (conflicts(m, taken)) continue;
+if (!getMon(u)) continue;
+lent.push(u);
+taken.push({ m: m, b: beingOf(m) });
+chosen[u] = 1;
+if (from) fromCount[from] = (fromCount[from] || 0) + 1;
+}
+}
+var next = own.concat(lent), changed = next.length !== team.length;
+if (!changed) {
+for (i = 0; i < next.length; i++) if (next[i] !== team[i]) { changed = true; break; }
+}
+if (changed) {
+team.splice.apply(team, [0, team.length].concat(next));
+G.save();
+}
+out.friend = lent.length;
+out.added = Math.max(0, lent.length - existingFriend);
+} catch (e5) { }
+return out;
 }
 function capPadBeginBattle(A, src) {
 var adv = A.Adventure, ok = false;
 try {
-if (src.kind === 'raid') ok = !!adv.startRaid(src.id);
-else ok = !!adv.startZone(src.id, 0);
+if (src.kind === 'raid') {
+var raidRunning = false;
+try { var curSt = adv.state || {}; raidRunning = !!(curSt.event && curSt.event.raid && curSt.event.reg === src.id); } catch (e0) { }
+if (!raidRunning) capPadPrepareRaidFriends(A, src.id);
+ok = !!adv.startRaid(src.id);
+} else ok = !!adv.startZone(src.id, Number(src.tier) || 0);
 } catch (e) { return '开始垫刀战斗失败：' + (e && e.message ? e.message : String(e)); }
 if (!ok) return '无法开始该垫刀对象，可能已失效或队伍未准备好。';
 try { if (A.App && typeof A.App.show === 'function') A.App.show('adventure'); } catch (e2) { }
@@ -4169,18 +5030,27 @@ CAP_PAD.notice = err; CAP_PAD.noticeType = 'warn';
 capPadRerender();
 return;
 }
+var stopBefore = capPadStopBefore(), stopK = targetK - stopBefore;
+var prevLoops = capPadCurrentLoops(A), afterRestore = capPadAfterRestoreEnabled(), afterOverride = capPadAfterLoopOverride();
 var job = {
 targetK: targetK,
-stopK: targetK - 1,
+stopBefore: stopBefore,
+stopK: stopK,
 startK: liveK,
 lastK: liveK,
 attempts: 0,
 startedAt: 0,
 lastChangeAt: Date.now(),
 sourceKey: src.key,
+sourceType: src.type || '',
+sourceRegion: src.region || '',
+sourceTier: Number(src.tier) || 0,
 sourceKind: src.kind,
 sourceId: src.id,
-sourceLabel: src.label
+sourceLabel: src.label,
+prevLoops: prevLoops,
+afterLoopEnabled: afterRestore,
+afterLoopOverride: afterOverride
 };
 var startErr = capPadBeginBattle(A, src);
 if (startErr) {
@@ -4189,16 +5059,33 @@ CAP_PAD.notice = startErr; CAP_PAD.noticeType = 'err';
 capPadRerender();
 return;
 }
+if (!capPadLoopSet(A, [], false)) {
+try { capPadLoopSet(A, prevLoops, false); } catch (eLoop) { }
+try { capPadLeave(A, job); } catch (eLoop2) { }
+CAP_PAD.notice = '无法暂时关闭当前循环章节，已取消垫刀。'; CAP_PAD.noticeType = 'err';
+capPadRerender();
+return;
+}
 job.startedAt = Date.now();
 job.lastChangeAt = job.startedAt;
 CAP_PAD.job = job;
+if (CAP_PAD.tickTimer) { clearInterval(CAP_PAD.tickTimer); CAP_PAD.tickTimer = null; }
+CAP_PAD.tickTimer = setInterval(function () { try { capPadTick(); } catch (e) { } }, 80);
 capPadRerender();
 }
 function capPadEnd(kind, msg, type) {
 var job = CAP_PAD.job;
 if (!job) return;
 CAP_PAD.job = null;
-try { capPadLeave(capPadApi(), job); } catch (e) { }
+if (CAP_PAD.tickTimer) { clearInterval(CAP_PAD.tickTimer); CAP_PAD.tickTimer = null; }
+var A = capPadApi();
+try { capPadLeave(A, job); } catch (e) { }
+var loopOk = true;
+try { loopOk = capPadAfterLoopRestore(A, job); } catch (eLoop) { loopOk = false; }
+if (!loopOk) {
+msg = (msg ? msg + ' ' : '') + '循环章节恢复失败，请手动检查。';
+type = 'err';
+}
 CAP_PAD.notice = msg || '';
 CAP_PAD.noticeType = type || 'info';
 capPadRerender();
@@ -4208,7 +5095,7 @@ var job = CAP_PAD.job;
 if (!job) return;
 var A = capPadApi(), k = capPadLiveK(A);
 if (k == null) k = capCurrentBossN(readSave());
-if (k === job.stopK) capPadEnd('done', '已到达 K=' + k + '，下一次捕获使用 K=' + job.targetK + '。', 'ok');
+if (k === job.stopK) capPadEnd('done', capPadDoneMsg(job, k), 'ok');
 else if (k > job.stopK) capPadEnd('overshoot', '已超过停止 K=' + job.stopK + '（当前 K=' + k + '），已停止。', 'err');
 else capPadEnd('stopped', '已停止垫刀，当前 K=' + k + '，未到达停止 K=' + job.stopK + '。', 'info');
 }
@@ -4227,17 +5114,13 @@ job.attempts += (k - job.lastK);
 job.lastK = k;
 job.lastChangeAt = Date.now();
 changed = true;
-try { setFoot(capFootText(readSave())); } catch (e) { }
+if (tabName === 'catch' && box && box.style.display !== 'none') { try { setFoot(capFootText(null)); } catch (e) { } }
 }
-if (k === job.stopK) { capPadEnd('done', '已到达 K=' + k + '，下一次捕获使用 K=' + job.targetK + '。', 'ok'); return; }
+if (k === job.stopK) { capPadEnd('done', capPadDoneMsg(job, k), 'ok'); return; }
 if (k > job.stopK) { capPadEnd('overshoot', '已超过停止 K=' + job.stopK + '（当前 K=' + k + '），已停止。', 'err'); return; }
 if (changed) capPadRerender();
 if (document.hidden) { capPadEnd('abort', '页面已隐藏，垫刀已停止。', 'warn'); return; }
 try { if (A.Adventure.simulating) { capPadEnd('abort', '游戏进入了离线模拟，垫刀已停止。', 'warn'); return; } } catch (e2) { }
-if (Date.now() - job.startedAt > 1000) {
-var scr = document.querySelector('#screen-adventure');
-if (!scr || !scr.classList.contains('active')) { capPadEnd('abort', '已离开冒险界面，垫刀已停止。', 'warn'); return; }
-}
 try {
 if (A.Game && typeof A.Game.hasRoom === 'function' && !A.Game.hasRoom()) {
 capPadEnd('abort', '宝可梦箱已满，捕获不会消耗 K，垫刀已停止。', 'err');
@@ -4252,7 +5135,7 @@ var active = job.sourceKind === 'raid'
 : !!(st.zone && st.zone.id === job.sourceId);
 if (!active) {
 var k2 = capPadLiveK(A);
-if (k2 === job.stopK) capPadEnd('done', '已到达 K=' + k2 + '，下一次捕获使用 K=' + job.targetK + '。', 'ok');
+if (k2 === job.stopK) capPadEnd('done', capPadDoneMsg(job, k2), 'ok');
 else capPadEnd('caught', '垫刀 BOSS 已捕获或活动已结束（当前 K=' + (k2 == null ? '?' : k2) + '），未到达停止 K=' + job.stopK + '，已停止。', 'warn');
 return;
 }
@@ -4262,7 +5145,7 @@ capPadEnd('timeout', '超过 180 秒未检测到 K 推进（可能战斗失败�
 }
 if (!CAP_PAD.timerReady) {
 CAP_PAD.timerReady = true;
-setInterval(function () { try { capPadTick(); } catch (e) { } }, 80);
+setInterval(function () { try { capPadBuffHintSync(); } catch (e) { } }, 1000);
 try {
 document.addEventListener('visibilitychange', function () { if (document.hidden && CAP_PAD.job) capPadStop(); });
 window.addEventListener('pagehide', function () { if (CAP_PAD.job) capPadStop(); });
@@ -4273,6 +5156,7 @@ var cfg0 = capConfig(), cats0 = capCategories(cfg0), active0 = capActiveCats(cat
 var sig = capRenderSig(save, cfg0, active0);
 if (listEl.getAttribute('data-cap-sig') === sig && listEl.querySelector('.cap-panel')) {
 setFoot(capFootText(save));
+try { capPadBuffHintSync(); } catch (eBuf) { }
 setStatus('');
 return;
 }
@@ -4281,32 +5165,24 @@ var keepTop = oldScroll ? oldScroll.scrollTop : 0;
 var keepLeft = oldScroll ? oldScroll.scrollLeft : 0;
 var keepListTop = listEl.scrollTop || 0;
 var pred = capPredict(save), cfg = pred.cfg, cats = pred.cats, i, j;
+CAP_PAD.lastPred = pred; if (save) CAP_PAD.lastSave = save;
 var h = [];
+var offNow = capOffKeys();
 h.push('<div class="wc-wrap">');
 h.push(capPadCardHTML(pred, save));
-h.push('<div class="wc-card wc-pred-card cap-panel"><div class="wc-cap"><span>可抓 K 值列表</span><small>' + (pred.hasSeed ? '当前 bossN ' + esc(String(pred.cur)) + ' · 下一次 #' + esc(String(pred.cur + 1)) : '等待读取存档') + '</small></div>');
-var offNow = capOffKeys();
+h.push('<div class="wc-card wc-pred-card cap-panel"><div class="wc-cap">' + capHeaderTitleHTML() + '<small>' + (pred.hasSeed ? '当前 bossN ' + esc(String(pred.cur)) + ' · 下一次 #' + esc(String(pred.cur + 1)) : '等待读取存档') + '</small></div>');
 if (!pred.hasSeed) {
 h.push('<div class="wc-pred-note">尚未读取到存档种子或游戏接口，进入游戏后自动计算 K 值列表。</div>');
 } else {
 h.push('<div class="wc-scroll cap-scroll"><table class="wc-table cap-table"><thead><tr><th>K</th>');
 for (i = 0; i < cats0.length; i++) {
 var on = offNow.indexOf(cats0[i].key) < 0;
-h.push('<th class="cap-cat-th"><button type="button" class="cap-th-btn ' + (on ? 'on' : 'off') + '" data-cap-cat="' + esc(cats0[i].key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc((on ? '点击点暗：' : '点击点亮：') + cats0[i].label + ' · ' + cats0[i].sub) + '">' + esc(cats0[i].label) + '</button></th>');
+h.push('<th class="cap-cat-th"><button type="button" class="cap-th-btn ' + (on ? 'on' : 'off') + '" data-cap-cat="' + esc(cats0[i].key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(cats0[i].label) + '</button></th>');
 }
 h.push('</tr></thead>');
 if (cats.length && pred.rows.length) {
 h.push('<tbody>');
-for (i = 0; i < pred.rows.length; i++) {
-var row = pred.rows[i], thText = capPctText(row.threshold);
-h.push('<tr class="' + (i === 0 ? 'cap-next' : '') + '"><td class="cap-k">#' + esc(String(row.k)) + '</td>');
-for (j = 0; j < cats0.length; j++) {
-var cat = cats0[j], off = offNow.indexOf(cat.key) >= 0;
-if (off) h.push('<td class="cap-off-td" aria-hidden="true"></td>');
-else h.push('<td>' + capStatusCell(cat, row.idxs[cat.key], thText) + '</td>');
-}
-h.push('</tr>');
-}
+h.push(capPredTbodyHTML(pred, cats0, offNow));
 h.push('</tbody>');
 }
 h.push('</table></div>');
@@ -4330,6 +5206,7 @@ newScroll.scrollLeft = keepLeft;
 }
 listEl.scrollTop = keepListTop;
 setFoot(capFootText(save));
+try { capPadBuffHintSync(); } catch (eBuf) { }
 setStatus('');
 }
 function renderShiny(save) {
@@ -4901,7 +5778,7 @@ function pcltToolTowerHTML() {
     return '<div class="pt-card"><div class="pt-muted">预测暂时失败：' + pcltToolEsc(e.message || e) + '</div></div>';
   }
 }
-function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: '', special: '', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', wish: '基拉祈许愿', catch: '神兽捕获（还没做好，暂时不要用）', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', dup: '重复异色提醒', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'wish') el.innerHTML = title + '<span class="ul-info ng-slot-help wish-title-help" tabindex="0" role="button" data-tip="拥有基拉祈即可领取每日心愿；每天仅1次，点击屏幕上飞出的基拉祈，或打开资料页点击「许愿」领取。同时拥有普通和异色时只按等阶最高的一只计算。\n基拉祈等阶影响奖励数量与权重；按当前 PC 空位 / 地下通道 / Mega 状态计算。若许愿时 PC 已满或地下通道未开放，对应奖励会剔除并顺延。" data-tip-title="基拉祈每日心愿说明" aria-label="基拉祈每日心愿说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if (listEl) listEl.onclick = null; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; if (pcltFootTab !== tabName) setFoot(pcltDefaultFootText()); pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) box.classList.toggle('lc-mode', tabName === 'loop');
+function pcltSyncMgCategoryTitle() { if (!box) return; var el = box.querySelector('#pclt-mg-cat-title'); if (!el) { el = document.createElement('div'); el.id = 'pclt-mg-cat-title'; el.className = 'mg-cat-title'; var tabbar = box.querySelector(':scope > .bar'); if (tabbar && tabbar.parentNode === box) box.insertBefore(el, tabbar.nextSibling); else box.insertBefore(el, listEl || null); } var names = { mega: '', special: '', under: '地下探险', shiny: '野生闪光', nursery: '培育屋', taste: '方块糖果', wish: '基拉祈许愿', catch: '神兽捕获', trade: '交换预演', tower: '爬塔模拟', super: '配队模拟', candy: '糖果工厂', bloc: '宝可方块首领', free: '配队模拟', loop: '循环章节', dup: '重复异色提醒', settings: '设置', sell: '一键出售' }; var title = names[tabName] || ''; if (tabName === 'under') el.innerHTML = '<span class="mg-cat-title-name">' + title + '</span><span class="ul-info ng-slot-help ug-title-help" tabindex="0" role="button" data-tip="under-help" aria-label="地下探险说明">?</span><span class="mg-cat-under-count">今日剩余次数 <b>' + pcltToolEsc(underDailyLeft() || '—') + '</b></span>'; else if (tabName === 'sell') el.innerHTML = title + '<span class="ul-info sv-scope-help" tabindex="0" role="button" data-tip="sell-scope" aria-label="一键出售范围说明">?</span>'; else if (tabName === 'nursery') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="nursery-slot-help" aria-label="培育屋号位说明">?</span>'; else if (tabName === 'wish') el.innerHTML = title + '<span class="ul-info ng-slot-help wish-title-help" tabindex="0" role="button" data-tip="拥有基拉祈即可领取每日心愿；每天仅1次，点击屏幕上飞出的基拉祈，或打开资料页点击「许愿」领取。同时拥有普通和异色时只按等阶最高的一只计算。\n基拉祈等阶影响奖励数量与权重；按当前 PC 空位 / 地下通道 / Mega 状态计算。若许愿时 PC 已满或地下通道未开放，对应奖励会剔除并顺延。" data-tip-title="基拉祈每日心愿说明" aria-label="基拉祈每日心愿说明">?</span>'; else if (tabName === 'free') el.innerHTML = title + '<span class="ul-info ng-slot-help" tabindex="0" role="button" data-tip="可自行选择BOSS，输入宝可梦名字或图鉴编号搜索宝可梦。宝可梦等级默认为100级，可在队伍中手动修改。闪光根据该宝可梦所在地区，你图鉴里对应地区的加成。助战加成是指借用好友宝可梦，根据友谊等级提供的宝可梦能力加成。借用宝可梦如果为闪光，闪光加成取决于出借人的图鉴档位（0%～20%，每2%一档），可在自由模拟中按实际档位手动修改（默认10%）。" data-tip-title="自由模拟说明" aria-label="自由模拟说明">?</span>'; else if (tabName === 'candy') el.innerHTML = title + '<span class="ul-info ng-slot-help cd-title-help" tabindex="0" role="button" data-tip="candy-help" aria-label="糖果工厂说明">?</span>'; else if (tabName === 'bloc') el.innerHTML = title + '<span class="ul-info ng-slot-help blo-title-help" tabindex="0" role="button" data-tip="bloc-help" aria-label="宝可方块首领说明">?</span>'; else el.textContent = title; el.style.display = title ? 'flex' : 'none'; } function pcltApplyOuterFrame(kind){if(!box||!listEl)return;var title=box.querySelector('#pclt-mg-cat-title'),frame=box.querySelector('#pclt-main-frame'),host=null;if(kind==='super')host=box.querySelector('#pclt-mg-raid');else if(kind==='candy')host=box.querySelector('#pclt-mg-candy');else if(kind==='bloc')host=box.querySelector('#pclt-mg-bloc');else if(kind==='free')host=box.querySelector('#pclt-mg-free');var target=kind==='list'?listEl:host;if(frame){if(target&&frame.contains(target)&&title&&frame.contains(title))return;if(title&&title.parentNode===frame)box.insertBefore(title,frame);var kids=Array.prototype.slice.call(frame.children);for(var i=0;i<kids.length;i++)if(kids[i]!==title)box.insertBefore(kids[i],frame);frame.remove();frame=null;}if(!target)return;frame=document.createElement('div');frame.id='pclt-main-frame';frame.className='pclt-main-frame';box.insertBefore(frame,title||target);if(title)frame.appendChild(title);frame.appendChild(target);}function render(force) { if (!force && pcltTextSelectionIn(box)) return; if (listEl) listEl.onclick = null; if(tabName!=='sell' && (SELL_UI.step||SELL_UI.busy||SELL_UI.result||SELL_UI.notice)) pcltSellReset(); applyScriptThemeClass(); if (tabName === 'free') tabName = 'super'; if (pcltFootTab !== tabName) setFoot(pcltDefaultFootText()); pcltSyncMgCategoryTitle(); pcltSellSyncIcon(); try { pcltFgSync(); } catch (e) { } if (box) { box.classList.toggle('lc-mode', tabName === 'loop'); box.classList.toggle('cap-tab', tabName === 'catch'); }
 pcltApplyOuterFrame(tabName==='mega'||tabName==='special'||tabName==='under'||tabName==='shiny'||tabName==='nursery'||tabName==='taste'||tabName==='trade'||tabName==='tower'||tabName==='loop'||tabName==='dup'||tabName==='settings'||tabName==='sell'||tabName==='wish'||tabName==='catch'?'list':'');
 if (listEl) listEl.style.overflow = (tabName === 'mega' || tabName === 'special') ? 'hidden' : '';
 if (tabName === 'super') { hideCandyTab(); hideBlocTab(); renderRaidTab(); try { if (window.__pcltSimHub) window.__pcltSimHub.show(box.querySelector('#pclt-mg-raid')); } catch (e) { } pcltApplyOuterFrame('super'); return; }
@@ -6367,19 +7244,23 @@ var API = window.__pcAPI, A = API && API.Adventure, ST = API && API.STORY, G = A
 if (!A || !ST || !G || !adv || !CH || typeof A.loopKey !== 'function') { listEl.innerHTML = '<div class="lc-empty">正在读取冒险章节，就绪后会自动刷新…</div>'; setFoot('循环章节 · 等待游戏数据'); pcltToolsRetryWhenReady(); return; }
 var unlocked = Number(adv.unlocked) || 0, cats = {}, leagueSeen = {}; loopLiveSig = JSON.stringify(adv.loops || []); LOOP_ORDER.forEach(function (reg) { cats[reg] = { name: REGION_CN[reg] || reg, items: [] }; });
 for (var i = 0; i < CH.length; i++) { var c = CH[i], rr = null; try { rr = ST.regionOf(i); } catch (e) { } if (!cats[rr && rr.key]) continue;
-if (c.league) { var lk = A.loopKey(i); if (!leagueSeen[rr.key]) { leagueSeen[rr.key] = 1; var lf = ''; try { lf = SA.chapterMeta(LOOP_LEAGUE_AV[rr.key]).faces[0] || ''; } catch (e) { } lf = lf.replace('assets/trainers/', 'assets/trainers/still/'); cats[rr.key].items.push({ key: lk, name: LOOP_LEAGUE_CN[rr.key] || '宝可梦联盟', raw: '游戏内按地区整组循环', ok: i <= unlocked, av: lf }); } continue; }
-var nf = ''; try { nf = SA.chapterMeta(i).faces[0] || ''; } catch (e) { } nf = nf.replace('assets/trainers/', 'assets/trainers/still/'); cats[rr.key].items.push({ key: Number(A.loopKey(i)), name: LOOP_CN[i] || c.name, raw: '', ok: i <= unlocked, av: nf }); }
+if (c.league) { var lk = A.loopKey(i); if (!leagueSeen[rr.key]) { leagueSeen[rr.key] = 1; var lf = ''; try { lf = SA.chapterMeta(LOOP_LEAGUE_AV[rr.key]).faces[0] || ''; } catch (e) { } lf = lf.replace('assets/trainers/', 'assets/trainers/still/'); cats[rr.key].items.push({ key: lk, ch: i, name: LOOP_LEAGUE_CN[rr.key] || '宝可梦联盟', raw: '游戏内按地区整组循环', ok: i <= unlocked, av: lf }); } continue; }
+var nf = ''; try { nf = SA.chapterMeta(i).faces[0] || ''; } catch (e) { } nf = nf.replace('assets/trainers/', 'assets/trainers/still/'); cats[rr.key].items.push({ key: Number(A.loopKey(i)), ch: i, name: LOOP_CN[i] || c.name, raw: '', ok: i <= unlocked, av: nf }); }
 if (!LOOP_CAT || !cats[LOOP_CAT]) { LOOP_CAT = 'kanto'; try { var curR = ST.regionOf(adv.chapter); if (curR && cats[curR.key]) LOOP_CAT = curR.key; } catch (e) { } }
 function isOn(it) { try { return !!A.isLooping(it.key); } catch (e) { return false; } }
 var totalOn = 0; LOOP_ORDER.forEach(function (reg) { cats[reg].items.forEach(function (it) { if (isOn(it)) totalOn++; }); });
 var h = '<div class="lc"><div class="lc-m-sum"><i></i>全部已循环 <b>' + totalOn + '</b> 章</div><div class="lc-cats"><label for="lc-region">地区</label><select id="lc-region" class="lc-region" aria-label="选择地区分类">';
 LOOP_ORDER.forEach(function (reg) { var cc = cats[reg], nn = cc.items.filter(isOn).length; h += '<option value="' + reg + '"' + (reg === LOOP_CAT ? ' selected' : '') + '>' + esc(cc.name + ' ' + nn + '/' + cc.items.length) + '</option>'; });
 h += '</select></div>'; var cat = cats[LOOP_CAT], available = cat.items.filter(function (it) { return it.ok; }), onN = available.filter(isOn).length;
+var ovAfter = capPadAfterLoopOverride();
+var afterLabel = ovAfter ? (ovAfter.name || ('第 ' + (Number(ovAfter.ch) + 1) + ' 章')) : '沿用开始前开启的循环';
+h += '<div class="lc-note lc-after-note">垫刀结束后循环：<b>' + esc(afterLabel) + '</b>。点击章节右侧「垫刀后」可指定单独一章，再次点击可取消。</div>';
 h += '<div class="lc-head"><b>' + esc(cat.name) + '</b><small>本分类已循环 ' + onN + ' / ' + available.length + ' 项</small></div><div class="lc-list">';
-cat.items.forEach(function (it, idx) { var on = isOn(it), lock = !it.ok; h += '<div class="lc-row' + (on ? ' on' : '') + (lock ? ' locked' : '') + '" data-k="' + esc(String(it.key)) + '"><span class="lc-ava">' + (it.av || '<b>' + (idx + 1) + '</b>') + '</span><span class="lc-txt"><b>' + esc(it.name) + '</b><small>' + esc(it.raw) + '</small></span><button type="button" class="lc-sw" aria-label="切换' + esc(it.name) + '的循环状态" aria-pressed="' + (on ? 'true' : 'false') + '"' + (lock ? ' disabled' : '') + '><i></i><em>' + (lock ? '未解锁' : on ? '循环中' : '未循环') + '</em></button></div>'; });
+cat.items.forEach(function (it, idx) { var on = isOn(it), lock = !it.ok, after = !!(ovAfter && String(ovAfter.key) === String(it.key)); h += '<div class="lc-row' + (on ? ' on' : '') + (lock ? ' locked' : '') + '" data-k="' + esc(String(it.key)) + '" data-ch="' + esc(String(it.ch)) + '"><span class="lc-ava">' + (it.av || '<b>' + (idx + 1) + '</b>') + '</span><span class="lc-txt"><b>' + esc(it.name) + '</b><small>' + esc(it.raw) + '</small></span><button type="button" class="lc-after' + (after ? ' on' : '') + '" aria-label="设置垫刀结束后循环' + esc(it.name) + '" aria-pressed="' + (after ? 'true' : 'false') + '" title="垫刀结束后只循环这一章（再次点击取消）"' + (lock ? ' disabled' : '') + '>' + (after ? '垫刀后✓' : '垫刀后') + '</button><button type="button" class="lc-sw" aria-label="切换' + esc(it.name) + '的循环状态" aria-pressed="' + (on ? 'true' : 'false') + '"' + (lock ? ' disabled' : '') + '><i></i><em>' + (lock ? '未解锁' : on ? '循环中' : '未循环') + '</em></button></div>'; });
 h += '</div></div>'; listEl.innerHTML = h;
 var lrSel = listEl.querySelector('#lc-region'); if (lrSel) lrSel.onchange = function () { LOOP_CAT = lrSel.value; renderChapterLoops(); };
 listEl.querySelectorAll('.lc-sw').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); if (b.disabled) return; var row = b.closest('.lc-row'), k = /^\d+$/.test(row.dataset.k) ? Number(row.dataset.k) : row.dataset.k; applyLoopToggle([k], !row.classList.contains('on'), row.querySelector('.lc-txt b').textContent); }; });
+listEl.querySelectorAll('.lc-after').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); if (b.disabled) return; var row = b.closest('.lc-row'), k = /^\d+$/.test(row.dataset.k) ? Number(row.dataset.k) : row.dataset.k, ch = Number(row.dataset.ch), name = row.querySelector('.lc-txt b').textContent, cur = capPadAfterLoopOverride(); if (cur && String(cur.key) === String(k)) { capPadSetAfterLoopOverride(null); renderChapterLoops(); say('已取消指定垫刀后循环，改为沿用开始前循环'); } else { capPadSetAfterLoopOverride({ key: k, ch: ch, name: name }); renderChapterLoops(); say('已指定垫刀后循环：' + name); } }; });
 setFoot('循环章节 · 已循环 ' + totalOn + ' 章 ·点击章节即可循环或取消。');
 }
 function applyLoopToggle(keys, want, label) {
@@ -7353,7 +8234,7 @@ var btns = '<button type="button" class="fg-b-btn" data-wb-act="wish"' + (pcltWi
 if (!pcltWishBusy) btns += '<button type="button" class="fg-b-mute" data-wb-act="mute">今日不再提醒</button>';
 var tabIco = document.querySelector('#pclt-mg .m-tab[data-tab="wish"] .m-ico');
 var ico = tabIco && tabIco.src ? tabIco.src : '/assets/pokemon/385.png';
-var h = '<div class="fg-b-item"><span class="fg-b-ico"><img data-wb-ico src="' + ico + '" alt=""></span><div class="fg-b-main"><div class="fg-b-title">基拉祈许愿未领取</div><div class="fg-b-sub">请注意当天奖励是否有<b>寄养屋加等级</b>后再许愿。</div><div class="fg-b-actions">' + btns + '</div></div></div>';
+var h = '<div class="fg-b-item"><span class="fg-b-ico"><img data-wb-ico src="' + ico + '" alt=""></span><div class="fg-b-main"><div class="fg-b-title">基拉祈许愿未领取</div><div class="fg-b-sub">请注意当天奖励是否有<b>寄养屋加等级</b>或<b>立即孵化</b>后再许愿。</div><div class="fg-b-actions">' + btns + '</div></div></div>';
 if (pcltWishMsg) h += '<div class="fg-b-msg">' + pcltFgEsc(pcltWishMsg) + '</div>';
 h += '<button type="button" class="fg-b-close" data-wb-act="close" aria-label="稍后" title="稍后">×</button>';
 b.innerHTML = h;
@@ -7539,6 +8420,19 @@ tabBtn = document.createElement('button');
 tabBtn.id = 'pclt-mg-tab';
 tabBtn.innerHTML = '<img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEWlkllnZF1gYWiYaU/XWmyclpdkYVf069nr0G8hHhyjiD3u2pYLE2JlWTf//wB/fyo6O0JDOjSqqlXhqLJxaVI0NjmHdl7acoMONqo/KhV/FRX///8xZc3Hrmu8vsWXil0yMzI/RmjAnz8AM8yonKCwdoI/RTmFfVe/f3//AP9tkf9ynJZaeOFaZoJFQSxYVD9BP0Dyy1QAAAD601bJp0c4ODdIR0j52HO1mUdMRTTXVmfatk2Ldzv/5YvhvFDMt255COzMAAAAQHRSTlPv+Rn0/vpq+////v4O+gED//4D/pagq/8OBAIBD/7/r1kq/wV8/Cx4BAEOMREtt23//gD+/v3+/v7+/v7//f/70LJviQAAAgdJREFUeNp1k4lyozAQREcICTDGseMzuzn3vnfRAbLB+P//Ki0BG6eSTJWqKPWjZzQjkbpSkuVJnqY0mbiNulQhIqxpdC8lAVjTMckds9bui2gWRVHQHzbEGBOkLtSf9JgL5gFr12pwwF8pEwLATLH0xASrAmB/TOGwixgdaxLY9Q6rpoCZBzJbEN2cTsT4qU4SUVUBkGSrfVWhAmyndV2nXKDuhNsAIF9hF2IZx5wf67QsSz1B8iTXbs4CcKXuF8skOYAwuvRAy0RS46OYV//IH+nn52UCh0PcA6U/X+c/WmsBfFOf4sM2PhxiHmTdOVbNCWxjjAHwTgnYQ4+pz9DcoLi90eaDKXUANl7ebnsDHwWIRWs6rQGguYzHiCddO5wbjZ841xKmc5dyxFBgT7SZ7wF6t6ZLJdEa7Gm//kMtHObVXiqaTdH10bkINn51ri1aQ78VeYNBN8lt5vTo5cM8KPIGwVqX2a3I9vq8FPqo6AsdB7zMEM+AEheMZD4AmFGWLSbnupHqgghj6/OiyNadyWVDkYqI8vop5zP/xnBcFjrV5evRGCcxBkrfADoMcjpTbwLQfYnq1RTjTYj88yCqX0vvg6Zq9gLw5+hMH/RLvX/p4PBAB4BfB0CmegzokN0IIMV3ANMVdWHAODdxxmnUjeuLxCuXX++Ir1Z/ZbS7VjtJvd70wCOxlpuHrWssoAAAAABJRU5ErkJggg==">';
 document.body.appendChild(tabBtn);
+try {
+var padMiniStyle = document.createElement('style');
+padMiniStyle.id = 'pclt-pad-mini-css';
+padMiniStyle.textContent = '#pclt-mg-pad-mini{position:fixed;z-index:2147482999;display:none;width:112px;box-sizing:border-box;padding:6px 7px 5px;border:1px solid rgba(107,155,199,.55);border-radius:8px;background:rgba(12,22,35,.94);box-shadow:0 0 0 1px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.45);font-family:system-ui,"Microsoft YaHei",sans-serif;color:#9fb2cf;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}' + '#pclt-mg-pad-mini .pm-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;line-height:1.35;white-space:nowrap}' + '#pclt-mg-pad-mini .pm-st{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#b7c7dc}' + '#pclt-mg-pad-mini .pm-dot{width:5px;height:5px;border-radius:50%;background:#7fe0a0;box-shadow:0 0 0 2px rgba(127,224,160,.16)}' + '#pclt-mg-pad-mini .pm-k{font-size:10.5px;font-weight:800;color:#ffe2a0;font-variant-numeric:tabular-nums;letter-spacing:.1px}' + '#pclt-mg-pad-mini .pm-bot{display:flex;align-items:center;gap:4px;margin-top:4px}' + '#pclt-mg-pad-mini .pm-bar{flex:1;min-width:14px;height:4px;border:1px solid rgba(127,169,232,.22);border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden;box-sizing:border-box}' + '#pclt-mg-pad-mini .pm-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3d8bf2,#63d4ff);transition:width .25s ease}' + '#pclt-mg-pad-mini .pm-n{flex:none;font-size:8.8px;line-height:1.3;font-weight:600;color:#9fb2cf;font-variant-numeric:tabular-nums;white-space:nowrap}' + 'html.pclt-theme-light #pclt-mg-pad-mini{background:#f8fafd;border-color:#c9d9e8;box-shadow:0 0 0 1px rgba(23,55,92,.10),0 4px 12px rgba(23,55,92,.18);color:#405a73}' + 'html.pclt-theme-light #pclt-mg-pad-mini .pm-st{color:#405a73}' + 'html.pclt-theme-light #pclt-mg-pad-mini .pm-dot{background:#2f9e62;box-shadow:0 0 0 2px rgba(47,158,98,.16)}' + 'html.pclt-theme-light #pclt-mg-pad-mini .pm-k{color:#8a5a00}' + 'html.pclt-theme-light #pclt-mg-pad-mini .pm-bar{border-color:#cdddf0;background:#e9f1f8}' + 'html.pclt-theme-light #pclt-mg-pad-mini .pm-n{color:#5d7389}';
+(document.head || document.documentElement || document.body).appendChild(padMiniStyle);
+} catch (e) { }
+padMini = document.createElement('div');
+padMini.id = 'pclt-mg-pad-mini';
+padMini.setAttribute('role', 'button');
+padMini.setAttribute('aria-label', '垫刀进度，点击展开面板');
+padMini.innerHTML = '<div class="pm-top"><span class="pm-st"><i class="pm-dot"></i>垫刀中</span><b class="pm-k">K 0/0</b></div><div class="pm-bot"><span class="pm-bar"><i></i></span><span class="pm-n">已垫 0/0 次</span></div>';
+padMini.style.display = 'none';
+document.body.appendChild(padMini);
 tabBtn.style.display = 'block';
 try {
 var savedPos = JSON.parse(localStorage.getItem('pclt-mg-tab-pos') || 'null');
@@ -7559,23 +8453,27 @@ try { localStorage.setItem('pclt-mg-tab-pos', JSON.stringify({ x: cx, y: cy }));
 }
 } catch (e) { }
 var tabDrag = null, tabMoved = false;
-tabBtn.addEventListener('pointerdown', function (e) {
+function pcltTabDragStart(e) {
 var r = tabBtn.getBoundingClientRect();
 tabDrag = { x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
 tabMoved = false;
-try { tabBtn.setPointerCapture(e.pointerId); } catch (err) { }
+try { (e.currentTarget || tabBtn).setPointerCapture(e.pointerId); } catch (err) { }
 e.preventDefault();
-});
+}
+tabBtn.addEventListener('pointerdown', pcltTabDragStart);
+if (padMini) padMini.addEventListener('pointerdown', pcltTabDragStart);
 window.addEventListener('pointermove', function (e) {
 if (!tabDrag) return;
 var _tdMobile = !!(window.matchMedia && window.matchMedia('(max-width:900px)').matches);
 if (_tdMobile) { if (Math.abs(e.clientX - tabDrag.sx) > 5 || Math.abs(e.clientY - tabDrag.sy) > 5) tabMoved = true; if (!tabMoved) return; } else { if (Math.abs(e.clientX - tabDrag.sx) > 3 || Math.abs(e.clientY - tabDrag.sy) > 3) tabMoved = true; }
-var _tw = _tdMobile ? (tabBtn.offsetWidth || 48) : 44, _th = _tdMobile ? (tabBtn.offsetHeight || 48) : 44;
-var nx = Math.max(0, Math.min(window.innerWidth - _tw, e.clientX - tabDrag.x));
-var ny = Math.max(0, Math.min(window.innerHeight - _th, e.clientY - tabDrag.y));
+var padVisible = !!(padMini && padMini.style.display !== 'none');
+var b = pcltTabBoundsForPad(padVisible);
+var nx = Math.floor(Math.max(b.minX, Math.min(b.maxX, e.clientX - tabDrag.x)));
+var ny = Math.floor(Math.max(b.minY, Math.min(b.maxY, e.clientY - tabDrag.y)));
 tabBtn.style.left = nx + 'px';
 tabBtn.style.top = ny + 'px';
 tabBtn.style.right = 'auto';
+if (padVisible) capPadMiniPlace();
 });
 window.addEventListener('pointerup', function () {
 if (!tabDrag) return;
@@ -7592,6 +8490,13 @@ tabDrag = null;
 tabBtn.addEventListener('click', function (e) {
 if (tabMoved) { e.preventDefault(); e.stopPropagation(); tabMoved = false; }
 }, true);
+if (padMini) padMini.addEventListener('click', function (e) {
+if (tabMoved) { e.preventDefault(); e.stopPropagation(); tabMoved = false; return; }
+tabBtn.click();
+});
+window.addEventListener('resize', function () {
+try { if (padMini && padMini.style.display !== 'none' && CAP_PAD && CAP_PAD.job) capPadMiniSync(); } catch (e) { }
+});
 box = document.createElement('div');
 box.id = 'pclt-mg';
 box.innerHTML =
@@ -7680,7 +8585,7 @@ infoTipKey = infoTipIdentity(el);
 if (infoTip.parentNode !== document.body || document.body.lastElementChild !== infoTip) {
 document.body.appendChild(infoTip);
 }
-infoTip.innerHTML = el.dataset && el.dataset.tip === 'nursery-slot-help' ? '<div class="tip-h">关于下一颗蛋闪和未来可闪蛋号中显示的X号位：</div><div class="tip-sub">X号位指的是培育屋中的「寄放中」位置顺序，PC端为从左到右，手机端为从上到下，或者可以看左侧寄养屋亲代显示的序号，X号位不是指蛋的位置。</div><div class="tip-sub">PC端可以拖动宝可梦来交换寄放位置顺序，手机端可通过取回宝可梦再寄放宝可梦的方式交换寄放位置顺序。</div><div class="tip-sub">例如：插件提示④号位出蛋闪，则需要将你想要蛋闪的亲代宝可梦放在寄养屋的4号位。</div><div class="tip-sub">如还有疑问，或者担心号位出错，可在下一颗为蛋闪时，寄养屋只保留你想要蛋闪的亲代宝可梦。</div>' : el.dataset && el.dataset.tip === 'sell-scope' ? '<div class="tip-h">一键出售范围说明</div><div class="tip-sub">范围：仅当前游戏商店出售页归为「进化道具」、且背包持有数量大于 0 的道具。</div><div class="tip-note">经验糖果、神奇糖果、树果、化石及其它分类不在本次范围内。</div>' : el.dataset && el.dataset.tip === 'sell-opt-all' ? '<div class="tip-h">出售所有进化道具</div><div class="tip-sub">所有可出售的进化道具全部卖掉，一件不留。</div>' : el.dataset && el.dataset.tip === 'sell-opt-keep' ? '<div class="tip-h">出售所有进化道具（各留一个）</div><div class="tip-sub">每种进化道具各保留一个，出售多余数量。</div>' : el.dataset && el.dataset.tip === 'mega-cat' ? megaCatTipHtml(Number(el.dataset.cat) || 0) : el.dataset && el.dataset.tip === 'fossil-shiny-help' ? '<div class="tip-h">化石闪光说明</div><div class="tip-sub">每领取 1 个地下通道化石消耗 1 个全局化石序号（从 0 开始）；化石闪光独立判定，不受星桃果影响。</div><div class="tip-sub">基础闪光概率 1/2048，来源地区图鉴完成后提升为 1/1024。</div><div class="tip-sub"><b>金色序号</b>：需要满足图鉴完成加成（1/1024）才会闪光；<b>普通字色序号</b>（浅色主题为黑字）：不依赖加成，基础 1/2048 也会闪光。</div>' : el.dataset && el.dataset.tip === 'egg-prob' ? '<div class="tip-h">蛋闪预测说明</div><div class="tip-sub">蛋闪基础闪率为 1/' + esc(el.getAttribute('data-rate') || '512') + '；靛莓果=×2；亲代闪=闪光亲代（1/16）；闪光亲代、靛莓果和闪光百变怪辅助会影响蛋闪概率，三者可叠乘；靛莓果+百变怪+亲代闪为最高组合。</div><div class="tip-sub">百变怪后的0/I/II/III/IV/V/VI=触发该蛋闪所需的最低闪光百变怪等阶；VI阶需要V阶闪光百变怪+另一个辅助位为比克提尼。</div><div class="tip-sub">条件里的“<span class="ng-or">丨</span>”表示条件可二选一（如“百变怪I+亲代闪<span class="ng-or">丨</span>靛莓果+亲代闪”：辅助位有1阶或以上闪光百变怪+闪光亲代就无需靛莓果，没有闪光百变怪时则用靛莓果+闪光亲代）；百变怪路径按最高VI阶能覆盖的范围显示。</div><div class="tip-note">存放或取出培育屋宝可梦，或者移动培育屋宝可梦位置后，请注意提示蛋闪条件是否与培育屋情况一致。</div>' : el.dataset && el.dataset.tip === 'nursery-spiky-help' ? '<div class="tip-h">刺刺耳皮丘条件</div><div class="tip-sub">寄养屋亲代中至少要有皮卡丘或雷丘；生蛋时有1%概率变成刺刺耳皮丘蛋。普通款与闪光款各可保留一只：先孵出普通款不会阻止以后获得闪光款；当刺刺耳和蛋闪为同一颗时（亲代需为皮卡丘/雷丘且满足蛋闪条件），将得到闪光刺刺耳！</div>' : el.dataset && el.dataset.tip === 'trade-wish-help' ? '<div class="tip-h">心愿单出现机会说明</div><div class="tip-sub">心愿只提高本地生成训练家报价的概率，不会预约或保证在某个时刻出现。具体报价还受已开放地区、图鉴状态和筛选影响。</div>' : el.dataset && el.dataset.tip === 'tower-estimate-help' ? '<div class="tip-h">层数预估说明（静态兜底）</div><div class="tip-sub">仅在当前环境无法使用精确试跑时显示。区间由 BOX 六只最高能力值合计与各层对手的等级／等阶／倍率折算，再做 10 层平滑；仅作大致强度参考，不计算属性克制、技能、状态、道具、回复与随机波动，也不能替代精确试跑。</div>' : el.dataset && el.dataset.tip === 'tower-trial-help' ? '<div class="tip-h">精确试跑说明</div><div class="tip-sub">使用当前官方游戏引擎实际模拟全盒爬塔，每局都会更换新的随机种子，一次可连续跑多局（5 / 10 / 20 局），直到战败或到达 500 层。结果会给出最低、平均、最高层数以及每局楼层分布点图；点“查看每局明细”可展开每局结果。</div><div class="tip-sub">运行中可随时停止，未完成的一局不计入结果，本批已完成的局会保留。模拟在后台进行，请保持页面开启；样本越多越接近真实波动，但仍存在随机波动，最低值可作偏保守参考。</div>' : el.dataset && el.dataset.tip === 'under-earn-help' ? '<div class="tip-h">今日收益说明</div><div class="tip-sub">只统计本机今日收益，跨设备无法继承。</div>' : el.dataset && el.dataset.tip === 'mobile-drag-help' ? '<div class="tip-h">允许自由拖动面板</div><div class="tip-sub">关闭时面板固定在屏幕底部；开启后可按住面板顶栏拖动位置，刷新页面或旋转屏幕后恢复默认位置。最小化后的电龙头像仍可随时拖动。</div>' : el.dataset && el.dataset.tip === 'under-prefer-friends' ? '<div class="tip-h">优先好友</div><div class="tip-sub">兼顾好友优先和实际强度。开启后，同种、同等级、同等阶的好友借用即使实际属性落后自有7%以内，也会优先推荐好友；差得更多则保留自有。</div>' : el.dataset && el.dataset.tip === 'parallel-accel-help' ? '<div class="tip-h">并行加速</div><div class="tip-sub">并行加速用于提高团战模拟、自由模拟、糖果工厂等模拟效率。档位越高，worker并发上限通常越高，占用CPU和内存也越多；过高可能导致耗电、发热、卡顿，甚至标签页崩溃。</div><div class="tip-sub">“自动”是安卓/PC的默认档：按浏览器报告的CPU逻辑线程数预留4个线程后取较稳妥的并发，安卓最高6、PC最高16，最低3，且不超过检测到的线程数；读取不到线程数时回退到4。自动档只参考CPU线程数，不检测可用内存。</div><div class="tip-sub">模拟运行期间不能切换档位；模拟结束后多余的空闲worker会自动回收。</div>' : el.dataset && (el.dataset.tip === 'candy-help' || el.dataset.tip === 'bloc-help' || el.dataset.tip === 'under-help') ? simHelpTipHtml(el.dataset.tip.replace('-help', '')) : underValueTipHtml(); if (el.getAttribute && el.getAttribute('data-tip-title')) { infoTip.innerHTML = ''; var freeTipH = document.createElement('div'); freeTipH.className = 'tip-h'; freeTipH.textContent = el.getAttribute('data-tip-title'); infoTip.appendChild(freeTipH); var freeTipLines = String(el.getAttribute('data-tip') || '').split('\n'); for (var freeTipI = 0; freeTipI < freeTipLines.length; freeTipI++) { var freeTipB = document.createElement('div'); freeTipB.className = 'tip-sub'; freeTipB.textContent = freeTipLines[freeTipI]; infoTip.appendChild(freeTipB); } }
+if (el.dataset && el.dataset.tip === 'cap-pad-help') infoTip.innerHTML = '<div class="tip-h">垫刀计划说明</div><div class="tip-sub">1. 在下方「可抓 K 值列表」中选中目标 K。</div><div class="tip-sub">2. 垫刀对象可选：今日团战（每日异色团体战）、普通神兽、异色神兽、普通阿尔宙斯。</div><div class="tip-sub">3. 开始垫刀时会暂时关闭当前循环章节；结束后按「结束后恢复循环」执行：开启则恢复开始前的循环（也可在「循环章节」页点击「垫刀后」指定单独一章），关闭则保持不循环。</div><div class="tip-sub"><b>注意：</b></div><div class="tip-sub">1. 垫刀期间请保持游戏在前台；切换浏览器标签页或最小化、离开当前团战/区域、点击「停止垫刀」都会立即停止。</div><div class="tip-sub">2. 每日异色团体战的第 150 次必定捕获仍正常计 1 个 K（当次 K+1），不会额外消耗 K，也不会跳过后续 K；若保底在停止点前触发，会提前捕获并停止垫刀。</div><div class="tip-sub">3. 普通神兽区域和周二的传说超级团体战累计失败满 250 球后，会有概率递增；以上 250 次后的概率递增均未计入当前 K 值预测，可能未到目标 K 就提前捕获；但 K 仍按每次捕获判定正常 +1，不会跳过或额外消耗。</div><div class="tip-sub">4. 可抓 K 值列表已按每日异色团体战、普通神兽的捕获率加成树果档位计算：「可抓」=无需树果，「蔓莓果」「金蔓莓果」=需对应树果。选择目标 K 时务必注意自身使用树果情况；若树果档位与目标 K 不一致，实际捕获 K 也会变化。</div><div class="tip-sub"><b>阵容说明：</b></div><div class="tip-sub">- 今日团战（每日异色团体战）：保留原有两只自有宝可梦，空余助战位追加好友租借（会消耗好友助战次数）。</div><div class="tip-sub">- 普通神兽 / 异色神兽 / 普通阿尔宙斯：默认使用该 BOSS 的区域队伍，请先编辑好阵容后再使用。</div>'; else infoTip.innerHTML = el.dataset && el.dataset.tip === 'nursery-slot-help' ? '<div class="tip-h">关于下一颗蛋闪和未来可闪蛋号中显示的X号位：</div><div class="tip-sub">X号位指的是培育屋中的「寄放中」位置顺序，PC端为从左到右，手机端为从上到下，或者可以看左侧寄养屋亲代显示的序号，X号位不是指蛋的位置。</div><div class="tip-sub">PC端可以拖动宝可梦来交换寄放位置顺序，手机端可通过取回宝可梦再寄放宝可梦的方式交换寄放位置顺序。</div><div class="tip-sub">例如：插件提示④号位出蛋闪，则需要将你想要蛋闪的亲代宝可梦放在寄养屋的4号位。</div><div class="tip-sub">如还有疑问，或者担心号位出错，可在下一颗为蛋闪时，寄养屋只保留你想要蛋闪的亲代宝可梦。</div>' : el.dataset && el.dataset.tip === 'sell-scope' ? '<div class="tip-h">一键出售范围说明</div><div class="tip-sub">范围：仅当前游戏商店出售页归为「进化道具」、且背包持有数量大于 0 的道具。</div><div class="tip-note">经验糖果、神奇糖果、树果、化石及其它分类不在本次范围内。</div>' : el.dataset && el.dataset.tip === 'sell-opt-all' ? '<div class="tip-h">出售所有进化道具</div><div class="tip-sub">所有可出售的进化道具全部卖掉，一件不留。</div>' : el.dataset && el.dataset.tip === 'sell-opt-keep' ? '<div class="tip-h">出售所有进化道具（各留一个）</div><div class="tip-sub">每种进化道具各保留一个，出售多余数量。</div>' : el.dataset && el.dataset.tip === 'mega-cat' ? megaCatTipHtml(Number(el.dataset.cat) || 0) : el.dataset && el.dataset.tip === 'fossil-shiny-help' ? '<div class="tip-h">化石闪光说明</div><div class="tip-sub">每领取 1 个地下通道化石消耗 1 个全局化石序号（从 0 开始）；化石闪光独立判定，不受星桃果影响。</div><div class="tip-sub">基础闪光概率 1/2048，来源地区图鉴完成后提升为 1/1024。</div><div class="tip-sub"><b>金色序号</b>：需要满足图鉴完成加成（1/1024）才会闪光；<b>普通字色序号</b>（浅色主题为黑字）：不依赖加成，基础 1/2048 也会闪光。</div>' : el.dataset && el.dataset.tip === 'egg-prob' ? '<div class="tip-h">蛋闪预测说明</div><div class="tip-sub">蛋闪基础闪率为 1/' + esc(el.getAttribute('data-rate') || '512') + '；靛莓果=×2；亲代闪=闪光亲代（1/16）；闪光亲代、靛莓果和闪光百变怪辅助会影响蛋闪概率，三者可叠乘；靛莓果+百变怪+亲代闪为最高组合。</div><div class="tip-sub">百变怪后的0/I/II/III/IV/V/VI=触发该蛋闪所需的最低闪光百变怪等阶；VI阶需要V阶闪光百变怪+另一个辅助位为比克提尼。</div><div class="tip-sub">条件里的“<span class="ng-or">丨</span>”表示条件可二选一（如“百变怪I+亲代闪<span class="ng-or">丨</span>靛莓果+亲代闪”：辅助位有1阶或以上闪光百变怪+闪光亲代就无需靛莓果，没有闪光百变怪时则用靛莓果+闪光亲代）；百变怪路径按最高VI阶能覆盖的范围显示。</div><div class="tip-note">存放或取出培育屋宝可梦，或者移动培育屋宝可梦位置后，请注意提示蛋闪条件是否与培育屋情况一致。</div>' : el.dataset && el.dataset.tip === 'nursery-spiky-help' ? '<div class="tip-h">刺刺耳皮丘条件</div><div class="tip-sub">寄养屋亲代中至少要有皮卡丘或雷丘；生蛋时有1%概率变成刺刺耳皮丘蛋。普通款与闪光款各可保留一只：先孵出普通款不会阻止以后获得闪光款；当刺刺耳和蛋闪为同一颗时（亲代需为皮卡丘/雷丘且满足蛋闪条件），将得到闪光刺刺耳！</div>' : el.dataset && el.dataset.tip === 'trade-wish-help' ? '<div class="tip-h">心愿单出现机会说明</div><div class="tip-sub">心愿只提高本地生成训练家报价的概率，不会预约或保证在某个时刻出现。具体报价还受已开放地区、图鉴状态和筛选影响。</div>' : el.dataset && el.dataset.tip === 'tower-estimate-help' ? '<div class="tip-h">层数预估说明（静态兜底）</div><div class="tip-sub">仅在当前环境无法使用精确试跑时显示。区间由 BOX 六只最高能力值合计与各层对手的等级／等阶／倍率折算，再做 10 层平滑；仅作大致强度参考，不计算属性克制、技能、状态、道具、回复与随机波动，也不能替代精确试跑。</div>' : el.dataset && el.dataset.tip === 'tower-trial-help' ? '<div class="tip-h">精确试跑说明</div><div class="tip-sub">使用当前官方游戏引擎实际模拟全盒爬塔，每局都会更换新的随机种子，一次可连续跑多局（5 / 10 / 20 局），直到战败或到达 500 层。结果会给出最低、平均、最高层数以及每局楼层分布点图；点“查看每局明细”可展开每局结果。</div><div class="tip-sub">运行中可随时停止，未完成的一局不计入结果，本批已完成的局会保留。模拟在后台进行，请保持页面开启；样本越多越接近真实波动，但仍存在随机波动，最低值可作偏保守参考。</div>' : el.dataset && el.dataset.tip === 'under-earn-help' ? '<div class="tip-h">今日收益说明</div><div class="tip-sub">只统计本机今日收益，跨设备无法继承。</div>' : el.dataset && el.dataset.tip === 'mobile-drag-help' ? '<div class="tip-h">允许自由拖动面板</div><div class="tip-sub">关闭时面板固定在屏幕底部；开启后可按住面板顶栏拖动位置，刷新页面或旋转屏幕后恢复默认位置。最小化后的电龙头像仍可随时拖动。</div>' : el.dataset && el.dataset.tip === 'under-prefer-friends' ? '<div class="tip-h">优先好友</div><div class="tip-sub">兼顾好友优先和实际强度。开启后，同种、同等级、同等阶的好友借用即使实际属性落后自有7%以内，也会优先推荐好友；差得更多则保留自有。</div>' : el.dataset && el.dataset.tip === 'parallel-accel-help' ? '<div class="tip-h">并行加速</div><div class="tip-sub">并行加速用于提高团战模拟、自由模拟、糖果工厂等模拟效率。档位越高，worker并发上限通常越高，占用CPU和内存也越多；过高可能导致耗电、发热、卡顿，甚至标签页崩溃。</div><div class="tip-sub">“自动”是安卓/PC的默认档：按浏览器报告的CPU逻辑线程数预留4个线程后取较稳妥的并发，安卓最高6、PC最高16，最低3，且不超过检测到的线程数；读取不到线程数时回退到4。自动档只参考CPU线程数，不检测可用内存。</div><div class="tip-sub">模拟运行期间不能切换档位；模拟结束后多余的空闲worker会自动回收。</div>' : el.dataset && (el.dataset.tip === 'candy-help' || el.dataset.tip === 'bloc-help' || el.dataset.tip === 'under-help') ? simHelpTipHtml(el.dataset.tip.replace('-help', '')) : underValueTipHtml(); if (el.getAttribute && el.getAttribute('data-tip-title')) { infoTip.innerHTML = ''; var freeTipH = document.createElement('div'); freeTipH.className = 'tip-h'; freeTipH.textContent = el.getAttribute('data-tip-title'); infoTip.appendChild(freeTipH); var freeTipLines = String(el.getAttribute('data-tip') || '').split('\n'); for (var freeTipI = 0; freeTipI < freeTipLines.length; freeTipI++) { var freeTipB = document.createElement('div'); freeTipB.className = 'tip-sub'; freeTipB.textContent = freeTipLines[freeTipI]; infoTip.appendChild(freeTipB); } }
 infoTip.style.display = 'block';
 var r = el.getBoundingClientRect();
 var tw = infoTip.offsetWidth, th = infoTip.offsetHeight;
@@ -7757,7 +8662,6 @@ if (inner) inner.scrollTop = 0;
 }
 box.querySelectorAll('.m-tab').forEach(function (b) {
 b.onclick = function () {
-if (CAP_PAD.job) capPadStop();
 tabName = b.dataset.tab;
 groupName = b.dataset.group || groupName;
 lastGroupTab[groupName] = tabName;
@@ -7778,7 +8682,6 @@ box.querySelectorAll('.m-group').forEach(function (g) {
 g.onclick = function () {
 var grp = g.dataset.group;
 if (!grp) return;
-if (CAP_PAD.job) capPadStop();
 groupName = grp;
 var want = lastGroupTab[grp];
 if (!want) {
@@ -7835,9 +8738,9 @@ if (tabName === 'special') { renderSpecial(true); return; }
 render();
 };
 box.querySelector('.m-close').onclick = function () {
-if (CAP_PAD.job) capPadStop();
 box.style.display = 'none';
 tabBtn.style.display = 'block';
+try { capPadMiniSync(); } catch (eMini) { }
 try { pcltFgSync(); } catch (e) { }
 try { pcltWishSync(); } catch (e) { }
 try { if (window.__pcRaid) window.__pcRaid.hide(); } catch (e) { }
@@ -7859,6 +8762,7 @@ box.style.right = 'auto';
 } catch (e) { }
 box.style.display = 'flex';
 tabBtn.style.display = 'none';
+try { capPadMiniSync(); } catch (eMini) { }
 pcltFgDismiss = false; pcltFgMsg = ''; pcltFgSig = '';
 pcltWishDismiss = false; pcltWishMsg = ''; pcltWishSig = '';
 try { pcltFgSync(true); } catch (e) { }
@@ -7871,6 +8775,7 @@ loadCheckResult();
 try { pcltScheduleRuntimeCheck(); } catch (e) { }
 box.style.display = 'none';
 tabBtn.style.display = 'block';
+try { capPadMiniSync(); } catch (eMini) { }
 try { pcltFgSync(); } catch (e) { }
 try { pcltWishSync(); } catch (e) { }
 if (!pcltFgTimer) {
@@ -7939,7 +8844,8 @@ var tag = active.tagName;
 if (tabName === 'taste' || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || active.isContentEditable) return;
 }
 if (tabName === 'catch') {
-var csave = readSave();
+var capLive = capPadApi();
+var csave = capLive && capLive.Game && capLive.Game.S ? null : readSave();
 var ccfg = capConfig();
 var csig = capRenderSig(csave, ccfg, capActiveCats(capCategories(ccfg)));
 if (listEl.getAttribute('data-cap-sig') === csig && listEl.querySelector('.cap-panel')) return;
@@ -11054,7 +11960,7 @@ html.pclt-theme-light body #pclt-mg select option{ background:#ffffff !important
 html.pclt-theme-light body #pclt-mg select[disabled],
 html.pclt-theme-light body #pclt-mg input[disabled],
 html.pclt-theme-light body #pclt-mg textarea[disabled]{
-  background:#eef3f9 !important; color:#586f86 !important; border-color:#d3deea !important; opacity:1 !important;
+  background-color:#eef3f9 !important; color:#586f86 !important; border-color:#d3deea !important; opacity:1 !important;
 }
 html.pclt-theme-light body #pclt-mg input::placeholder,
 html.pclt-theme-light body #pclt-mg textarea::placeholder{ color:#6f8499 !important; }
@@ -11725,6 +12631,9 @@ html.pclt-theme-light body #pclt-mg select{
 html.pclt-theme-light body #pclt-mg select[disabled]{
   background-color:#eef3f9 !important;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23859aad' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat !important;
+  background-position:right 9px center !important;
+  background-size:10px 6px !important;
   color:#586f86 !important; border-color:#d3deea !important; opacity:1 !important;
 }
 html.pclt-theme-light body #pclt-mg #pclt-mg-free .pcfree select,
@@ -11883,6 +12792,8 @@ html.pclt-theme-light body #pclt-mg .lc-sw i:after{ background:var(--pclt-switch
 html.pclt-theme-light body #pclt-mg .lc-sw em{ color:var(--pclt-mute) !important; }
 html.pclt-theme-light body #pclt-mg .lc-row.on .lc-sw i{ background:var(--pclt-switch-success-bg) !important; }
 html.pclt-theme-light body #pclt-mg .lc-row.on .lc-sw em{ color:#16835a !important; }
+html.pclt-theme-light body #pclt-mg .lc-after{ background:#ffffff !important; border-color:#c9d9e8 !important; color:#2d5f8f !important; }
+html.pclt-theme-light body #pclt-mg .lc-after.on{ background:#fff7e6 !important; border-color:#e5cd91 !important; color:#8a5a00 !important; }
 html.pclt-theme-light body #pclt-mg.lc-mode .mg-foot{
   background:#f8fafd !important; color:#587089 !important; border-top:1px solid #dfe8f2 !important;
 }
